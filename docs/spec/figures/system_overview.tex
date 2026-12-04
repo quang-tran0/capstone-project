@@ -1,0 +1,31 @@
+% System partition: PS (software) and PL. Short plain labels; details in 01-introduction.
+\begin{tikzpicture}[node distance=5mm]
+  % PS side
+  \node[blk, minimum width=34mm] (tok) {Tokenizer};
+  \node[blk, minimum width=34mm, below=of tok] (emb) {Embedding Lookup};
+  \node[blk, minimum width=34mm, below=of emb] (ops) {Nonlinear Operators};
+  \node[blk, minimum width=34mm, below=of ops] (pool) {Pooling \& Cosine};
+  \node[group, fit=(tok)(emb)(ops)(pool)] (ps) {};
+  \node[grouplabel] at (ps.north west) {PS};
+
+  % PL side
+  \node[blk, minimum width=30mm, minimum height=14mm, right=46mm of emb.east, anchor=west]
+       (tpu) {TPU Top};
+  \node[blk, fill=white, minimum width=30mm, below=10mm of tpu] (dma) {AXI DMA};
+  \node[group, fit=(tpu)(dma)] (pl) {};
+  \node[grouplabel] at (pl.north west) {PL};
+
+  % DDR below, spanning both sides
+  \node[mem, inner sep=0pt, fit={($(ps.south west)+(0,-12mm)$) ($(pl.east |- ps.south)+(0,-21mm)$)},
+        label=center:{DDR4}] (ddr) {};
+
+  % Connections
+  \draw[->] ([yshift=3mm]ops.east -| ps.east) -- ([yshift=3mm]ops.east -| pl.west)
+       node[pos=0.5, above, lbl] {AXI4-Lite};
+  \draw[->] ([yshift=-3mm]ops.east -| pl.west) -- ([yshift=-3mm]ops.east -| ps.east)
+       node[pos=0.5, below, lbl] {IRQ};
+  \draw[->] ([xshift=-6mm]dma.north) -- ([xshift=-6mm]tpu.south) node[midway, left, lbl] {AXIS in};
+  \draw[->] ([xshift=6mm]tpu.south) -- ([xshift=6mm]dma.north) node[midway, right, lbl] {AXIS out};
+  \draw[<->] (ps.south) -- (ps.south |- ddr.north);
+  \draw[<->] (dma.south) -- (dma.south |- ddr.north) node[midway, right, lbl] {AXI4};
+\end{tikzpicture}

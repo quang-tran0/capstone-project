@@ -1,0 +1,22 @@
+% Add one row per revision; also bump \docrev in main.tex.
+\chapter*{Revision History}
+\addcontentsline{toc}{chapter}{Revision History}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Rev.} & \textbf{Date} & \textbf{Description}\\
+    \midrule
+    0.1 & 2026-12-04 & First draft: system partition, top-level interface, GEMM datapath
+                       (\module{pe}, \module{systolic_array}, \module{sync_fifo}) and planned blocks,
+                       preliminary register map, programming flow, verification plan, synthesis
+                       results of \module{systolic_array}, open issues.\\
+    0.2 & 2026-12-04 & Revised system architecture: \texttt{axi\_dma} and
+                       AXI4-Stream interface, generic GEMM job with row/column scale fields, stream
+                       format, tiling order and URAM buffers, module list (\module{gemm_loader},
+                       \module{out_packer}, \module{gemm_ctrl}), register map, PYNQ programming flow,
+                       requirements Q1--Q9, budget; new source tree.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}

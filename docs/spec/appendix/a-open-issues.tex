@@ -1,0 +1,55 @@
+\chapter{Open Issues}
+\label{app:open}
+
+Decisions still to be taken and known gaps between this specification, the RTL and the NumPy
+model. When an item is resolved, update the affected chapter, move the row to
+\cref{tab:resolved} and note the change in the revision history.
+
+\begin{table}[H]
+  \centering
+  \caption{Open issues}
+  \label{tab:open}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Issue} & \textbf{Plan / affected}\\
+    \midrule
+    I01 & The fused row/column scale fields (\cref{tab:job-fields}) are not yet proven bit-exact. &
+          \texttt{gemm\_job} in \file{model/numpy} (T09) before any RTL uses them.\\
+    I02 & \sig{step_en} fans out to 256 PEs (WNS \SI{1.070}{\nano\second} out of context); may fail
+          in the full design. &
+          Replicate the register per row in \module{gemm_ctrl} / \module{skew_buffer}; pipeline it
+          with the data if needed.\\
+    I03 & URAM read latency at \SI{200}{\mega\hertz}. &
+          Use the URAM output registers; \module{gemm_ctrl} accounts for the latency.\\
+    I04 & DMA duty (\SI{50}{\percent}), PS cost per element and driver overhead per job are
+          assumptions. & Measured on the board; the \SI{100}{\milli\second} PL target holds down to
+          \SI{25}{\percent} duty.\\
+    I05 & Pipeline depth of \module{rescale_unit}; \reg{VERSION} format. & Decided with the RTL.\\
+    I06 & Drain and skew flush cost 46 of $K+48$ cycles per tile (\SI{87.9}{\percent} utilization). &
+          Stretch: pass a ``first'' bit with the operands instead of a global \sig{acc_clear} and
+          drain from a shadow register, so tiles overlap.\\
+    I07 & Block descriptions exist both here and in \file{docs/hw/}. &
+          This document is the reference; \file{docs/hw/} to be reduced to notes.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Resolved issues}
+  \label{tab:resolved}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{Rev.} & \textbf{Issue} & \textbf{Resolution}\\
+    \midrule
+    0.2 & Custom DMA engine with address registers. & Xilinx \texttt{axi\_dma} + AXI4-Stream (PYNQ driver).\\
+    0.2 & Weights do not fit on chip; layout of $B$ in DDR. & Weight blob of ready-to-stream COL packets.\\
+    0.2 & Tile order and buffer sizes. & Column tile outer; whole $A$ in 6 URAM, ping-pong $B$ in 2 URAM.\\
+    0.2 & Runtime quantization needs a $\approx$55-bit multiply. & Quantization runs on the PS in the MVP.\\
+    0.2 & Per-channel barrel shifter in the rescale path. & Accepted: one 54-bit shifter per column, $\approx$300 LUT.\\
+    0.2 & One DSP per INT8 MAC. & Accepted: 304 DSP (\SI{24.4}{\percent}); the PL does not bound latency.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}

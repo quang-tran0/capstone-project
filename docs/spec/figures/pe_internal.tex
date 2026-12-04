@@ -1,0 +1,31 @@
+% PE internal structure. Included by 04-blocks.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[sig, anchor=east] (ain) at (0, 6)  {a\_in};
+  \node[sig, anchor=east] (bin) at (0, -6) {b\_in};
+
+  \node[blk, fill=white, minimum width=18mm, minimum height=7mm] (ra) at (30, 16)  {A Register};
+  \node[blk, fill=white, minimum width=18mm, minimum height=7mm] (rb) at (30, -16) {B Register};
+  \node[draw, circle, inner sep=1pt] (mul) at (30, 0) {$\times$};
+  \node[draw, circle, inner sep=1pt] (add) at (52, 0) {$+$};
+  \node[blk, minimum width=16mm] (acc) at (78, 0) {Accumulator};
+
+  \node[sig, anchor=west] (aout)   at (50, 16)  {a\_out};
+  \node[sig, anchor=west] (bout)   at (50, -16) {b\_out};
+  \node[sig, anchor=west] (accout) at (100, 0)   {acc\_out};
+
+  % operands: branch to the forwarding register and to the multiplier
+  \draw (ain.east) -- (12, 6);
+  \draw[->] (12, 6) |- (ra.west);
+  \draw[->] (12, 6) -- (12, 1.2) -- ([yshift=1.2mm]mul.west);
+  \draw (bin.east) -- (12, -6);
+  \draw[->] (12, -6) |- (rb.west);
+  \draw[->] (12, -6) -- (12, -1.2) -- ([yshift=-1.2mm]mul.west);
+  \fill (12, 6) circle (0.5) (12, -6) circle (0.5);
+
+  \draw[->] (ra.east) -- (aout.west);
+  \draw[->] (rb.east) -- (bout.west);
+  \draw[->] (mul) -- (add);
+  \draw[->] (add) -- (acc);
+  \draw[->] (acc.east) -- (accout.west);
+  \draw[->] (acc.south) -- ++(0,-6) -| (add.south);
+\end{tikzpicture}

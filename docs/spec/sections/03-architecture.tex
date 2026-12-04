@@ -1,0 +1,256 @@
+\chapter{Architecture}
+\label{ch:arch}
+
+\section{Module Overview}
+\label{sec:modules}
+
+The PL is one generic GEMM engine (\cref{fig:pl-submodules}). \Cref{tab:status} lists its modules
+in dependency order, which is also the order in which they are designed and verified.
+
+\begin{table}[H]
+  \centering
+  \caption{Module status}
+  \label{tab:status}
+  \small
+  \begin{tabularx}{\linewidth}{@{}r l l c c c X@{}}
+    \toprule
+    \textbf{\#} & \textbf{Module} & \textbf{File} & \textbf{RTL} & \textbf{TB} & \textbf{P\&R} & \textbf{Role}\\
+    \midrule
+     1 & \module{pe}             & \file{gemm/pe.sv}             & \stdone & \stwip  & \stnone & INT8 MAC cell.\\
+     2 & \module{systolic_array} & \file{gemm/systolic_array.sv} & \stdone & \stdone & \stdone & $16\times16$ mesh.\\
+     3 & \module{sync_fifo}      & \file{common/sync_fifo.sv}    & \stdone & \stdone & \stnone & Show-ahead FIFO.\\
+     4 & \module{skew_buffer}    & \file{gemm/}                  & \stnone & \stnone & \stnone & Lane $i$ delayed by $i$ steps ($\times2$).\\
+     5 & \module{array_drain}    & \file{gemm/}                  & \stnone & \stnone & \stnone & Reads one row per cycle.\\
+     6 & \module{rescale_unit}   & \file{gemm/}                  & \stnone & \stnone & \stnone & Rescale to \qf{16} ($\times16$).\\
+     7 & \module{a_buffer}       & \file{mem/}                   & \stnone & \stnone & \stnone & Whole $A$ of a job, URAM.\\
+     8 & \module{b_tile_buffer}  & \file{mem/}                   & \stnone & \stnone & \stnone & Ping-pong $B$ tile, URAM.\\
+     9 & \module{gemm_tile}      & \file{gemm/}                  & \stnone & \stnone & \stnone & 4 + 2 + 5 + 6 wired.\\
+    10 & \module{gemm_loader}    & \file{axi/}                   & \stnone & \stnone & \stnone & AXIS in $\to$ buffers, scales.\\
+    11 & \module{out_packer}     & \file{axi/}                   & \stnone & \stnone & \stnone & Rows $\to$ AXIS out, \sig{tlast}.\\
+    12 & \module{gemm_ctrl}      & \file{ctrl/}                  & \stnone & \stnone & \stnone & Job FSM, tile loops.\\
+    13 & \module{axil_regs}      & \file{axi/}                   & \stnone & \stnone & \stnone & Register map (\cref{ch:registers}).\\
+    14 & \module{tpu_top}        & \file{top/tpu_top.sv}         & skeleton & \stnone & \stnone & 7--13 wired.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Paths are relative to \file{hw/rtl/}. Update this table in the same commit whenever a module's status
+changes, together with \file{docs/hw/00 - Hardware Index.md}.
+
+\section{Source Tree}
+\label{sec:source-tree}
+
+The RTL directories follow the grouping of \cref{fig:pl-submodules}; testbenches in \file{hw/tb/}
+mirror the same layout. A directory is created only when its first file is added.
+
+\begin{table}[H]
+  \centering
+  \caption{RTL directories under \file{hw/rtl/}}
+  \label{tab:source-tree}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Directory} & \textbf{Content}\\
+    \midrule
+    \file{pkg/}    & \module{tpu_pkg}: shared parameters and types (array size, widths, scale fields).\\
+    \file{common/} & Generic blocks not tied to MiniLM: \module{sync_fifo}, later skid buffers and RAM wrappers.\\
+    \file{gemm/}   & \module{gemm_tile} and its parts: \module{pe}, \module{systolic_array},
+                     \module{skew_buffer}, \module{array_drain}, \module{rescale_unit}.\\
+    \file{mem/}    & \module{a_buffer}, \module{b_tile_buffer}.\\
+    \file{ctrl/}   & \module{gemm_ctrl}.\\
+    \file{axi/}    & AXI4-Lite and AXI4-Stream blocks: \module{axil_regs}, \module{gemm_loader},
+                     \module{out_packer}.\\
+    \file{ops/}    & Stretch: nonlinear operators in the PL; \file{ops/lut/} for ROM contents.\\
+    \file{top/}    & \module{tpu_top}.\\
+    \file{rtl.f}   & The single filelist of the official RTL, in compile order. Simulation and
+                     synthesis scripts read it; reference-only RTL is never listed.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Clocking and Reset}
+\label{sec:clk-rst}
+
+The design has a single clock, \sig{clk} = \sig{pl_clk0} at \SI{200}{\mega\hertz}
+(\SI{5.000}{\nano\second}); the DMA and the interconnect use the same clock, so there is no
+clock-domain crossing in the PL.
+
+\sig{rst_n} is a synchronous, active-low reset. Control registers, valid bits, FIFO pointers and
+accumulators are reset; wide datapath registers (forwarded operands, FIFO and buffer storage) are
+not, to save logic and allow DSP / LUTRAM / URAM inference. Their content is ignored while the
+matching valid bit is 0.
+
+\section{Number Formats}
+\label{sec:formats}
+
+\begin{table}[H]
+  \centering
+  \caption{Data formats}
+  \label{tab:formats}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Format} & \textbf{Use}\\
+    \midrule
+    Code        & INT8, $[-127,127]$ & GEMM operands $A$ and $B$ (probabilities $P$: $0..127$).\\
+    Accumulator & INT32              & PE accumulator, $\sum_k A_{ik}B_{kj}$.\\
+    Row scale   & $m^{row}$ u20, $s^{row}$ s7 & Per row of $A$, folded on the PS (\cref{tab:job-fields}).\\
+    Column scale& $m^{col}$ u7, $n^{col}$ u5  & Per column of $B$.\\
+    Result      & INT32, \qf{16}     & Residual stream, layer outputs, bias.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{The GEMM Job}
+\label{sec:job}
+
+A job computes, for $A$ ($M\times K$, INT8) and $B$ ($K\times N$, INT8),
+\begin{equation}
+  C_{ij} = \operatorname{rshift}\!\Big(\big(\textstyle\sum_{k<K} A_{ik} B_{kj}\big)
+           \cdot m^{row}_i \cdot m^{col}_j,\ \ s^{row}_i + n^{col}_j\Big) + b_j ,
+  \label{eq:job}
+\end{equation}
+where $\operatorname{rshift}(v,s)$ rounds half up: $(v + 2^{s-1}) \gg s$ for $s>0$ and
+$v \ll (-s)$ for $s\le0$ (\texttt{Fixed.round\_shift}). All six products of an encoder layer are
+this one operation with different fields (\cref{tab:job-fields}).
+
+\begin{table}[H]
+  \centering
+  \caption{Job fields per matrix product}
+  \label{tab:job-fields}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l l l l X@{}}
+    \toprule
+    \textbf{Product} & \textbf{$A$ rows} & \textbf{$B$ columns} & \textbf{$m^{row}$} & \textbf{$s^{row}$} & \textbf{$m^{col}$, $n^{col}$; bias}\\
+    \midrule
+    Q, K, V (one job, $N = 1152$) & $x$ per token & $[W_q\,|\,W_k\,|\,W_v]$ & $m_x$ & $n_x-16$ & weight scale; yes\\
+    Score, per head   & $Q_h$ codes & $K_h^\top$ codes & $m_Q\cdot5793$ & $n_Q-1$ & $K$ token scale; 0\\
+    Context, per head & $P$ codes   & $V_h$ codes      & recip.\ mantissa & $n_{recip}-16$ & $V$ channel scale; 0\\
+    Attn.\ dense, FFN1, FFN2 & $x$ per token & $W$ & $m_x$ & $n_x-16$ & weight scale; yes\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+$m^{row}m^{col}\le735\,711\cdot127<2^{27}$ and $s^{row}+n^{col}\in[-16,61]$. Integer
+multiplication is associative, so folding the constant $5793 = \operatorname{round}(2^{15}/\sqrt{32})$ and
+the $-16$ into the row fields on the PS gives the same bits as \texttt{Linear.forward\_quantized}
+and \texttt{SelfAttention} in the golden model; a \texttt{gemm\_job} reference function in
+\file{model/numpy} must prove this on real tensors before the RTL depends on it.
+
+\section{Stream Format}
+\label{sec:stream}
+
+One beat is 128 bits = 16 INT8 codes = one edge vector of the array, so \module{skew_buffer} only
+delays lane $i$ by $i$ steps. Byte 0 is lane 0.
+
+\begin{table}[H]
+  \centering
+  \caption{Input stream, repeated \reg{BATCH} times}
+  \label{tab:stream-in}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c X@{}}
+    \toprule
+    \textbf{Packet} & \textbf{Beats} & \textbf{Contents}\\
+    \midrule
+    ROW, per row tile $rt$ & 4 & 16 words of 32 bits: \texttt{\{5'b0, s\_row[6:0], m\_row[19:0]\}} for rows $16rt..16rt{+}15$.\\
+                           & $K$ & beat $k$ = $A[16rt..16rt{+}15,\,k]$.\\
+    COL, per column tile $ct$ & 2 & 16 words of 16 bits: \texttt{\{4'b0, n\_col[4:0], m\_col[6:0]\}}.\\
+                              & 4 & 16 words of 32 bits: bias \qf{16} (zeros for score and context).\\
+                              & $K$ & beat $k$ = $B[k,\,16ct..16ct{+}15]$.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+All \reg{DIM_MT} ROW packets come first, then the \reg{DIM_NT} COL packets. The output stream is,
+for $ct$ (outer) and $rt$ (inner), 16 rows of 4 beats, each row 16 int32 \qf{16} values;
+\sig{tlast} is set on the last beat of the job. $M$, $N$ and (for context) $K$ are padded to a
+multiple of 16 with zero codes; the PS drops padded results.
+
+\section{Tiling Order and On-chip Buffers}
+\label{sec:tiling}
+
+Loop order inside one job: \textbf{column tile outer, row tile inner}.
+
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, columns=fullflexible]
+load all ROW packets into a_buffer               # once per job
+for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
+  for rt in 0 .. MT-1:
+    acc_clear; K steps; 30 flush steps; drain 16 rows -> rescale -> out
+\end{lstlisting}
+
+With $A$ held on chip, every weight byte is read from DDR exactly once per job (21.48~MB per
+sentence, independent of $L$). The opposite order would re-read the weights once per row tile and
+need 3.2~GB/s of weights, the whole HP-port bandwidth.
+
+The array is output stationary (\cref{fig:dataflow}): at step $s$, row $i$ receives $A_{i,k}$ with
+$k = s-i$ and column $j$ receives $B_{k,j}$ with $k = s-j$, so PE $(i,j)$ sees the pair at step
+$k+i+j$. In \cref{fig:dataflow} the $A$ streams enter from the left with their first element
+nearest the array, and the $B$ streams enter from the top with their first element at the bottom;
+each row (column) starts one step after the previous one. One tile costs $K$ steps + 30 skew-flush steps + 16 drain cycles + 2 (clear, handshake)
+$= K + 48$ cycles.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/array_dataflow}
+  \caption{Output-stationary dataflow in a $4\times4$ array. Row $i$ of $A$ and column $j$ of $B$
+           enter skewed by $i$ and $j$ steps.}
+  \label{fig:dataflow}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Tiles per encoder layer at $L = 128$}
+  \label{tab:tile-cost}
+  \small
+  \begin{tabular}{@{}l r r r c r r@{}}
+    \toprule
+    \textbf{Product} & $M$ & $K$ & $N$ & \textbf{MT $\times$ NT} & \textbf{Tiles} & \textbf{Cycles / tile}\\
+    \midrule
+    QKV                  & 128 & 384  & 1152 & $8\times72$ & 576 & 432\\
+    Score, $\times12$ heads   & 128 & 32   & 128  & $8\times8$  & 768 & 80\\
+    Context, $\times12$ heads & 128 & 128  & 32   & $8\times2$  & 192 & 176\\
+    Attention dense      & 128 & 384  & 384  & $8\times24$ & 192 & 432\\
+    FFN1                 & 128 & 384  & 1536 & $8\times96$ & 768 & 432\\
+    FFN2                 & 128 & 1536 & 384  & $8\times24$ & 192 & 1584\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{On-chip buffers}
+  \label{tab:buffers}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l l X@{}}
+    \toprule
+    \textbf{Buffer} & \textbf{Words $\times$ width} & \textbf{Memory} & \textbf{Purpose}\\
+    \midrule
+    \module{a_buffer}      & $8\times1536 = 12\,288\times128$ b & 6 URAM & Whole $A$ of a job.\\
+    \module{b_tile_buffer} & $2\times1536 = 3072\times128$ b    & 2 URAM & Current $B$ tile + prefetched next.\\
+    Row scale table        & $128\times27$ b                    & LUTRAM & $m^{row}$, $s^{row}$ per row.\\
+    Column scale + bias    & $16\times(12+32)$ b                & 704 FF & Current column tile.\\
+    Output FIFO            & $512\times128$ b                   & 2 BRAM36 & Decouples drain from the DMA.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Performance Budget}
+\label{sec:budget-perf}
+
+Per layer at $L = 128$ the tiles of \cref{tab:tile-cost} take
+1\,062\,912 cycles (\SI{5.315}{\milli\second}); 12 layers take \SI{63.8}{\milli\second} of pure
+compute at \SI{87.9}{\percent} array utilization. With the DMA delivering a beat on
+\SI{50}{\percent} of cycles (assumption), the PL engine needs \SI{71.1}{\milli\second}
+(target $\le$ \SI{100}{\milli\second}). End to end is about \SI{402}{\milli\second} if the PS
+operators are written in C, but about \SI{1.9}{\second} in plain NumPy: the PS, not the PL, bounds
+MVP latency, so the array stays at $16\times16$.
+
+\section{Scope}
+\label{sec:scope}
+
+\begin{description}
+  \item[MVP (deadline 2026-12-31)] The GEMM engine of this document, bit-exact, on the board with
+        PYNQ. Quantization, softmax, LayerNorm, GELU, residual, pooling and cosine on the PS.
+  \item[Stretch] Nonlinear operators in the PL (\file{ops/}), pipelining across tiles
+        (\cref{app:open}). Started only after the MVP is measured on the board.
+\end{description}

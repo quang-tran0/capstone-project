@@ -1,0 +1,216 @@
+\chapter{Functional Description}
+\label{ch:blocks}
+
+This chapter specifies each block of \cref{fig:pl-submodules}, in the order of \cref{tab:status}. Blocks that already exist in RTL are
+described as implemented; planned blocks give the intended behaviour and are revised once they are
+designed. Requirement IDs (R1, R2, \dots) are referenced by the testbenches.
+
+% ===================================================================
+\section{PE -- Processing Element}
+\label{sec:pe}
+
+\file{hw/rtl/gemm/pe.sv}. One multiply-accumulate cell of the output-stationary array. Each step
+it multiplies the operands at its inputs, adds the product to its accumulator when both are valid,
+and forwards $A$ to the right and $B$ downwards one step later (\cref{fig:pe}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pe_internal}
+  \caption{PE internal structure}
+  \label{fig:pe}
+\end{figure}
+
+The multiplier produces a 16-bit signed product, which is added to the 32-bit accumulator only when
+\sig{step_en}, \sig{a_valid_in} and \sig{b_valid_in} are all 1. The A and B registers only forward
+the operands (with their valid bits) and take no part in the multiply.
+
+\begin{table}[H]
+  \centering
+  \caption{PE ports}
+  \label{tab:pe-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Signal} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{step_en}   & in & 1 & Advance one step; 0 stalls the PE.\\
+    \sig{acc_clear} & in & 1 & Clear the accumulator before a new tile.\\
+    \sig{a_in}, \sig{a_valid_in} & in & \param{A_WIDTH} s, 1 & Operand $A$ from the left and its valid.\\
+    \sig{b_in}, \sig{b_valid_in} & in & \param{B_WIDTH} s, 1 & Operand $B$ from above and its valid.\\
+    \sig{a_out}, \sig{a_valid_out} & out & \param{A_WIDTH} s, 1 & $A$ forwarded to the right.\\
+    \sig{b_out}, \sig{b_valid_out} & out & \param{B_WIDTH} s, 1 & $B$ forwarded downwards.\\
+    \sig{acc_out} & out & \param{ACC_WIDTH} s & Accumulator, straight from the register.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Accumulator.} The first condition that holds is applied at the rising edge:
+
+\begin{table}[H]
+  \centering
+  \caption{PE accumulator update}
+  \label{tab:pe-acc}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+    \toprule
+    \textbf{ID} & \textbf{Condition} & \textbf{\sig{acc_out} after the edge}\\
+    \midrule
+    R1, R7 & \sig{rst_n} = 0 & 0\\
+    R6 & \sig{acc_clear} = 1 (even when \sig{step_en} = 0) & 0\\
+    R2 & \sig{step_en} $\wedge$ \sig{a_valid_in} $\wedge$ \sig{b_valid_in} & \sig{acc_out} + \sig{a_in} $\times$ \sig{b_in}\\
+    R3 & otherwise & \sig{acc_out} (held)\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+If \sig{acc_clear} and a valid MAC occur in the same cycle, the product is discarded; the
+controller asserts \sig{acc_clear} before the first operand pair of a tile.
+
+\paragraph{Forwarding.} With \sig{step_en} = 1 the operands and valids are registered to the outputs
+(R4); with \sig{step_en} = 0 they hold (R5). Reset clears only the output valids (R1); operand
+registers are not reset. Operands are forwarded even when their valid is 0.
+
+\paragraph{Arithmetic.} The product is a signed $\param{A_WIDTH}+\param{B_WIDTH}$-bit multiply (R8),
+sign-extended and added with two's-complement wrap-around (R9). With model data the accumulator
+never overflows (\cref{sec:params}).
+
+\paragraph{Timing.} One MAC per cycle, MAC latency one cycle, forwarding latency one step. During a
+stall the source must hold its inputs; the PE does not store the inputs of a stalled cycle
+(\cref{fig:pe-wave}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pe_stall_wave}
+  \caption{PE accumulation with one stall cycle ($\Sigma_k = \sum_{t\le k} a_t b_t$)}
+  \label{fig:pe-wave}
+\end{figure}
+
+\paragraph{Mapping.} \texttt{(* use\_dsp = "yes" *)} maps the MAC to one DSP48E2 per PE.
+
+% ===================================================================
+\section{Systolic Array}
+\label{sec:array}
+
+\file{hw/rtl/gemm/systolic_array.sv}. A $\param{ROWS}\times\param{COLS}$ mesh of \module{pe}.
+Row $r$ receives \sig{a_in[r]} at its left edge, column $c$ receives \sig{b_in[c]} at its top edge;
+\sig{step_en} and \sig{acc_clear} are broadcast to all PEs. All accumulators are visible in parallel
+on \sig{acc_out[r][c]}.
+
+\begin{itemize}
+  \item The caller supplies \emph{already skewed} streams (\cref{sec:tiling}): $A_{i,k}$ enters row
+        $i$ at step $k+i$, $B_{k,j}$ enters column $j$ at step $k+j$.
+  \item The array adds no input register, output register or MAC pipeline; every PE is one
+        register stage.
+  \item \sig{step_en} has a fan-out of $\param{ROWS}\cdot\param{COLS}$ and is the critical path at
+        \SI{200}{\mega\hertz} (\cref{ch:impl}); it must come directly from a register.
+\end{itemize}
+
+% ===================================================================
+\section{Synchronous FIFO}
+\label{sec:fifo}
+
+\file{hw/rtl/common/sync_fifo.sv}. Single-clock FIFO with parameters \param{DATA_WIDTH} (default 256)
+and \param{DEPTH} (default 2), used for elastic buffering between blocks.
+
+\begin{itemize}
+  \item Show-ahead read: \sig{rd_data} is the oldest word whenever \sig{empty} = 0; the word is
+        removed at an edge with \sig{rd_en} $\wedge\neg$\sig{empty}.
+  \item A write when full is ignored unless a read is accepted at the same edge.
+  \item A read when empty is ignored, even with a simultaneous write (no bypass).
+  \item \sig{level} gives the occupancy, $0\dots\param{DEPTH}$.
+  \item Storage is not reset and is read asynchronously (LUTRAM). Deep BRAM FIFOs need a
+        registered-read variant \tbd.
+\end{itemize}
+
+% ===================================================================
+\section{Skew Buffer \planned}
+\label{sec:skew}
+
+Two instances, one for $A$ and one for $B$. Each takes one 16-lane vector per step (one stream
+beat: 16 INT8 codes with the same $k$) and delays lane $i$ by $i$ steps with a shift register
+clocked by \sig{step_en}; the valid bit travels with the data. Implemented in SRL16: about 300 LUT
+and 600 FF for both.
+
+Open point \tbd: whether the last stage of each lane is the registered array input that the OOC
+wrapper models today, and where the per-row copies of \sig{step_en} are generated (\cref{app:open}).
+
+% ===================================================================
+\section{Array Drain \planned}
+\label{sec:drain}
+
+After the last step of a tile, reads \sig{acc_out} one row per cycle and presents 16 accumulators of
+32 bits plus the row index on a valid/ready interface to the rescale units. A tile drains in 16
+cycles, during which the array is stalled. The 512-bit 16:1 multiplexer costs about 2\,200 LUT.
+
+% ===================================================================
+\section{Rescale Unit \planned}
+\label{sec:rescale}
+
+One instance per column; implements \cref{eq:job} for one element per cycle, bit-exact with
+\texttt{Scale.rescale}:
+
+\begin{enumerate}
+  \item $m = m^{row}_i\cdot m^{col}_j$ (20 $\times$ 7 $\to$ 27 bits unsigned), one DSP;
+  \item $p = \mathrm{acc}_{ij}\cdot m$ (26 $\times$ 27 bits; split 17 + 10 over two DSPs);
+  \item $s = s^{row}_i + n^{col}_j \in [-16, 61]$; $q = (p + 2^{s-1}) \gg s$ if $s>0$, else
+        $p \ll -s$ (54-bit barrel shifter, about 300 LUT);
+  \item $C_{ij} = q + b_j$, 32-bit \qf{16}; \sig{overflow} is set when the result does not fit
+        32 bits (reported in \reg{STATUS.OVERFLOW}).
+\end{enumerate}
+
+Inputs: \sig{acc} 32 b signed, $m^{row}$ 20 b, $s^{row}$ 7 b signed, $m^{col}$ 7 b, $n^{col}$ 5 b,
+bias 32 b. Three DSPs per instance, 48 for all 16. Pipeline depth \tbd.
+
+% ===================================================================
+\section{A Buffer and B Tile Buffer \planned}
+\label{sec:buffers}
+
+\module{a_buffer} holds the whole $A$ matrix of a job: 8 row tiles $\times$ 1536 beats of 128 bits in
+6 URAM, written once by \module{gemm_loader} and read by \module{gemm_ctrl} for every column tile.
+\module{b_tile_buffer} holds two $B$ tiles of up to 1536 beats in 2 URAM (ping-pong): the current
+tile is read while the next one is written. Both use the URAM output registers; \module{gemm_ctrl}
+accounts for the read latency \tbd.
+
+% ===================================================================
+\section{GEMM Tile \planned}
+\label{sec:gemm-tile}
+
+Wires the two \module{skew_buffer}s, \module{systolic_array}, \module{array_drain} and 16
+\module{rescale_unit}s. For one output tile it consumes $K$ operand steps and produces 16 rows of
+16 \qf{16} values on a valid/ready interface, in $K + 48$ cycles (\cref{sec:tiling}). Verified with
+a real MiniLM tile exported from the NumPy model.
+
+% ===================================================================
+\section{GEMM Loader \planned}
+\label{sec:loader}
+
+AXI4-Stream slave. Parses the input stream of \cref{tab:stream-in}: ROW packets into
+\module{a_buffer} and the row scale table, COL packets into \module{b_tile_buffer} and the column
+scale and bias registers. Raises tile-ready flags for \module{gemm_ctrl} and back-pressures the
+stream with \sig{tready} while the target buffer half is busy. Checks that \sig{tlast} arrives
+exactly where the job dimensions put it; otherwise sets \reg{STATUS.PROTO_ERR}.
+
+% ===================================================================
+\section{Output Packer \planned}
+\label{sec:packer}
+
+Takes one 512-bit result row per cycle from the rescale units, stores it in the output
+\module{sync_fifo} ($512\times128$ b, 2 BRAM36) as 4 beats and drives the AXI4-Stream master.
+Sets \sig{tlast} on the last beat of the job.
+
+% ===================================================================
+\section{GEMM Controller \planned}
+\label{sec:ctrl}
+
+Job FSM. Runs the loops of \cref{sec:tiling} \reg{BATCH} times: per tile it asserts
+\sig{acc_clear}, issues $K$ steps of buffer reads, deasserting \sig{step_en} while data is not
+ready, flushes the skew with 30 invalid steps and hands the tile to \module{array_drain}. Sets
+\reg{STATUS.DONE} and counts \reg{CYCLES}.
+
+% ===================================================================
+\section{AXI4-Lite Registers \planned}
+\label{sec:axil}
+
+AXI4-Lite slave with 6-bit address implementing the register map of \cref{ch:registers}; drives
+the job fields of \module{gemm_ctrl} and \module{gemm_loader} and the \sig{irq} output.

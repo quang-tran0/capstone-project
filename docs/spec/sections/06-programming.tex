@@ -1,0 +1,89 @@
+\chapter{Programming Guide}
+\label{ch:programming}
+
+This chapter describes how the PS software (Python with PYNQ on Kria Ubuntu) drives the
+accelerator in the MVP.
+
+\section{Offline Preparation}
+\label{sec:prog-offline}
+
+Done once on a PC from the golden model in \file{model/numpy/}:
+\begin{enumerate}
+  \item Quantize every weight matrix per output channel (\texttt{quantize\_weight}).
+  \item Build the \emph{weight blob}: for every layer, the COL packets of \cref{tab:stream-in}
+        (column scales, bias, $B$ beats) ready to stream, so a weight job is one zero-copy MM2S
+        transfer. Layer $l$ starts at $l\cdot\hex{20_0000}$ (\cref{tab:blob}).
+  \item Keep embedding tables, LayerNorm constants and lookup tables in ordinary PS memory; the PL
+        never reads them.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Weight blob layout per layer}
+  \label{tab:blob}
+  \small
+  \begin{tabular}{@{}l l r r@{}}
+    \toprule
+    \textbf{Offset in layer} & \textbf{Product} & \textbf{Col.\ tiles $\times$ beats} & \textbf{Size (B)}\\
+    \midrule
+    \hex{00_0000} & QKV ($W_q$, $W_k$, $W_v$ along $N$) & $72\times390$  & 449\,280\\
+    \hex{07_0000} & Attention output dense             & $24\times390$  & 149\,760\\
+    \hex{0A_0000} & FFN1                               & $96\times390$  & 599\,040\\
+    \hex{14_0000} & FFN2                               & $24\times1542$ & 592\,128\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+1\,790\,208~B are used per layer, 21.48~MB in total; 24~MiB are reserved.
+
+\section{Initialization}
+\label{sec:prog-init}
+
+\begin{enumerate}
+  \item Load the overlay; map \module{tpu_top} (\hex{A000_0000}) and \texttt{axi\_dma}
+        (\hex{A001_0000}).
+  \item Allocate with \texttt{pynq.allocate} (CMA, physically contiguous): the weight blob
+        (24~MiB), \texttt{in} (512~KiB) and \texttt{out} (1~MiB); 25.5~MiB in total. Allocate once
+        at start-up.
+  \item Read \reg{VERSION}; write \reg{CTRL.SOFT_RESET} = 1; set \reg{CTRL.IRQ_EN} if interrupts
+        are used.
+\end{enumerate}
+
+\section{Running One Job}
+\label{sec:prog-job}
+
+\begin{enumerate}
+  \item Quantize the \qf{16} input per token on the PS and write the ROW packets (row fields of
+        \cref{tab:job-fields} and $A$ beats) into \texttt{in}. For batched score/context jobs, write
+        ROW then COL packets head by head into \texttt{in}.
+  \item Write \reg{DIM_K}, \reg{DIM_MT}, \reg{DIM_NT}, \reg{BATCH}; then \reg{CTRL.START} = 1.
+  \item Start the S2MM transfer into \texttt{out}; start the MM2S transfers: \texttt{in}, then for
+        a weight job the slice of the weight blob.
+  \item Wait for the DMA and for \reg{STATUS.DONE}; write 1 to clear it. Check
+        \reg{STATUS.OVERFLOW} and \reg{STATUS.PROTO_ERR}.
+  \item Read the \qf{16} results from \texttt{out} in the output order of \cref{sec:stream} and drop
+        padded rows and columns.
+\end{enumerate}
+
+A layer is 6 jobs (QKV, score, context, attention dense, FFN1, FFN2), a sentence 72 jobs.
+
+\section{One Sentence End to End}
+\label{sec:prog-sentence}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/sentence_flow}
+  \caption{MVP flow for one sentence (PL jobs shaded)}
+  \label{fig:sentence-flow}
+\end{figure}
+
+\Cref{fig:sentence-flow} shows one sentence; shaded boxes are PL jobs. Each encoder layer issues
+six jobs: QKV Projection (one job with $W_q$, $W_k$, $W_v$ concatenated, $N = 1152$), Attention
+Scores and Attention Context (the 12 heads batched in one job each, $\reg{BATCH} = 12$), Attention
+Output, FFN~1 and FFN~2. Between jobs the PS quantizes the \qf{16} results to INT8 codes: the
+hidden state and the LayerNorm outputs per token, $Q$ and $K$ per token, $V$ per channel, the
+softmax probabilities $P$, the context and the GELU output. The embedding step includes the first LayerNorm.
+
+The PS operators (quantize, softmax, LayerNorm, GELU) dominate MVP latency; they are written in C
+and called from Python to meet the \SI{500}{\milli\second} target (\cref{sec:budget-perf}). The NumPy
+path remains the bit-exact reference.

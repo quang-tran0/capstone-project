@@ -1,0 +1,19 @@
+% Golden-vector testbench. Included by 07-verification.
+\begin{tikzpicture}[node distance=8mm and 12mm]
+  \node[vc, minimum width=30mm] (np) {NumPy Model};
+  \node[mem, right=of np, minimum width=28mm] (vec) {Test Vectors};
+  \node[vc, right=22mm of vec, minimum width=24mm, yshift=8mm] (drv) {Driver};
+  \node[blk, fill=blkorange, right=of drv, minimum width=24mm] (dut) {DUT};
+  \node[vc, below=8mm of dut, minimum width=24mm] (mon) {Monitor};
+  \node[vc, left=of mon, minimum width=24mm] (sb) {Scoreboard};
+
+  \node[group, fit=(drv)(dut)(mon)(sb)] (tb) {};
+  \node[grouplabel] at (tb.north west) {Testbench};
+
+  \draw[->] (np) -- (vec) node[midway, above, lbl] {export};
+  \draw[->] (vec.east) -- ++(5mm,0) |- (drv.west) node[pos=0.68, above, lbl] {inputs};
+  \draw[->] (vec.east) -- ++(5mm,0) |- (sb.west)  node[pos=0.68, below, lbl] {expected};
+  \draw[->] (drv) -- (dut);
+  \draw[->] (dut) -- (mon);
+  \draw[->] (mon) -- (sb);
+\end{tikzpicture}

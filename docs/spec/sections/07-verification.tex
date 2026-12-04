@@ -1,0 +1,97 @@
+\chapter{Verification}
+\label{ch:verif}
+
+Every block is verified in simulation before it is integrated, and every integrated level is
+checked bit for bit against the NumPy golden model. Simulation does not replace the test on the
+board; the final check is the comparison of embeddings computed on the KV260 with the NumPy and
+PyTorch outputs.
+
+\section{Strategy}
+\label{sec:verif-strategy}
+
+\begin{description}
+  \item[Block level] Self-checking SystemVerilog testbenches in \file{hw/tb/} with a reference
+        model written in the testbench. Directed tests for every requirement ID, followed by long
+        random runs with random stalls, resets and clears.
+  \item[Reference level] Before any RTL depends on the fused scale fields, a \texttt{gemm\_job}
+        function in \file{model/numpy} computes \cref{eq:job} from exactly the job fields and must
+        reproduce the existing \texttt{Linear}, score and context outputs on real tensors (T09).
+  \item[Datapath level] \module{gemm_tile} and above read input and expected-output vectors
+        exported from the NumPy model (\file{hw/testcases/}) and compare every output word
+        (\cref{fig:tb-arch}).
+  \item[System level] Software on the PS runs whole sentences through the accelerator and
+        compares the final embeddings of a fixed set of 100 sentences with the NumPy model
+        (bit-exact, Q5) and with PyTorch (cosine $\ge 0.998$, Q6; minimum and mean reported).
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/tb_arch}
+  \caption{Golden-vector testbench for \module{gemm_tile} and above}
+  \label{fig:tb-arch}
+\end{figure}
+
+\section{Simulators}
+\label{sec:sim}
+
+\begin{table}[H]
+  \centering
+  \caption{Simulation flows (\file{hw/sim/Makefile})}
+  \label{tab:sim}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Target} & \textbf{Simulator} & \textbf{Testbench}\\
+    \midrule
+    \texttt{make test-pe}    & Icarus Verilog & \file{hw/tb/gemm/pe_tb.sv}\\
+    \texttt{make test-array} & Icarus Verilog & \file{hw/tb/gemm/systolic_array_tb.sv}\\
+    \texttt{make test-fifo}  & QuestaSim      & \file{hw/tb/common/sync_fifo_tb.sv}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Test Plan}
+\label{sec:testplan}
+
+\begin{table}[H]
+  \centering
+  \caption{Test plan}
+  \label{tab:testplan}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l l X c@{}}
+    \toprule
+    \textbf{ID} & \textbf{Block} & \textbf{Test} & \textbf{Description} & \textbf{Status}\\
+    \midrule
+    T01 & \module{pe} & reset        & R1, R7: reset during accumulate and clear. & \stwip\\
+    T02 & \module{pe} & mac          & R2, R8: directed MACs, extreme pairs $-128$, $127$. & \stwip\\
+    T03 & \module{pe} & stall        & R3--R5: hold on \sig{step_en} = 0 and on invalid operands. & \stwip\\
+    T04 & \module{pe} & clear        & R6: clear during stall, clear with a valid MAC. & \stwip\\
+    T05 & \module{pe} & overflow     & R9: wrap past $2^{31}$. & \stwip\\
+    T06 & \module{systolic_array} & matmul & Random $A$, $B$, valid bubbles and stalls, compared with a matrix product. & \stdone\\
+    T07 & \module{systolic_array} & clear  & New tile with \sig{acc_clear} only. & \stdone\\
+    T08 & \module{sync_fifo} & fifo  & Full / empty corner cases, simultaneous read and write. & \stdone\\
+    T09 & ref.\ model & gemm\_job & NumPy \texttt{gemm\_job} reproduces \texttt{Linear}, score and context outputs bit for bit. & \stnone\\
+    T10 & \module{skew_buffer} & skew & Lane $i$ delayed by exactly $i$ steps, with stalls. & \stnone\\
+    T11 & \module{array_drain} & drain & Row order, back-pressure on the valid/ready output. & \stnone\\
+    T12 & \module{rescale_unit} & rescale & Field corners, $s\in[-16,61]$, rounding ties, overflow flag; vs.\ NumPy. & \stnone\\
+    T13 & \module{a_buffer}, \module{b_tile_buffer} & ram & URAM read latency, ping-pong switch. & \stnone\\
+    T14 & \module{gemm_tile} & tile & Real MiniLM tile (layer 0, QKV) from NumPy vectors. & \stnone\\
+    T15 & \module{gemm_loader}, \module{out_packer} & stream & Packet parsing, \sig{tlast} check (\reg{PROTO_ERR}), back-pressure. & \stnone\\
+    T16 & \module{tpu_top} & job & All six job types incl.\ batched heads and padded edge tiles, through AXI. & \stnone\\
+    T17 & board & sentence & 100 reference sentences: bit-exact vs.\ NumPy, cosine $\ge 0.998$ vs.\ PyTorch. & \stnone\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Sign-off Criteria}
+\label{sec:signoff}
+
+A block counts as done when:
+\begin{enumerate}
+  \item all its tests in \cref{tab:testplan} pass with no mismatch;
+  \item injected bugs (wrong sign extension, missing stall, swapped priority of reset and clear,
+        \dots) are caught by the testbench;
+  \item post-place-and-route timing on \texttt{xck26-sfvc784-2LV-c} at the target clock has no
+        setup, hold or pulse-width violation, and utilization is reported (\cref{ch:impl});
+  \item its section in this document and its status in \cref{tab:status} are up to date.
+\end{enumerate}

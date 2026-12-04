@@ -1,0 +1,80 @@
+% PL hierarchy: every submodule of tpu_top. Solid = RTL exists, dashed = planned.
+% Box labels are short plain names; module names and details are in 01-introduction.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    sub/.style={blk, minimum height=10mm, minimum width=#1},
+    sub/.default=26mm]
+
+  % ---------------- TPU top outline ----------------
+  \draw[rounded corners=4pt, thick] (0,0) rectangle (150,-96);
+  \node[anchor=south west, font=\small\bfseries] at (2,-95) {TPU Top};
+
+  % ---------------- interface / control column ----------------
+  \node[sub, planned] (regs)   at (19,-14) {Register File};
+  \node[sub, planned] (loader) at (19,-35) {GEMM Loader};
+  \node[sub, planned] (ctrl)   at (19,-56) {GEMM Controller};
+  \node[sub, planned] (packer) at (19,-77) {Output Packer};
+
+  % ---------------- buffers column ----------------
+  \node[sub=24mm, mem, planned] (abuf)  at (56,-13) {A Buffer};
+  \node[sub=24mm, mem, planned] (bbuf)  at (56,-29) {B Tile Buffer};
+  \node[sub=24mm, mem, planned] (sbuf)  at (56,-45) {Scale \& Bias};
+  \node[sub=24mm, mem]          (ofifo) at (56,-77) {Output FIFO};
+
+  % ---------------- GEMM tile ----------------
+  \draw[dashed, rounded corners=4pt] (73,-5) rectangle (147,-68);
+  \node[anchor=north west, font=\scriptsize, text=gray] at (74,-5.5) {GEMM Tile};
+
+  \node[sub=24mm, planned] (skew)  at (90,-18) {Skew Buffer};
+  \node[sub=24mm, planned] (rs)    at (90,-55) {Rescale Unit};
+  \node[sub=24mm, planned] (drain) at (129,-55) {Array Drain};
+
+  % systolic array with a small PE grid inside
+  \node[blk, minimum width=32mm, minimum height=30mm] (sa) at (129,-26) {};
+  \node[anchor=north, font=\small] at (sa.north) {Systolic Array};
+  \foreach \r in {0,...,3}
+    \foreach \c in {0,...,3}
+      \draw[fill=white] ({119+\c*5.5},{-20-\r*4.3}) rectangle ++(4,-3);
+
+  % ---------------- stretch operators ----------------
+  \draw[dashed, rounded corners=4pt] (73,-72) rectangle (147,-93);
+  \node[anchor=north west, font=\scriptsize, text=gray] at (74,-72.5) {Stretch Operators};
+  \foreach \x/\nm in {83/Quantize, 101/LayerNorm, 119/Softmax, 137/GELU} {
+    \node[blk, planned, minimum height=7mm, minimum width=16mm, font=\scriptsize] at (\x,-85) {\nm};
+  }
+
+  % ---------------- data / control flow ----------------
+  \draw[->] (loader.east) -- ++(4,0) coordinate (bus);
+  \draw[->] (bus) |- (abuf.west);
+  \draw[->] (bus) |- (bbuf.west);
+  \draw[->] (bus) |- (sbuf.west);
+  \draw[->] (regs) -- (loader);
+  \draw[->] (abuf.east) -- (skew.west |- abuf.east);
+  \draw[->] (bbuf.east) -- ++(3,0) |- ([yshift=-3mm]skew.west);
+  \draw[->] (skew.east) -- (sa.west |- skew.east);
+  \draw[->] (sa.south) -- (drain.north);
+  \draw[->] (drain.west) -- (rs.east);
+  \draw[->] (sbuf.east) -- ++(3,0) |- ([yshift=2mm]rs.west);
+  \draw[->] ([yshift=-2mm]rs.west) -- ++(-5,0) |- (ofifo.east);
+  \draw[->] (ofifo.west) -- (packer.east);
+  \draw[->, densely dotted] (ctrl.east) -- ++(2.5,0) |- (73,-2.5) -| (sa.north);
+  \node[lbl, anchor=east] at (127,-8) {control};
+
+  % ---------------- outside the PL ----------------
+  \draw[<->] (-9,-14) -- (regs.west);
+  \node[font=\tiny, anchor=south west] at (-9,-13.6) {AXI4-Lite};
+  \draw[->]  (-9,-35) -- (loader.west);
+  \node[font=\tiny, anchor=south west] at (-9,-34.6) {AXIS in};
+  \draw[->]  (packer.west) -- (-9,-77);
+  \node[font=\tiny, anchor=south west] at (-9,-76.6) {AXIS out};
+  \draw[->]  (regs.north) -- (19,4) node[above, lbl] {IRQ};
+
+  % ---------------- legend ----------------
+  \draw (2,-101) rectangle ++(6,-4);
+  \node[lbl, anchor=west] at (9,-103) {RTL exists};
+  \draw[dashed] (32,-101) rectangle ++(6,-4);
+  \node[lbl, anchor=west] at (39,-103) {planned};
+  \draw[fill=blkblue] (60,-101) rectangle ++(6,-4);
+  \node[lbl, anchor=west] at (67,-103) {logic};
+  \draw[fill=blkorange] (82,-101) rectangle ++(6,-4);
+  \node[lbl, anchor=west] at (89,-103) {memory};
+\end{tikzpicture}

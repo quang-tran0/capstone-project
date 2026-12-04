@@ -1,0 +1,37 @@
+% tpu_top port diagram. Included by 02-interface.
+% \pin{y}{name}{i|o} draws a port on the left edge, \pout{y}{name}{i|o} on the right edge.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \draw[fill=blkblue] (0,0) rectangle (56,-66);
+  \node[font=\bfseries] at (28,-4) {TPU Top};
+
+  \newcommand{\pin}[3]{%
+    \ifx#3i \draw[->] (-12,#1) -- (0,#1); \else \draw[<-] (-12,#1) -- (0,#1); \fi
+    \node[sig, anchor=west] at (1,#1) {#2};}
+  \newcommand{\pout}[3]{%
+    \ifx#3o \draw[->] (56,#1) -- (68,#1); \else \draw[<-] (56,#1) -- (68,#1); \fi
+    \node[sig, anchor=east] at (55,#1) {#2};}
+
+  \pin{-10}{clk}{i}
+  \pin{-15}{rst\_n}{i}
+
+  \pin{-24}{s\_axil\_aw*}{i}
+  \pin{-29}{s\_axil\_w*}{i}
+  \pin{-34}{s\_axil\_b*}{o}
+  \pin{-39}{s\_axil\_ar*}{i}
+  \pin{-44}{s\_axil\_r*}{o}
+
+  \pin{-53}{s\_axis\_tdata[127:0]}{i}
+  \pin{-58}{s\_axis\_tvalid, tlast}{i}
+  \pin{-63}{s\_axis\_tready}{o}
+
+  \pout{-24}{m\_axis\_tdata[127:0]}{o}
+  \pout{-29}{m\_axis\_tvalid, tlast}{o}
+  \pout{-34}{m\_axis\_tready}{i}
+
+  \pout{-53}{irq}{o}
+
+  \node[font=\scriptsize, text=gray, rotate=90] at (-15,-34) {AXI4-Lite};
+  \node[font=\scriptsize, text=gray, rotate=90] at (-15,-58) {AXIS in};
+  \node[font=\scriptsize, text=gray, rotate=90] at (71,-29)  {AXIS out};
+  \node[font=\scriptsize, text=gray, rotate=90] at (71,-53)  {IRQ};
+\end{tikzpicture}

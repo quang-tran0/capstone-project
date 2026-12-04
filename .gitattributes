@@ -44,6 +44,10 @@ Makefile  text eol=lf
 
 *.md      text eol=lf
 
+*.tex     text eol=lf
+*.sty     text eol=lf
+latexmkrc text eol=lf
+
 # ------------------------------------------------------------------
 # Binary files
 # ------------------------------------------------------------------

@@ -1,0 +1,32 @@
+% Output-stationary dataflow, 4 x 4 example. Included by 03-architecture.
+\begin{tikzpicture}[x=13mm, y=-11mm]
+  % PEs
+  \foreach \i in {0,...,3}
+    \foreach \j in {0,...,3} {
+      \node[draw, fill=blkblue, minimum size=8mm, font=\tiny] (pe\i\j) at (\j,\i) {$C_{\i\j}$};
+    }
+  % horizontal and vertical links
+  \foreach \i in {0,...,3}
+    \foreach \j/\jj in {0/1,1/2,2/3}
+      \draw[->] (pe\i\j.east) -- (pe\i\jj.west);
+  \foreach \j in {0,...,3}
+    \foreach \i/\ii in {0/1,1/2,2/3}
+      \draw[->] (pe\i\j.south) -- (pe\ii\j.north);
+
+  % skewed A streams (left): row i is delayed by i steps (shown as empty slots)
+  \foreach \i in {0,...,3} {
+    \draw[->] (-0.85,\i) -- (pe\i0.west);
+    \foreach \k in {0,1,2} {
+      \pgfmathtruncatemacro{\x}{\k+\i}
+      \node[font=\tiny, anchor=east] at ({-0.75-0.42*\x},\i) {$A_{\i\k}$};
+    }
+  }
+  % skewed B streams (top): column j is delayed by j steps
+  \foreach \j in {0,...,3} {
+    \draw[->] (\j,-0.85) -- (pe0\j.north);
+    \foreach \k in {0,1,2} {
+      \pgfmathtruncatemacro{\y}{\k+\j}
+      \node[font=\tiny, anchor=south] at (\j,{-0.75-0.33*\y}) {$B_{\k\j}$};
+    }
+  }
+\end{tikzpicture}

@@ -1,0 +1,213 @@
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Overview}
+\label{sec:overview}
+
+The MiniLM Accelerator computes sentence embeddings for a retrieval-augmented generation (RAG)
+system on the AMD Kria KV260 board. Every sentence is mapped to a 384-dimensional vector by the
+transformer model \texttt{paraphrase-multilingual-MiniLM-L12-v2}; the cosine between two vectors
+measures how close two sentences are in meaning. Document passages are embedded once, and every
+user question is embedded at run time and compared against them.
+
+The accelerator executes an \emph{integer-only} version of the model. Every run-time operation is an
+integer add, multiply, shift, compare or table lookup; floating point, division, square root,
+$\exp$ and $\mathrm{erf}$ only appear in offline preparation (weight quantization, constants and
+lookup tables). A NumPy model in \file{model/numpy/} performs exactly these integer operations and
+is the \emph{golden model}: the RTL must match it bit for bit.
+
+\Cref{fig:system} shows the partition between the processing system (PS, quad-core Arm
+Cortex-A53 running Kria Ubuntu with PYNQ) and the programmable logic (PL). In the MVP the PL
+computes \emph{every matrix multiplication and its rescale to \qf{16}}; the PS runs the tokenizer,
+the embedding lookup with its LayerNorm, the nonlinear operators of every layer (activation
+quantization, softmax, LayerNorm, GELU, residual adds), mean pooling and cosine. The PS describes
+each job through AXI4-Lite registers of the TPU top (\module{tpu_top}) and is interrupted when it
+finishes. A Xilinx AXI DMA (\texttt{axi\_dma}, 128-bit) streams operands into the TPU top and
+results back over AXI4-Stream, and reaches DDR4 through the high-performance port
+\texttt{S\_AXI\_HP0\_FPD}. DDR4 holds, in CMA memory, the weight blob and the \texttt{in} /
+\texttt{out} job buffers (\cref{ch:programming}). The whole PL runs on one \SI{200}{\mega\hertz}
+clock. 
+
+\begin{figure}[H]
+  \centering
+  \input{figures/system_overview}
+  \caption{System partition on the KV260}
+  \label{fig:system}
+\end{figure}
+
+\Cref{fig:pl-submodules} shows every submodule inside the TPU top. Blocks with a solid border
+already exist in RTL; dashed blocks are planned and are specified in \cref{ch:blocks}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pl_submodules}
+  \caption{PL submodules of the TPU top}
+  \label{fig:pl-submodules}
+\end{figure}
+
+\begin{description}
+  \item[Register File (\module{axil_regs})] AXI4-Lite slave holding the job registers written by
+        the PS; raises the interrupt when a job is done.
+  \item[GEMM Loader (\module{gemm_loader})] Parses the input AXI4-Stream into the A buffer, the
+        B tile buffer and the scale and bias registers.
+  \item[GEMM Controller (\module{gemm_ctrl})] Runs the job: tile loops, buffer read addresses,
+        and the array control signals \sig{step_en} and \sig{acc_clear} (dotted line).
+  \item[Output Packer (\module{out_packer})] Turns result rows into the output AXI4-Stream.
+  \item[A Buffer (\module{a_buffer})] The whole $A$ matrix of a job, in 6 URAM.
+  \item[B Tile Buffer (\module{b_tile_buffer})] Ping-pong store of the current and the next
+        $B$ tile, in 2 URAM.
+  \item[Scale \& Bias] Row scales in a LUTRAM table; column scales and bias of the current tile in
+        registers.
+  \item[Output FIFO (\module{sync_fifo})] $512\times128$ bits in 2 BRAM36; decouples the drain
+        from the DMA.
+  \item[GEMM Tile (\module{gemm_tile})] Two Skew Buffers (\module{skew_buffer}, one for $A$, one
+        for $B$) delay lane $i$ by $i$ steps; the Systolic Array (\module{systolic_array}) of
+        $16\times16$ INT8 MAC cells (\module{pe}) accumulates $\sum_k A_{ik}B_{kj}$; the Array
+        Drain (\module{array_drain}) reads the accumulators one row per cycle; 16 Rescale Units
+        (\module{rescale_unit}, one per column) multiply by the row and column scales, shift and
+        add the bias.
+  \item[Stretch Operators] Quantize, LayerNorm, softmax and GELU in the PL; not part of the MVP
+        (\cref{sec:scope}).
+\end{description}
+
+\section{Requirements}
+\label{sec:requirements}
+
+\begin{table}[H]
+  \centering
+  \caption{System requirements}
+  \label{tab:requirements}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    Q1 & Model \texttt{paraphrase-multilingual-MiniLM-L12-v2}: 12 layers, hidden 384, 12 heads
+         $\times$ 32, FFN 1536.\\
+    Q2 & Sequence length $L \le 128$ tokens, batch 1.\\
+    Q3 & KV260, part \texttt{xck26-sfvc784-2LV-c}, one PL clock at \SI{200}{\mega\hertz}.\\
+    Q4 & MVP: the PL computes every matrix multiplication and its rescale to \qf{16} (+ bias);
+         the PS computes everything else.\\
+    Q5 & Embeddings from the board are bit-exact with \file{model/numpy}.\\
+    Q6 & Embedding cosine vs.\ PyTorch float32 $\ge 0.998$ on a fixed set of 100 sentences.\\
+    Q7 & PS software on Kria Ubuntu with PYNQ (overlay, \texttt{pynq.lib.dma}, \texttt{pynq.allocate}).\\
+    Q8 & Latency at $L = 128$: PL engine (all GEMM jobs incl.\ DMA) $\le$ \SI{100}{\milli\second};
+         end to end $\le$ \SI{500}{\milli\second}.\\
+    Q9 & Deadline 2026-12-31; nonlinear layers in the PL are a stretch goal.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Model Summary}
+\label{sec:model}
+
+\begin{table}[H]
+  \centering
+  \caption{MiniLM model dimensions}
+  \label{tab:model}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Quantity} & \textbf{Symbol} & \textbf{Value}\\
+    \midrule
+    Encoder layers            & $L$ & 12\\
+    Hidden size               & $N$ & 384\\
+    Attention heads / head size & $H$, $D$ & 12, 32\\
+    FFN intermediate size     & $F$ & 1536\\
+    Vocabulary                & --  & 250\,037 tokens\\
+    Tokens per sentence       & $T$ & $\le 128$ (project limit)\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Each encoder layer performs six matrix products per sentence: the Q, K, V and output projections
+($T\times384\times384$), the two feed-forward layers ($T\times384\times1536$ and
+$T\times1536\times384$), plus the per-head attention products $QK^\top$ and $PV$. At $T = 128$
+this is 239.08~M MAC per layer and 2.869~G MAC per sentence, almost all of the arithmetic.
+
+\section{Features}
+\label{sec:features}
+
+\subsection*{Compute}
+\begin{itemize}
+  \item Output-stationary systolic array of $\param{ROWS}\times\param{COLS}$ processing
+        elements, default $16\times16$; one signed INT8 $\times$ INT8 multiply-accumulate per PE
+        per cycle into a 32-bit accumulator.
+  \item Target clock \SI{200}{\mega\hertz} (\num{51.2}~GMAC/s peak for $16\times16$).
+  \item One generic GEMM job covers all six products of a layer: rescale with a per-row and a
+        per-column scale field plus bias, bit-exact with the NumPy model.
+  \item Every weight byte is read from DDR once per job; the whole $A$ matrix stays on chip.
+\end{itemize}
+
+\subsection*{Number formats}
+\begin{itemize}
+  \item Matrix operands: symmetric INT8 codes in $[-127, 127]$.
+  \item Scales: $S = m\cdot2^{-n}$ with unsigned $m$ (7 bits, $1..127$) and $n$ (5 bits, $0..31$);
+        per job they are folded into a row field ($m^{row}$ 20 bits, $s^{row}$ 7 bits signed) and a
+        column field ($m^{col}$, $n^{col}$), \cref{sec:job}.
+  \item Wide values (residual stream, layer outputs): 32-bit signed \qf{16}.
+\end{itemize}
+
+\subsection*{System interface \planned}
+\begin{itemize}
+  \item AXI4-Lite slave for the job registers (\cref{ch:registers}).
+  \item 128-bit AXI4-Stream slave (operands, scales, bias) and master (results), connected to a
+        Xilinx \texttt{axi\_dma} in simple mode on \texttt{S\_AXI\_HP0\_FPD}.
+  \item One level-sensitive interrupt on job completion.
+\end{itemize}
+
+\subsection*{Implementation}
+\begin{itemize}
+  \item Single clock domain; synchronous, active-low reset \sig{rst_n}.
+  \item Synthesizable SystemVerilog; MAC mapped to DSP48E2 blocks.
+  \item Target device: Zynq UltraScale+ \texttt{xck26-sfvc784-2LV-c} (KV260).
+\end{itemize}
+
+\section{Conventions}
+\label{sec:conventions}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Notation} & \textbf{Meaning}\\
+    \midrule
+    \sig{signal_name} & Port or internal signal. Active-low signals end in \sig{_n}.\\
+    \reg{REG}, \reg{REG.FIELD} & Register and one of its bit-fields.\\
+    \hex{1F} & Hexadecimal value.\\
+    \qf{f} & Signed fixed point with $f$ fractional bits: value $=\text{raw}\cdot2^{-f}$.\\
+    $A$, $B$, $C$ & GEMM operands: $C = A\,B$, $A$ is $M\times K$, $B$ is $K\times N$.\\
+    step & One cycle with \sig{step_en} = 1; the array advances one position.\\
+    RW / RO / WO & Read-write / read-only / write-only register fields.\\
+    W1C & Write 1 to clear.\\
+    \planned, \tbd & Not implemented yet / not decided yet. Revised in later revisions.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Acronyms}
+\label{sec:acronyms}
+
+\begin{table}[H]
+  \centering
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Term} & \textbf{Description}\\
+    \midrule
+    AXI  & Advanced eXtensible Interface (AMBA)\\
+    AXIS & AXI4-Stream\\
+    CMA  & Contiguous memory allocator (Linux), used by \texttt{pynq.allocate}\\
+    BRAM / URAM & Block RAM / UltraRAM\\
+    DSP  & DSP48E2 slice (27 $\times$ 18 multiplier, 48-bit accumulator)\\
+    FFN  & Feed-forward network\\
+    GEMM & General matrix multiplication\\
+    MAC  & Multiply-accumulate\\
+    MVP  & Minimum viable product: GEMM in the PL, everything else on the PS\\
+    OOC  & Out-of-context synthesis\\
+    PE   & Processing element\\
+    PL / PS & Programmable logic / processing system\\
+    RAG  & Retrieval-augmented generation\\
+    WNS / TNS & Worst / total negative slack (setup)\\
+    WHS / THS & Worst / total hold slack\\
+    \bottomrule
+  \end{tabularx}
+\end{table}

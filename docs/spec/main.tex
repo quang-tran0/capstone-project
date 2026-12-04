@@ -1,0 +1,38 @@
+% MiniLM Accelerator -- Design Specification
+% Build: latexmk (from docs/spec/) -> spec.pdf
+\documentclass[11pt,a4paper,oneside]{report}
+
+\input{preamble/packages}
+\input{preamble/style}
+\input{preamble/macros}
+
+% Document metadata (update on every revision, see frontmatter/revision.tex)
+\newcommand{\docproject}{MiniLM Accelerator}
+\newcommand{\docsubtitle}{Integer Sentence-Embedding Accelerator for the KV260}
+\newcommand{\doctype}{Design Specification}
+\newcommand{\docrev}{0.2}
+\newcommand{\docstatus}{Draft}
+
+\begin{document}
+
+\input{frontmatter/title}
+
+\pagenumbering{arabic}
+\input{frontmatter/revision}
+\tableofcontents
+\listoffigures
+\listoftables
+
+\input{sections/01-introduction}
+\input{sections/02-interface}
+\input{sections/03-architecture}
+\input{sections/04-blocks}
+\input{sections/05-registers}
+\input{sections/06-programming}
+\input{sections/07-verification}
+\input{sections/08-implementation}
+
+\appendix
+\input{appendix/a-open-issues}
+
+\end{document}

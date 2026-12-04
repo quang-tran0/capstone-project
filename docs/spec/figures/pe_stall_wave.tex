@@ -1,0 +1,13 @@
+% PE waveform with one stall (cycle 2). Matches docs/hw/pe.md section 5. Included by 04-blocks.
+% Inputs change on falling edges (t = 0, 2, ...); registers update on rising edges (t = 1, 3, ...).
+\begin{tikztimingtable}
+  clk       & 5{LH} \\
+  step\_en  & 4H 2L 4H \\
+  a\_in     & 2D{$a_0$} 2D{$a_1$} 4D{$a_2$} 2D{$a_3$} \\
+  a\_out    & 1U 2D{$a_0$} 4D{$a_1$} 2D{$a_2$} 1D{$a_3$} \\
+  acc\_out  & 1D{0} 2D{$\Sigma_0$} 4D{$\Sigma_1$} 2D{$\Sigma_2$} 1D{$\Sigma_3$} \\
+\extracode
+  \begin{scope}[semithick, dotted, gray]
+    \vertlines{1,3,...,9}
+  \end{scope}
+\end{tikztimingtable}

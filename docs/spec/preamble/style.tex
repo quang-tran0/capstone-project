@@ -1,0 +1,59 @@
+% Page layout, headers, captions, tables, TikZ styles.
+
+% ---------------- Paragraphs and lists ----------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{1.5em}  % fewer overfull lines with long \texttt names
+\setlist{itemsep=0.1em, topsep=0.3em}
+\setlist[description]{font=\normalfont\bfseries, style=nextline, leftmargin=1.5em}
+
+% ---------------- Header / footer ----------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\docproject{} -- \doctype}
+\fancyhead[R]{\small Rev.~\docrev{} (\docstatus)}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+% Chapter opening pages: page number only.
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------------- Captions and floats ----------------
+\captionsetup{font=small, labelfont=normalfont, skip=6pt}
+\captionsetup[table]{position=top}
+\renewcommand{\arraystretch}{1.15}
+\setcounter{tocdepth}{1}
+
+% Light grey row used for group headings inside port / register tables.
+\definecolor{groupgrey}{gray}{0.94}
+\newcommand{\grouprow}[2]{\rowcolor{groupgrey}\multicolumn{#1}{@{}l}{\textbf{#2}}\\}
+
+% ---------------- Block colours (shared by all figures) ----------------
+\definecolor{blkblue}{RGB}{238,238,252}    % RTL blocks
+\definecolor{blkorange}{RGB}{253,240,222}  % memories / FIFOs / buffers
+\definecolor{blkgreen}{RGB}{232,248,232}   % verification components
+\definecolor{blkgrey}{gray}{0.88}          % reserved register bits
+\definecolor{plannedred}{RGB}{180,40,40}   % "planned / TBD" marks
+
+\tikzset{
+  >={Stealth[length=2mm]},
+  blk/.style   ={draw, rounded corners=2pt, fill=blkblue, align=center,
+                 minimum height=9mm, minimum width=20mm, font=\small},
+  mem/.style   ={blk, fill=blkorange},
+  vc/.style    ={blk, fill=blkgreen},
+  planned/.style={dashed},
+  group/.style ={draw, dashed, rounded corners=4pt, inner sep=4mm},
+  grouplabel/.style={font=\scriptsize, text=gray, anchor=north west},
+  sig/.style   ={font=\scriptsize\ttfamily},
+  lbl/.style   ={font=\scriptsize, align=center},
+  % register field boxes, used by \regfields
+  rsvd box/.style={draw, fill=blkgrey},
+  rsvd text/.style={font=\scriptsize},
+  fld box/.style ={draw, fill=white},
+  fld text/.style={font=\scriptsize},
+  fldv box/.style={draw, fill=white},
+  fldv text/.style={font=\tiny, rotate=90},
+}
+
+% tikz-timing defaults
+\tikzset{timing/.style={x=4ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
+         timing/name/.style={font=\scriptsize\ttfamily}, timing/d/text/.style={font=\tiny}}

@@ -1,0 +1,103 @@
+\chapter{Interface}
+\label{ch:interface}
+
+This chapter describes the top level \module{tpu_top} as it is integrated in the KV260 block
+design. In revision~\docrev{} the RTL of \module{tpu_top} is only a skeleton with \sig{clk} and
+\sig{rst_n}; the ports below are the \emph{target} interface and are marked \planned{} until
+implemented. The interfaces of the internal blocks are given with each block in
+\cref{ch:blocks}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/tpu_top_ports}
+  \caption{\module{tpu_top} ports}
+  \label{fig:ports}
+\end{figure}
+
+\section{Parameters}
+\label{sec:params}
+
+Parameters are fixed when the bitstream is built; software cannot change them.
+
+\begin{table}[H]
+  \centering
+  \caption{Design parameters}
+  \label{tab:params}
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Default} & \textbf{Range} & \textbf{Description}\\
+    \midrule
+    \param{ROWS}      & 16 & fixed   & Rows of the PE array = rows of $A$ per tile.\\
+    \param{COLS}      & 16 & fixed   & Columns of the PE array = columns of $B$ per tile.\\
+    \param{A_WIDTH}   & 8  & fixed   & Width of operand $A$ codes, signed.\\
+    \param{B_WIDTH}   & 8  & fixed   & Width of operand $B$ codes, signed.\\
+    \param{ACC_WIDTH} & 32 & $\ge 26$ & Width of the PE accumulator, signed.\\
+    \param{K_MAX}     & 1536 & fixed & Largest inner dimension; sizes \module{a_buffer} and \module{b_tile_buffer}.\\
+    \param{MT_MAX}    & 8  & fixed   & Largest number of row tiles ($M \le 128$).\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+$\param{ROWS} = \param{COLS} = 16$ is a system decision: one 128-bit stream beat carries exactly one
+edge vector of the array (16 INT8 codes). The underlying \module{pe} and \module{systolic_array}
+remain parameterized and are tested at other sizes. \param{ACC_WIDTH} = 32 covers every product in
+the model: with $K\le1536$ and codes in $[-127,127]$, $|\mathrm{acc}|\le1536\cdot127^2 =
+24\,774\,144 < 2^{25}$, i.e.\ 26 signed bits.
+
+\section{Signal Description}
+\label{sec:signals}
+
+All inputs are sampled and all outputs are driven on the rising edge of \sig{clk}. Only the AXI
+signals the design uses are listed.
+
+\begin{table}[H]
+  \centering
+  \caption{Port list}
+  \label{tab:ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c c X@{}}
+    \toprule
+    \textbf{Signal} & \textbf{Direction} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \grouprow{4}{Clock and reset}
+    \sig{clk}   & in & 1 & \sig{pl_clk0}, \SI{200}{\mega\hertz}; also clocks the DMA and interconnect.\\
+    \sig{rst_n} & in & 1 & \sig{peripheral_aresetn} of \texttt{proc\_sys\_reset}; synchronous, active low.\\
+    \grouprow{4}{AXI4-Lite slave, job registers \planned}
+    \sig{s_axil_aw*}, \sig{s_axil_w*}, \sig{s_axil_b*} & -- & -- & Write address, data, response.\\
+    \sig{s_axil_ar*}, \sig{s_axil_r*} & -- & -- & Read address, data.\\
+    \sig{s_axil_awaddr}, \sig{s_axil_araddr} & in & 6 & Byte address; bits [1:0] ignored.\\
+    \sig{s_axil_wdata}, \sig{s_axil_rdata}   & in / out & 32 & Write / read data.\\
+    \grouprow{4}{AXI4-Stream slave, operands \planned}
+    \sig{s_axis_tdata}  & in  & 128 & ROW and COL packets (\cref{sec:stream}); byte 0 = lane 0.\\
+    \sig{s_axis_tvalid}, \sig{s_axis_tready} & in / out & 1 & Handshake.\\
+    \sig{s_axis_tlast}  & in  & 1 & End of the MM2S transfer; checked against the job dimensions.\\
+    \grouprow{4}{AXI4-Stream master, results \planned}
+    \sig{m_axis_tdata}  & out & 128 & Four int32 \qf{16} results per beat.\\
+    \sig{m_axis_tvalid}, \sig{m_axis_tready} & out / in & 1 & Handshake.\\
+    \sig{m_axis_tlast}  & out & 1 & Last beat of the job.\\
+    \grouprow{4}{Interrupt \planned}
+    \sig{irq} & out & 1 & Job done, active high, level sensitive; to \sig{pl_ps_irq0[2]}.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Block Design}
+\label{sec:block-design}
+
+\begin{table}[H]
+  \centering
+  \caption{Integration in the Vivado block design}
+  \label{tab:bd}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Item} & \textbf{Choice}\\
+    \midrule
+    Control & \texttt{M\_AXI\_HPM0\_FPD} $\to$ SmartConnect $\to$ \module{tpu_top} AXI4-Lite at
+              \hex{A000_0000} (64 KiB) and \texttt{axi\_dma} at \hex{A001_0000} (64 KiB).\\
+    Data    & \texttt{axi\_dma} in simple mode (no scatter-gather, as required by the PYNQ driver;
+              128-bit stream, 26-bit length) $\to$ SmartConnect $\to$ \texttt{S\_AXI\_HP0\_FPD}.\\
+    Interrupts & \sig{pl_ps_irq0[0]} DMA MM2S, \sig{[1]} DMA S2MM, \sig{[2]} \module{tpu_top} job done.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
