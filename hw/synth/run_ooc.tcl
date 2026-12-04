@@ -19,8 +19,8 @@ set ::CLK_PERIOD_NS [format %.3f [expr {1000.0 / $mhz}]]
 # block -> {top sources constraints}
 set blocks [dict create \
     systolic_array [list systolic_array_ooc \
-        [list $hw_dir/rtl/compute/pe.sv \
-              $hw_dir/rtl/compute/systolic_array.sv \
+        [list $hw_dir/rtl/gemm/pe.sv \
+              $hw_dir/rtl/gemm/systolic_array.sv \
               $script_dir/wrappers/systolic_array_ooc.sv] \
         [list $script_dir/constraints/systolic_array_ooc.xdc]] \
 ]

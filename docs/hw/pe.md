@@ -6,7 +6,7 @@ tags: [hw, spec, pe]
 
 ← [Hardware spec index](00%20-%20Hardware%20Index.md)
 
-RTL: [`hw/rtl/compute/pe.sv`](../../hw/rtl/compute/pe.sv) · Testbench: [`hw/tb/pe_tb.sv`](../../hw/tb/pe_tb.sv)
+RTL: [`hw/rtl/gemm/pe.sv`](../../hw/rtl/gemm/pe.sv) · Testbench: [`hw/tb/gemm/pe_tb.sv`](../../hw/tb/gemm/pe_tb.sv)
 
 ## 1. Function
 
@@ -171,7 +171,7 @@ multiply-accumulate in a **DSP48E2** (27 × 18 multiply, 48-bit accumulate). Eac
 
 ## 7. Verification
 
-Testbench: `hw/tb/pe_tb.sv`, self-checking against a reference model written in SV.
+Testbench: `hw/tb/gemm/pe_tb.sv`, self-checking against a reference model written in SV.
 
 | Requirement | Test |
 | --- | --- |

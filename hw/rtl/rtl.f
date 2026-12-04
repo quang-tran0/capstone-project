@@ -1,0 +1,17 @@
+// Official RTL of the MiniLM accelerator, in compile order (packages first).
+// Paths are relative to this directory (hw/rtl/); tools prefix them with it:
+//   hw/sim/Makefile, hw/sim/xsim_wave.sh, hw/synth/run_ooc.tcl.
+// Reference-only RTL (see AGENTS.md) must never be listed here.
+
+// ---- packages ----
+pkg/tpu_pkg.sv
+
+// ---- common ----
+common/sync_fifo.sv
+
+// ---- gemm_tile ----
+gemm/pe.sv
+gemm/systolic_array.sv
+
+// ---- top ----
+top/tpu_top.sv

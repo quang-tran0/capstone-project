@@ -3,8 +3,14 @@ HW_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 BUILD_DIR ?= $(HW_DIR)/../temp/rtl-tests
 IVERILOG ?= iverilog
 VVP ?= vvp
-PE := $(HW_DIR)/rtl/compute/pe.sv
-ARRAY := $(HW_DIR)/rtl/compute/systolic_array.sv
+RTL_DIR := $(HW_DIR)/rtl
+TB_DIR := $(HW_DIR)/tb
+# Whole design, in compile order, from the single filelist hw/rtl/rtl.f.
+RTL_SRCS := $(addprefix $(RTL_DIR)/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' $(RTL_DIR)/rtl.f))
+# Unit tests compile only what they need.
+PE := $(RTL_DIR)/gemm/pe.sv
+ARRAY := $(RTL_DIR)/gemm/systolic_array.sv
+FIFO := $(RTL_DIR)/common/sync_fifo.sv
 
 VLIB ?= vlib
 VLOG ?= vlog
@@ -15,7 +21,7 @@ all: run
 
 build:
 	@test -d work || $(VLIB) work
-	$(VLOG) -sv -work work $(PE) $(ARRAY) $(HW_DIR)/tb/testbench.sv
+	$(VLOG) -sv -work work $(PE) $(ARRAY) $(TB_DIR)/testbench.sv
 
 run: build
 	$(VSIM) -c -onfinish exit -voptargs=+acc -l run.log -wlf vsim.wlf \
@@ -29,14 +35,18 @@ clean:
 	rm -f transcript run.log vsim.wlf
 
 # RTL regression: Icarus for PE/array, QuestaSim for FIFO. Run make test.
-.PHONY: test test-pe test-array test-fifo
+.PHONY: test test-pe test-array test-fifo lint-rtl
 test: test-pe test-array test-fifo
+
+# Elaborate every file of rtl.f together (catches missing or misordered files).
+lint-rtl: | $(BUILD_DIR)
+	$(IVERILOG) -g2012 -Wall -o "$(BUILD_DIR)/rtl.vvp" $(RTL_SRCS)
 
 $(BUILD_DIR):
 	mkdir -p "$@"
 
 test-pe: | $(BUILD_DIR)
-	$(IVERILOG) -g2012 -Wall -s pe_tb -o "$(BUILD_DIR)/pe.vvp" $(PE) $(HW_DIR)/tb/pe_tb.sv
+	$(IVERILOG) -g2012 -Wall -s pe_tb -o "$(BUILD_DIR)/pe.vvp" $(PE) $(TB_DIR)/gemm/pe_tb.sv
 	$(VVP) "$(BUILD_DIR)/pe.vvp"
 
 # Same tests run at several sizes, including the required 16x16 array.
@@ -45,7 +55,7 @@ test-array: | $(BUILD_DIR)
 		rows=$${shape%x*}; cols=$${shape#*x}; \
 		$(IVERILOG) -g2012 -Wall -s systolic_array_tb \
 			-P systolic_array_tb.ROWS=$$rows -P systolic_array_tb.COLS=$$cols \
-			-o "$(BUILD_DIR)/array-$$shape.vvp" $(PE) $(ARRAY) $(HW_DIR)/tb/systolic_array_tb.sv; \
+			-o "$(BUILD_DIR)/array-$$shape.vvp" $(PE) $(ARRAY) $(TB_DIR)/gemm/systolic_array_tb.sv; \
 		$(VVP) "$(BUILD_DIR)/array-$$shape.vvp"; \
 	done
 
@@ -53,7 +63,7 @@ test-array: | $(BUILD_DIR)
 test-fifo:
 	@mkdir -p log
 	@test -d work || $(VLIB) work
-	$(VLOG) -sv -work work $(HW_DIR)/rtl/common/sync_fifo.sv $(HW_DIR)/tb/sync_fifo_tb.sv
+	$(VLOG) -sv -work work $(FIFO) $(TB_DIR)/common/sync_fifo_tb.sv
 	@set -e; for shape in 1x1 8x3 128x16 256x2; do \
 		width=$${shape%x*}; depth=$${shape#*x}; \
 		$(VSIM) -c -onfinish exit -gDATA_WIDTH=$$width -gDEPTH=$$depth \

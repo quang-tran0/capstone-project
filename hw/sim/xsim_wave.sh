@@ -15,9 +15,9 @@ HW=$(cd "$HERE/.." && pwd)
 VIVADO_BIN=${VIVADO_BIN:-$(dirname "$(command -v xvlog 2>/dev/null || echo "$HOME/Source/2025.1/Vivado/bin/xvlog")")}
 
 case $TB in
-    systolic_array_tb) SRC=("$HW/rtl/compute/pe.sv" "$HW/rtl/compute/systolic_array.sv" "$HW/tb/systolic_array_tb.sv") ;;
-    pe_tb)             SRC=("$HW/rtl/compute/pe.sv" "$HW/tb/pe_tb.sv") ;;
-    testbench)         SRC=("$HW/rtl/compute/pe.sv" "$HW/rtl/compute/systolic_array.sv" "$HW/tb/testbench.sv") ;;
+    systolic_array_tb) SRC=("$HW/rtl/gemm/pe.sv" "$HW/rtl/gemm/systolic_array.sv" "$HW/tb/gemm/systolic_array_tb.sv") ;;
+    pe_tb)             SRC=("$HW/rtl/gemm/pe.sv" "$HW/tb/gemm/pe_tb.sv") ;;
+    testbench)         SRC=("$HW/rtl/gemm/pe.sv" "$HW/rtl/gemm/systolic_array.sv" "$HW/tb/testbench.sv") ;;
     *) echo "Unknown testbench '$TB'" >&2; exit 1 ;;
 esac
 
