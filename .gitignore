@@ -26,3 +26,16 @@ superpowers/
 .obsidian/
 
 :memory:.ses
+# Generated model calibration, reports, and tensor dumps
+sw/model_quant/outputs/*
+!sw/model_quant/outputs/.gitkeep
+
+# Python environments and caches
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+# Local Hugging Face weights (large, reproducible external input)
+/models/
+

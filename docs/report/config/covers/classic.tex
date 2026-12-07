@@ -1,0 +1,94 @@
+% =============================================================================
+%  config/covers/classic.tex -- cover style "classic"
+% -----------------------------------------------------------------------------
+%  The traditional HCMUT assignment cover: university, school and faculty in
+%  plain type, the logo, the course name, report type and title between two
+%  rules as wide as the title, a "Lecturer / Class / Group / Students" block
+%  and the city and date at the foot of the page.
+%  Colours: covertitle, coverrule (both black by default).
+%
+%  Loaded by config/report.sty with  \usepackage[cover=classic]{config/report}
+%  or style=classic. A cover style defines \rpt@cover@setup and
+%  \rpt@cover@body; see docs/en/10-customization.md.
+% =============================================================================
+
+\renewcommand*{\rpt@cover@setup}{%
+  \rpt@covercolor{covertitle}{black}%
+  \rpt@covercolor{coverrule}{black}%
+  % The report type row is built here, before the tabular, for the same
+  % reason as \rpt@coverrows: no \if...\fi across & and \\.
+  \ifx\rpt@reporttype\@empty
+    \def\rpt@typerow{}%
+  \else
+    \def\rpt@typerow{%
+      \multicolumn{1}{l}{\textbf{\large\rpt@reporttype}}\\ \\}%
+  \fi}
+
+% Block "Lecturer / Class / Group / Students": a 5 cm indent, then
+% label | name | student ID, labels right-aligned on their colons.
+% "Students:" is printed on the first member's row only.
+\newcommand{\rpt@classic@info}{%
+  \begingroup
+  \gdef\rpt@coverrows{}%
+  \ifx\rpt@instructor\@empty\else
+    \rpt@coverpart
+    \rpt@coverrow{\rpt@txt@lecturer:}{\rpt@instructor}{}\fi
+  \ifx\rpt@classcode\@empty\else
+    \rpt@coverpart
+    \rpt@coverrow{\rpt@txt@class:}{\rpt@classcode}{}\fi
+  \ifx\rpt@group\@empty\else
+    \rpt@coverpart
+    \rpt@coverrow{\rpt@txt@group:}{\rpt@group}{}\fi
+  \rpt@coverpart
+  \def\rpt@label{\rpt@txt@students:}%
+  \def\rpt@member##1##2##3##4##5##6{%
+    \expandafter\rpt@coverrow\expandafter{\rpt@label}{##1}{##2}%
+    \def\rpt@label{}}%
+  \rpt@members
+  \noindent
+  \begin{tabular}{@{\hspace{\dimexpr 5cm+3\tabcolsep\relax}}rll}
+    \rpt@coverrows
+  \end{tabular}%
+  \endgroup}
+
+\renewcommand{\rpt@cover@body}{%
+  \begin{center}
+    \rpt@university\\
+    \rpt@school
+    \ifx\rpt@faculty\@empty\else\\ \rpt@faculty\fi
+  \end{center}
+  \vspace{1cm}
+  \ifx\rpt@logo\@empty\else
+    \begin{center}
+      % The file has ~7% blank margin around the logo.
+      \includegraphics[width=4.5cm]{\rpt@logo}
+    \end{center}
+    \vspace{1cm}
+  \fi
+  % Course, report type and title between two rules, as wide as the title;
+  % the course and the report type start at the left end of the rules.
+  % The title sits in its own tabular so that a \\ in it breaks the line
+  % instead of ending the row.
+  % colortbl's \arrayrulecolor is global: put the old rule colour back after.
+  \begin{center}
+    \global\let\rpt@classic@arc\CT@arc@
+    \arrayrulecolor{coverrule}%
+    \begin{tabular}{c}
+      \multicolumn{1}{l}{\textbf{\Large\MakeUppercase{\rpt@course}}}\\
+      ~\\
+      \hline
+      \\
+      \rpt@typerow
+      {\LARGE\bfseries\color{covertitle}%
+        \begin{tabular}{@{}c@{}}\@title\end{tabular}}\\
+      \\
+      \hline
+    \end{tabular}
+    \global\let\CT@arc@\rpt@classic@arc
+  \end{center}
+  \vspace{1cm}
+  \rpt@classic@info
+  \vfill
+  \begin{center}
+    {\footnotesize\rpt@city, \@date}
+  \end{center}}

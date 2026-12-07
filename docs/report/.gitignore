@@ -1,0 +1,35 @@
+# Build output (latexmk writes everything here, see .latexmkrc)
+build/
+
+# Auxiliary files, in case the document is compiled without latexmk
+# (subset of github/gitignore TeX.gitignore)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.xdv
+/main.pdf
+
+# Maintainer's scratch files: reference PDFs to compare with, temporary
+# test copies of main.tex (see .github/MAINTAINING.md)
+/reference/
+/zz-*
+
+# Personal AI instructions (the maintainer's one-line pointer to .github/MAINTAINING.md)
+CLAUDE.local.md
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+*~
+*.swp
