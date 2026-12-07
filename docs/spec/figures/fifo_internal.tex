@@ -1,53 +1,53 @@
 % sync_fifo internal structure: circular buffer, two pointers and an occupancy counter.
 % Included by 04-blocks. Memory and pointer/level registers update on the rising edge.
+% Grid of 3 columns (write side, centre, read side) x 4 rows (memory, pointers, push/pop,
+% level/flags). The write and read sides mirror each other about the centre column; push / pop
+% leaves Push / Pop from its top at three symmetric points.
 \begin{tikzpicture}[x=1mm, y=1mm,
-    reg/.style={blk, fill=white, minimum width=22mm, minimum height=8mm},
+    reg/.style={blk, fill=white, minimum width=24mm, minimum height=8mm},
+    logic/.style={blk, minimum width=26mm, minimum height=8mm},
     word/.style={draw, fill=white, minimum width=20mm, minimum height=4mm, inner sep=0pt,
                  font=\tiny}]
+  % ---------------- grid ----------------
+  \def\cW{28} \def\cM{65} \def\cR{102}       % write side, centre, read side
+  \def\rM{0}  \def\rP{-27} \def\rC{-42} \def\rL{-60}
+  \def\xin{0} \def\xout{128}                % port labels
 
-  % memory: DEPTH words
-  \node[mem, minimum width=28mm, minimum height=30mm] (mem) at (55, 6) {};
+  % ---------------- memory: DEPTH words ----------------
+  \node[mem, minimum width=30mm, minimum height=30mm] (mem) at (\cM,\rM) {};
   \node[anchor=north, font=\small] at (mem.north) {Memory};
-  \node[word] at (55, 7.5)  {word 0};
-  \node[word] at (55, 3.5)  {word 1};
-  \node[font=\tiny] at (55, -0.3) {$\vdots$};
-  \node[word] at (55, -4)   {word DEPTH$-$1};
+  \node[word] at (\cM, 3)  {word 0};
+  \node[word] at (\cM, -1) {word 1};
+  \node[font=\tiny] at (\cM, -4.8) {$\vdots$};
+  \node[word] at (\cM, -8.5) {word DEPTH$-$1};
 
-  \node[reg] (wrp) at (25, -22) {Write Pointer};
-  \node[reg] (rdp) at (85, -22) {Read Pointer};
-  \node[blk, minimum width=22mm] (ctl) at (55, -36) {Push / Pop};
-  \node[reg] (lvl) at (55, -54) {Level};
-  \node[blk, minimum width=22mm] (flg) at (95, -54) {Flags};
+  % ---------------- registers and logic ----------------
+  \node[reg]   (wrp) at (\cW,\rP) {Write Pointer};
+  \node[reg]   (rdp) at (\cR,\rP) {Read Pointer};
+  \node[logic] (ctl) at (\cM,\rC) {Push / Pop};
+  \node[reg]   (lvl) at (\cM,\rL) {Level};
+  \node[logic] (flg) at (\cR,\rL) {Flags};
 
-  % inputs
-  \node[sig, anchor=east] (wd) at (0, 14)   {wr\_data};
-  \node[sig, anchor=east] (we) at (0, -34)  {wr\_en};
-  \node[sig, anchor=east] (re) at (0, -38)  {rd\_en};
-  % outputs
-  \node[sig, anchor=west] (rd) at (124, 10)  {rd\_data};
-  \node[sig, anchor=west] (fu) at (124, -52) {full};
-  \node[sig, anchor=west] (em) at (124, -56) {empty};
-  \node[sig, anchor=west] (lv) at (124, -66) {level};
+  % ---------------- ports ----------------
+  \draw[->] (\xin, 8) node[sig, anchor=east] {wr\_data} -- (mem.west |- 0, 8);
+  \draw[->] (mem.east |- 0, 8) -- (\xout, 8) node[sig, anchor=west] {rd\_data};
+  \draw[->] (\xin, {\rC+2}) node[sig, anchor=east] {wr\_en} -- (ctl.west |- 0, {\rC+2});
+  \draw[->] (\xin, {\rC-2}) node[sig, anchor=east] {rd\_en} -- (ctl.west |- 0, {\rC-2});
 
-  \draw[->] (wd.east) -- (mem.west |- wd.east);
-  \draw[->] (we.east) -- (ctl.west |- we.east);
-  \draw[->] (re.east) -- (ctl.west |- re.east);
+  % ---------------- pointers address the memory ----------------
+  \draw[->] (wrp.north) |- node[pos=0.75, above, lbl] {write addr} (mem.west |- 0, -8);
+  \draw[->] (rdp.north) |- node[pos=0.75, above, lbl] {read addr}  (mem.east |- 0, -8);
 
-  % pointers address the memory
-  \draw[->] (wrp.north) |- node[above, lbl, pos=0.75] {write addr} ([yshift=-6mm]mem.west);
-  \draw[->] (rdp.north) |- node[above, lbl, pos=0.75] {read addr} ([yshift=-6mm]mem.east);
-  \draw[->] (mem.east |- rd.west) -- (rd.west);
-
-  % push / pop
-  \draw[->] ([yshift=2mm]ctl.west) -- ++(-8,0) coordinate (pw) -| node[left, lbl, pos=0.75] {push} (wrp.south);
-  \draw[->] (ctl.north) -- node[right, lbl] {write enable} (mem.south);
-  \draw[->] (ctl.east) -| node[right, lbl, pos=0.75] {pop} (rdp.south);
+  % ---------------- push / pop: three outputs on the top edge ----------------
+  \draw[->] ([xshift=-8mm]ctl.north) |- node[pos=0.75, above, lbl] {push} (wrp.east);
+  \draw[->] ([xshift=8mm]ctl.north)  |- node[pos=0.75, above, lbl] {pop}  (rdp.west);
+  \draw[->] (ctl.north) -- node[pos=0.8, right, lbl] {write enable} (mem.south);
   \draw[->] (ctl.south) -- node[right, lbl] {push, pop} (lvl.north);
 
-  % level and flags
+  % ---------------- level and flags ----------------
   \draw[->] (lvl.east) -- (flg.west);
-  \draw[->] (lvl.south) |- (lv.west);
-  \draw[->] ([yshift=2mm]flg.east) -- (fu.west);
-  \draw[->] ([yshift=-2mm]flg.east) -- (em.west);
-  \draw[->] (flg.north) |- node[right, lbl, pos=0.3] {full, empty} ([yshift=-2.5mm]ctl.east);
+  \draw[->] (flg.north) |- node[pos=0.25, right, lbl] {full, empty} (ctl.east);
+  \draw[->] ([yshift=2mm]flg.east)  -- (\xout, {\rL+2}) node[sig, anchor=west] {full};
+  \draw[->] ([yshift=-2mm]flg.east) -- (\xout, {\rL-2}) node[sig, anchor=west] {empty};
+  \draw[->] (lvl.south) |- (\xout, {\rL-12}) node[sig, anchor=west] {level};
 \end{tikzpicture}

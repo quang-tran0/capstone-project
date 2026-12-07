@@ -1,28 +1,30 @@
 % Rescale Unit pipeline, 7 stages. Included by 04-blocks.
+% One row of stages on a fixed pitch; inputs enter from the left and from below, outputs leave on
+% the right with one name per line, so the figure fits the 160 mm text width.
 \begin{tikzpicture}[x=1mm, y=1mm,
-    st/.style={draw, fill=blkblue, rounded corners=2pt, minimum width=15mm, minimum height=11mm,
-               align=center, font=\scriptsize}]
+    st/.style={draw, fill=blkblue, rounded corners=2pt, minimum width=14mm, minimum height=11mm,
+               inner sep=1pt, align=center, font=\scriptsize},
+    fml/.style={lbl, anchor=north, text height=1.6ex, text depth=0.4ex}]
+  \def\p{18}   % stage pitch
   \foreach \n/\t [count=\i from 0] in {1/{Scale\\product}, 2/{Multiply}, 3/{Multiply\\register},
                                        4/{Round}, 5/{Shift\\by 8}, 6/{Shift\\0..7}, 7/{Add\\bias}} {
-    \node[st] (s\n) at ({19*\i}, 0) {\t};
+    \node[st] (s\n) at ({\p*\i}, 0) {\t};
     \node[lbl, gray, anchor=south] at (s\n.north) {\n};
   }
   \foreach \a/\b in {1/2, 2/3, 3/4, 4/5, 5/6, 6/7} \draw[->] (s\a.east) -- (s\b.west);
 
   % inputs: all four scale fields enter stage 1 (m = m_row * m_col, s = s_row + n_col)
-  \node[sig, anchor=north, align=center] (mi) at ($(s1.south)+(0,-6)$) {m\_row, m\_col\\s\_row, n\_col};
-  \draw[->] (mi.north) -- (s1.south);
-  \node[sig, anchor=east] (ai) at ($(s1.west)+(-4,0)$) {acc};
-  \draw[->] (ai.east) -- (s1.west);
-  \node[sig, anchor=north] (bi) at ($(s7.south)+(0,-6)$) {bias};
-  \draw[->] (bi.north) -- (s7.south);
+  \draw[<-] (s1.west) -- ++(-8,0) node[sig, pos=0.5, above] {acc};
+  \draw[<-] (s1.south) -- ++(0,-6)
+    node[sig, anchor=north, align=center] {m\_row, m\_col\\s\_row, n\_col};
+  \draw[<-] (s7.south) -- ++(0,-6) node[sig, anchor=north] {bias};
 
   % outputs
-  \node[sig, anchor=west] (oo) at ($(s7.east)+(4,0)$) {out\_data, out\_overflow};
-  \draw[->] (s7.east) -- (oo.west);
+  \draw[->] (s7.east) -- ++(6,0)
+    node[sig, anchor=west, align=left] {out\_data\\out\_overflow};
 
-  % formulas under the stages
-  \node[lbl, anchor=north] at ($(s2.south)!0.5!(s3.south)+(0,-1)$) {$p = \mathrm{acc}\cdot m$};
-  \node[lbl, anchor=north] at ($(s4.south)+(0,-1)$) {$p + 2^{s-1}$};
-  \node[lbl, anchor=north] at ($(s5.south)!0.5!(s6.south)+(0,-1)$) {$\gg s$ or $\ll -s$};
+  % formulas under the stages, on one baseline
+  \node[fml] at ($(s2.south)!0.5!(s3.south)+(0,-1.5)$) {$p = \mathrm{acc}\cdot m$};
+  \node[fml] at ($(s4.south)+(0,-1.5)$) {$p + 2^{s-1}$};
+  \node[fml] at ($(s5.south)!0.5!(s6.south)+(0,-1.5)$) {$\gg s$ or $\ll -s$};
 \end{tikzpicture}

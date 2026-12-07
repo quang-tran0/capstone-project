@@ -1,9 +1,13 @@
 % Array Drain structure. Included by 04-blocks.
+% Grid: rows y = 0 (data path: rows -> mux -> output register -> outputs) and y = -28 (Row
+% Counter and its handshake). Each output has its own arrow; control lines from the counter
+% leave it at separate heights so no two lines run side by side.
 \begin{tikzpicture}[x=1mm, y=1mm,
     rowbox/.style={draw, fill=blkblue, minimum width=16mm, minimum height=3.2mm,
                    inner sep=0pt, font=\tiny},
     mux/.style={draw, fill=white, trapezium, trapezium angle=70, shape border rotate=270,
                 minimum height=10mm, minimum width=30mm, font=\small}]
+  \def\xo{90}   % x of the output port labels
   % accumulator rows
   \foreach \r/\n in {0/0, 1/1, 2/2} \node[rowbox] (r\r) at (0, {12-4.5*\r}) {row \n};
   \node at (0, -3) {$\vdots$};
@@ -14,23 +18,19 @@
   \node[font=\small] at (mx.center) {16:1};
   \foreach \r in {0,1,2,15} \draw[->] (r\r.east) -- (r\r.east -| mx.west);
 
-  \node[blk, fill=blkorange] (oreg) at (64, 0) {Output\\Register};
+  % output register: one arrow per output
+  \node[blk, fill=blkorange, minimum height=16mm, minimum width=20mm] (oreg) at (66, 0)
+    {Output\\Register};
   \draw[->, thick] (mx.east) -- (oreg.west);
-  \node[sig, anchor=west] (od) at (82, 4)  {out\_data};
-  \node[sig, anchor=west]      at (82, 0)  {out\_row};
-  \node[sig, anchor=west]      at (82, -4) {out\_last};
-  \draw[->] (oreg.east) -- (od.west |- 0, 0);
+  \foreach \y/\n in {5/out\_data, 0/out\_row, -5/out\_last}
+    \draw[->] (oreg.east |- 0, \y) -- (\xo, \y) node[sig, anchor=west] {\n};
 
-  \node[blk] (cnt) at (32, -26) {Row Counter};
+  % row counter
+  \node[blk, minimum height=14mm, minimum width=24mm] (cnt) at (32, -28) {Row Counter};
   \draw[->] (cnt.north) -- node[right, lbl] {row} (mx.south);
-  \draw[->] (cnt.east) -| node[pos=0.75, right, lbl] {load} (oreg.south);
-
-  \node[sig, anchor=east] (st) at (12, -24) {start};
-  \node[sig, anchor=east] (bz) at (12, -28) {busy};
-  \draw[->] (st.east) -- (st.east -| cnt.west);
-  \draw[<-] (bz.east) -- (bz.east -| cnt.west);
-  \node[sig, anchor=west] (ov) at (82, -24) {out\_valid};
-  \node[sig, anchor=west] (orr) at (82, -28) {out\_ready};
-  \draw[->] ([yshift=2mm]cnt.east) -- ++(4,0) |- (ov.west);
-  \draw[<-] ([yshift=-2mm]cnt.east) -- ++(6,0) |- (orr.west);
+  \draw[->] (cnt.east |- 0, -23) -| node[pos=0.25, above, lbl] {load} (oreg.south);
+  \draw[->] (cnt.east |- 0, -29) -- (\xo, -29) node[sig, anchor=west] {out\_valid};
+  \draw[<-] (cnt.east |- 0, -33) -- (\xo, -33) node[sig, anchor=west] {out\_ready};
+  \draw[->] (6, -25) node[sig, anchor=east] {start} -- (cnt.west |- 0, -25);
+  \draw[<-] (6, -31) node[sig, anchor=east] {busy}  -- (cnt.west |- 0, -31);
 \end{tikzpicture}

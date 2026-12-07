@@ -1,10 +1,12 @@
 % Array Drain inside gemm_tile. Included by 04-blocks. Solid: data; dotted: control.
+% Array colours (arraybg, pefill, peedge) as in every array figure.
 \begin{tikzpicture}[x=1mm, y=1mm]
-  \node[blk, minimum width=30mm, minimum height=32mm] (sa) at (0, 0) {};
+  \node[blk, fill=arraybg, minimum width=30mm, minimum height=32mm] (sa) at (0, 0) {};
   \node[anchor=north, font=\small] at (sa.north) {Systolic Array};
   \foreach \x in {-9,-3,3,9}
     \foreach \y in {-11,-5,1,7}
-      \draw[fill=white] ($(sa.center)+(\x-2,\y-2)$) rectangle ++(4,4);
+      \draw[draw=peedge, fill=pefill, rounded corners=0.5pt] ($(sa.center)+(\x-2,\y-3)$)
+        rectangle ++(4,4);
   \node[blk] (dr)   at (48, 0)  {Array Drain};
   \node[blk] (rs)   at (92, 0)  {Rescale Units};
   \node[blk] (ctrl) at (48, 26) {GEMM Controller};
