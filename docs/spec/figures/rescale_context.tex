@@ -1,21 +1,40 @@
 % Rescale Units inside gemm_tile. Included by 04-blocks. Solid: data; dotted: control.
-\begin{tikzpicture}[x=1mm, y=1mm]
-  \node[blk] (dr) at (0, 0) {Array Drain};
+% Grid of 3 columns x 2 rows: the operand path (Array Drain -> Rescale -> Output FIFO) on the
+% bottom row, the two scale tables above its two ends, so both scale inputs come down into the
+% stack symmetrically with one bend each. The row index goes up from the drain to Row Scales.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    box/.style={blk, minimum width=26mm, minimum height=10mm}]
 
-  % 16 rescale units drawn as a stack
+  % ---------------- grid ----------------
+  \def\cA{0}  \def\cB{52}  \def\cC{104}   % drain / tables, rescale, FIFO / tables
+  \def\rA{26} \def\rB{0}                  % tables, operand path
+  \def\st{1.2}                            % offset of each unit drawn behind
+
+  % ---------------- boxes ----------------
+  \node[box]      (dr)    at (\cA,\rB) {Array Drain};
+  \node[box, mem] (ofifo) at (\cC,\rB) {Output FIFO};
+  \node[box, mem] (row)   at (\cA,\rA) {Row Scales};
+  \node[box, mem] (col)   at (\cC,\rA) {Column Scales};
+
+  % 16 rescale units drawn as a stack; the front one carries the name
   \foreach \k in {3,2,1}
-    \node[blk, minimum width=26mm] at ({44+1.2*\k}, {1.2*\k}) {};
-  \node[blk, minimum width=26mm] (rs) at (44, 0) {Rescale Unit};
+    \node[box] at ({\cB+\st*\k}, {\rB+\st*\k}) {};
+  \node[box] (rs) at (\cB,\rB) {Rescale Unit};
   \node[lbl, anchor=north] at (rs.south) {$\times16$, one per column};
+  % top edge of the stack and the two entry points on it, symmetric about its middle
+  \def\stacktop{\rB+5+3*\st}
+  \def\inL{\cB+1.5*\st-7}  \def\inR{\cB+1.5*\st+7}
 
-  \node[mem] (ofifo) at (92, 0) {Output FIFO};
-  \node[mem, minimum width=24mm] (row) at (30, 24) {Row Scales};
-  \node[mem, minimum width=24mm] (col) at (60, 24) {Column Scales};
+  % ---------------- data ----------------
+  \draw[->, thick] ([yshift=1.5mm]dr.east) -- node[above, lbl] {acc, row}
+    ([yshift=1.5mm]rs.west);
+  \draw[->, thick] ({\cB+13+3*\st}, \rB) -- node[above, lbl] {C} (ofifo.west);
+  \draw[->] (row.east) -| node[pos=0.25, above, lbl] {$m^{row}$, $s^{row}$} (\inL, \stacktop);
+  \draw[->] (col.west) -| node[pos=0.25, above, lbl] {$m^{col}$, $n^{col}$, bias}
+    (\inR, \stacktop);
 
-  \draw[->, thick] (dr.east) -- node[above, lbl] {acc, row} (rs.west);
-  \draw[->, thick] ([xshift=3.6mm]rs.east) -- node[above, lbl] {C} (ofifo.west);
-  \draw[<-, densely dotted] ([yshift=-3mm]dr.east) -- node[below, lbl] {ready} ([yshift=-3mm]rs.west);
-  \draw[->] (row.south) -- node[left, lbl] {$m^{row}$, $s^{row}$} (row.south |- rs.north);
-  \draw[->] (col.south) -- node[right, lbl] {$m^{col}$, $n^{col}$, bias} (col.south |- rs.north);
-  \draw[->, densely dotted] (dr.north) |- node[pos=0.25, left, lbl] {row} (row.west);
+  % ---------------- control ----------------
+  \draw[<-, densely dotted] ([yshift=-2.5mm]dr.east) -- node[below, lbl] {ready}
+    ([yshift=-2.5mm]rs.west);
+  \draw[->, densely dotted] (dr.north) -- node[right, lbl] {row} (row.south);
 \end{tikzpicture}
