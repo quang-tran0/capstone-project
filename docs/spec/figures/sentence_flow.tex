@@ -1,9 +1,10 @@
 % MVP software flow for one sentence; shaded boxes run in the PL. Details in 06-programming.
+% The boxes outside the layer loop stand 9 mm off it, so the loop border touches no box.
 \begin{tikzpicture}[node distance=4mm,
     ps/.style={blk, fill=white, minimum width=48mm, minimum height=7mm},
     pl/.style={blk, minimum width=48mm, minimum height=7mm}]
   \node[ps] (tok) {Tokenize \& Embed};
-  \node[ps, below=of tok] (q1)  {Quantize};
+  \node[ps, below=9mm of tok] (q1)  {Quantize};
   \node[pl, below=of q1]  (qkv) {QKV Projection};
   \node[ps, below=of qkv] (qq)  {Quantize};
   \node[pl, below=of qq]  (sc)  {Attention Scores};
@@ -16,7 +17,7 @@
   \node[ps, below=of f1]  (g)   {GELU};
   \node[pl, below=of g]   (f2)  {FFN 2};
   \node[ps, below=of f2]  (ln2) {Residual \& LayerNorm};
-  \node[ps, below=of ln2] (pool){Pooling \& Cosine};
+  \node[ps, below=9mm of ln2] (pool){Pooling \& Cosine};
 
   \foreach \src/\dst in {tok/q1, q1/qkv, qkv/qq, qq/sc, sc/sm, sm/cx, cx/q2, q2/ao, ao/ln1, ln1/f1,
                          f1/g, g/f2, f2/ln2, ln2/pool}
