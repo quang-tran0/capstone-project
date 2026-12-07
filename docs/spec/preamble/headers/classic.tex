@@ -1,0 +1,38 @@
+% =============================================================================
+%  preamble/headers/classic.tex -- header and footer style "classic"
+% -----------------------------------------------------------------------------
+%  Header: logo, then \headertext and \faculty on two lines (the faculty
+%  line is left out when \faculty is empty); no section name.
+%  Footer: "Assignment for COURSE -- Semester 261 -- 2026" and "Page x/y".
+%
+%  Loaded by preamble/report.sty, after fancyhdr, with \pagestyle{fancy} and
+%  \fancyhf{} already set. See docs/en/10-customization.md.
+% =============================================================================
+
+\geometry{headheight=30pt}                 % room for the two-line header
+
+\newcommand{\rpt@classic@headerlines}{%
+  \ifx\rpt@faculty\@empty
+    \textbf{\ttfamily\rpt@headertext}%
+  \else
+    {\renewcommand{\arraystretch}{1.2}%
+     \begin{tabular}[c]{@{}l@{}}
+       \textbf{\ttfamily\rpt@headertext}\\
+       \textbf{\ttfamily\rpt@faculty}
+     \end{tabular}}%
+  \fi}
+\fancyhead[L]{%
+  \ifx\rpt@logo\@empty\else
+    % 9 mm: the logo file has ~7% blank margin.
+    \raisebox{\dimexpr-0.5\height+0.5ex\relax}{%
+      \includegraphics[height=9mm]{\rpt@logo}}%
+    \hspace{1.5em}%
+  \fi
+  \rpt@classic@headerlines}
+\fancyfoot[L]{\scriptsize\ttfamily
+  \rpt@txt@assignmentfor\ \MakeUppercase{\rpt@course}
+  -- \rpt@txt@semester\ \rpt@semester\ -- \number\year}
+\fancyfoot[R]{\scriptsize\ttfamily
+  \rpt@txt@page\ \thepage/\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}

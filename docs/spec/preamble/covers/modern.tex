@@ -1,0 +1,65 @@
+% =============================================================================
+%  preamble/covers/modern.tex -- cover style "modern" (the default)
+% -----------------------------------------------------------------------------
+%  Large centred logo, course and report type, the title in italics between
+%  two rules, then the instructor, class and group, and a framed table of
+%  the students.
+%  Colours: covertitle (default primary), coverrule (default secondary).
+%
+%  Loaded by preamble/report.sty with  \usepackage[cover=modern]{preamble/report}
+%  (or with no cover option). A cover style defines \rpt@cover@setup and
+%  \rpt@cover@body; see docs/en/10-customization.md.
+% =============================================================================
+
+\renewcommand*{\rpt@cover@setup}{%
+  \rpt@covercolor{covertitle}{primary}%
+  \rpt@covercolor{coverrule}{secondary}}
+
+\newcommand{\rpt@modern@rule}{%
+  {\color{coverrule}\rule{0.9\linewidth}{0.2mm}}\par}
+
+% "Class: L01 -- Group: 5"; each part only if it is set.
+\newcommand{\rpt@modern@classgroup}{%
+  \ifx\rpt@classcode\@empty
+    \ifx\rpt@group\@empty\else
+      \textbf{\rpt@txt@group:} \rpt@group\par
+    \fi
+  \else
+    \textbf{\rpt@txt@class:} \rpt@classcode
+    \ifx\rpt@group\@empty\else
+      \quad--\quad\textbf{\rpt@txt@group:} \rpt@group
+    \fi\par
+  \fi}
+
+% Every gap can shrink (the `minus' part). TeX only uses that when the cover
+% would not fit on one page (long title, many members, every optional field);
+% a cover that fits keeps its natural spacing.
+\renewcommand{\rpt@cover@body}{%
+  \centering
+  {\large\bfseries \rpt@university\par \rpt@school\par
+   \ifx\rpt@faculty\@empty\else\rpt@faculty\par\fi}
+  \vspace{1.5\baselineskip minus 1.25\baselineskip}
+  \ifx\rpt@logo\@empty\else
+    \includegraphics[width=6cm]{\rpt@logo}\par
+    \vspace{1.5\baselineskip minus 1.25\baselineskip}
+  \fi
+  {\huge\bfseries \rpt@course\par}
+  \ifx\rpt@reporttype\@empty\else
+    \vspace{0.75\baselineskip minus 0.5\baselineskip}
+    {\Large\bfseries \rpt@reporttype\par}
+  \fi
+  \vspace{1\baselineskip minus 0.75\baselineskip}
+  \rpt@modern@rule
+  \vspace{0.5\baselineskip minus 0.25\baselineskip}
+  {\Huge\bfseries\itshape\color{covertitle} \@title\par}
+  \vspace{0.75\baselineskip minus 0.5\baselineskip}
+  \rpt@modern@rule
+  \vspace{1\baselineskip minus 0.75\baselineskip}
+  \ifx\rpt@instructor\@empty\else
+    \textbf{\rpt@txt@instructor:} \rpt@instructor\par
+  \fi
+  \rpt@modern@classgroup
+  \vspace{0.5cm minus 0.5cm}
+  \printstudenttable\par
+  \vspace{1.25cm minus 1.25cm}
+  \rpt@city, \@date.\par}

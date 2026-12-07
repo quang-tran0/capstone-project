@@ -27,13 +27,22 @@ VS Code: the LaTeX Workshop extension uses latexmk and picks up `latexmkrc`; ope
 Keep paths in `\input{...}` with forward slashes and without spaces; they work on every OS.
 
 ```
-main.tex            document root: metadata (\docrev, \docstatus) and chapter order
-preamble/           packages.tex, style.tex (page, header, TikZ styles), macros.tex
-frontmatter/        title page, revision history
+main.tex            document root: revision (\docrev, \docstatus), template options, chapter order
+preamble/           report.sty, covers/, headers/: the report template (copy of docs/report/preamble/)
+                    metadata.tex: cover, header, footer and members (same fields as the report)
+                    packages.tex, style.tex (chapter numbering, TikZ styles), macros.tex
+frontmatter/        member list, revision history
+figures/            also hcmut.png, the logo of the cover and header
 sections/           one file per chapter (01-introduction ... 08-implementation)
 appendix/           open issues
 figures/            one TikZ file per figure, included with \input{figures/<name>}
 ```
+
+Layout: the spec uses the report template (`docs/report/preamble/report.sty`) with the options
+`style=classic, draft, lists`, so it shows how the final report will look. It keeps `\chapter`
+as its top level; `preamble/style.tex` numbers figures, tables and equations per chapter and
+gives chapter pages the template header. When the template changes in `docs/report/preamble/`,
+copy `report.sty`, `covers/` and `headers/` here again.
 
 Conventions:
 

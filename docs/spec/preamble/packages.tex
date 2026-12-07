@@ -1,34 +1,9 @@
-% Packages. Everything here ships with TeX Live (latex-extra + pictures).
-\PassOptionsToPackage{table}{xcolor}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{lmodern}
-\usepackage{microtype}
+% Packages the spec needs on top of preamble/report.sty (the report template),
+% which already loads fonts, geometry, fancyhdr, xcolor, tikz, float, caption,
+% booktabs, tabularx, enumitem, amsmath, listings, hyperref and cleveref.
+% Everything here ships with TeX Live (latex-extra + pictures).
 \usepackage[strings]{underscore}  % plain _ in text (signal names)
-
-\usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
-\usepackage{fancyhdr}
-\usepackage{titlesec}
-\usepackage{enumitem}
-
-\usepackage{amsmath,amssymb}
 \usepackage{siunitx}
-
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{array}
 \usepackage{multirow}
-\usepackage{colortbl}
-\usepackage[table]{xcolor}
-
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage{caption}
-\usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,matrix}
 \usepackage{tikz-timing}
-
-\usepackage{listings}
-
-\usepackage[hidelinks]{hyperref}
-\usepackage[nameinlink,capitalise]{cleveref}

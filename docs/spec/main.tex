@@ -1,28 +1,41 @@
 % MiniLM Accelerator -- Design Specification
 % Build: latexmk (from docs/spec/) -> spec.pdf
-\documentclass[11pt,a4paper,oneside]{report}
+%
+% Layout comes from the report template (preamble/report.sty, copied from
+% docs/report/preamble/ with covers/ and headers/), so the spec shows how the
+% final report will look. The spec keeps \chapter as its top level.
+%   preamble/metadata.tex   cover, header, footer and members (as in the report)
+%   preamble/packages.tex   packages the spec adds to the template
+%   preamble/style.tex      chapter numbering, figure colours, TikZ styles
+%   preamble/macros.tex     \sig, \module, \regfields, ...
+\documentclass[a4paper,oneside]{report}
 
-\input{preamble/packages}
-\input{preamble/style}
-\input{preamble/macros}
-
-% Document metadata (update on every revision, see frontmatter/revision.tex)
+% Document revision (update on every revision, see frontmatter/revision.tex)
 \newcommand{\docproject}{MiniLM Accelerator}
 \newcommand{\docsubtitle}{Integer Sentence-Embedding Accelerator for the KV260}
 \newcommand{\doctype}{Design Specification}
 \newcommand{\docrev}{0.6}
 \newcommand{\docstatus}{Draft}
 
+% Template options (see preamble/report.sty): classic cover and header,
+% draft = DRAFT watermark and \todo / \note, lists = list of figures and tables.
+\usepackage[style=classic, draft, lists]{preamble/report}
+\input{preamble/metadata}
+\input{preamble/packages}
+\input{preamble/style}
+\input{preamble/macros}
+
 \begin{document}
 
-\input{frontmatter/title}
-
-\pagenumbering{arabic}
+% --- Front matter -------------------------------------------------------------
+\makecover
+\input{frontmatter/members}
 \input{frontmatter/revision}
-\tableofcontents
-\listoffigures
-\listoftables
+{\hypersetup{linkcolor=black}\tableofcontents}
+\listoftodos                % list of \todo / \note, printed only in [draft]
+\printfrontlists            % list of figures and tables ([lists])
 
+% --- Main matter --------------------------------------------------------------
 \input{sections/01-introduction}
 \input{sections/02-interface}
 \input{sections/03-architecture}
@@ -32,7 +45,9 @@
 \input{sections/07-verification}
 \input{sections/08-implementation}
 
-\appendix
+% --- Back matter --------------------------------------------------------------
+\begin{appendices}
 \input{appendix/a-open-issues}
+\end{appendices}
 
 \end{document}

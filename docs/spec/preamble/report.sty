@@ -1,0 +1,831 @@
+% =============================================================================
+%  preamble/report.sty -- layout, packages and macros of the report template
+%
+%  Copyright (c) 2026 Tien Hung Nguyen
+%  SPDX-License-Identifier: MIT
+%  Documents made with this template belong to their authors; see NOTICE.md.
+% -----------------------------------------------------------------------------
+%  This file contains NO report text. Everything printed on the page comes
+%  from preamble/metadata.tex (title, course, members, ...) or from the files in
+%  frontmatter/, sections/ and appendix/.
+%
+%  Options:  \usepackage[<option>, <key>=<value>, ...]{preamble/report}
+%    english       (default) English headings, captions and labels
+%    vietnamese    Vietnamese headings, captions, labels and \cref names
+%    final         (default) version to submit
+%    draft         show \todo / \note margin notes and a DRAFT watermark
+%    print         black links without frames, for printing on paper
+%    lists         \printfrontlists also prints a list of figures and tables
+%    cover=<name>  cover page style: modern (default), classic
+%    header=<name> header and footer style: modern (default), classic
+%    style=<name>  both of the above at once; cover= and header= win over it
+%    background    full-page image behind the cover (default: off);
+%                  also background=on|off|true|false
+%    sectionmarks  modern header: unnumbered \section* pages show their own
+%                  heading, and a page shows the first section starting on it
+%
+%  A style is a file: preamble/covers/<name>.tex, preamble/headers/<name>.tex.
+%  See docs/en/10-customization.md to add one.
+%
+%  Sections:
+%    0. Options                   6. Code listings, boxes & text macros
+%    1. Fonts & language          7. Hyperlinks & cross-references
+%    2. Page layout               8. Metadata interface (\course, \addmember...)
+%    3. Graphics & colours        9. Header & footer
+%    4. Floats, captions, tables 10. Cover page & member tables
+%    5. Lists & numbering        11. Lists after the table of contents
+% =============================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{preamble/report}[2026/11/07 HCMUT report template]
+
+% -----------------------------------------------------------------------------
+%  0. Options
+% -----------------------------------------------------------------------------
+% key=value options through kvoptions, which TeX Live 2021 already has
+% (hyperref loads it too). \DeclareKeys would need LaTeX 2022-06 or later.
+\RequirePackage{kvoptions}
+\RequirePackage{kvsetkeys}                 % \kvsetkeys, \comma@parse
+\SetupKeyvalOptions{family=rpt, prefix=rpt@opt@}
+\newif\ifrpt@vietnamese
+\newif\ifrpt@draft
+\newif\ifrpt@print
+\newif\ifrpt@lists
+\newif\ifrpt@background
+\DeclareVoidOption{english}{\rpt@vietnamesefalse}
+\DeclareVoidOption{vietnamese}{\rpt@vietnamesetrue}
+\DeclareVoidOption{final}{\rpt@draftfalse}
+\DeclareVoidOption{draft}{\rpt@drafttrue}
+\DeclareVoidOption{print}{\rpt@printtrue}
+\DeclareVoidOption{lists}{\rpt@liststrue}
+\DeclareStringOption{cover}
+\DeclareStringOption{header}
+\DeclareStringOption{style}
+\DeclareStringOption[off]{background}[on]
+\DeclareBoolOption{sectionmarks}
+\DeclareDefaultOption{%
+  \PackageWarning{preamble/report}{Unknown option `\CurrentOption'}}
+\ProcessKeyvalOptions*
+
+% background=on|true|off|false
+\@namedef{rpt@bg@on}{\rpt@backgroundtrue}
+\@namedef{rpt@bg@true}{\rpt@backgroundtrue}
+\@namedef{rpt@bg@off}{\rpt@backgroundfalse}
+\@namedef{rpt@bg@false}{\rpt@backgroundfalse}
+\@ifundefined{rpt@bg@\rpt@opt@background}{%
+  \PackageWarning{preamble/report}{%
+    Unknown value `\rpt@opt@background' for option `background';\MessageBreak
+    use on or off}}%
+  {\csname rpt@bg@\rpt@opt@background\endcsname}
+
+% Cover and header styles: cover= / header=, else style=, else modern.
+% A style exists when its file does: preamble/covers/<name>.tex for the cover,
+% preamble/headers/<name>.tex for the header and footer.
+\ifx\rpt@opt@cover\@empty\let\rpt@opt@cover\rpt@opt@style\fi
+\ifx\rpt@opt@header\@empty\let\rpt@opt@header\rpt@opt@style\fi
+\ifx\rpt@opt@cover\@empty\def\rpt@opt@cover{modern}\fi
+\ifx\rpt@opt@header\@empty\def\rpt@opt@header{modern}\fi
+% \rpt@checkstyle{folder}{\macro holding the name}{option}
+\newcommand{\rpt@checkstyle}[3]{%
+  \IfFileExists{preamble/#1/#2.tex}{}{%
+    \PackageWarning{preamble/report}{%
+      Unknown #3 style `#2' (no file preamble/#1/#2.tex);\MessageBreak
+      using `modern'}%
+    \def#2{modern}}}
+\rpt@checkstyle{covers}{\rpt@opt@cover}{cover}
+\rpt@checkstyle{headers}{\rpt@opt@header}{header}
+
+% For text that differs by language in the report files:
+%   \ifreportvietnamese Văn bản tiếng Việt \else English text \fi
+\let\ifreportvietnamese\ifrpt@vietnamese
+
+% -----------------------------------------------------------------------------
+%  1. Fonts & language  (engine: pdfLaTeX)
+% -----------------------------------------------------------------------------
+\RequirePackage[utf8]{inputenc}            % babel-vietnamese checks for it
+\RequirePackage[T5]{fontenc}               % Vietnamese glyphs (ă, ơ, ư, đ, ...)
+\RequirePackage{lmodern}
+% Both languages are loaded; the LAST one is the main language.
+\ifrpt@vietnamese
+  \RequirePackage[english,vietnamese]{babel}
+  % babel's Vietnamese name for the bibliography is just "Tài liệu".
+  \addto\captionsvietnamese{\renewcommand{\refname}{Tài liệu tham khảo}}
+\else
+  \RequirePackage[vietnamese,english]{babel}
+\fi
+% Better justification & spacing. microtype has no protrusion data for the
+% T5 typewriter font, so protrusion is limited to the roman/sans families.
+\RequirePackage{microtype}
+\DeclareMicrotypeSet[protrusion]{rpt@text}{family={rm*,sf*}}
+\UseMicrotypeSet[protrusion]{rpt@text}
+
+% -----------------------------------------------------------------------------
+%  2. Page layout
+% -----------------------------------------------------------------------------
+\RequirePackage[
+  a4paper,
+  left=2.5cm, right=2.5cm,
+  top=3.5cm, bottom=2.5cm,                 % distance from paper edge to body
+  headheight=28pt,                         % room for the logo in the header
+  marginparwidth=2cm, marginparsep=2.5mm,  % width of draft-mode margin notes
+  % bindingoffset=1cm,                     % extra inner margin for binding
+]{geometry}
+
+% No indentation; paragraphs are separated by vertical space instead.
+% Never end a paragraph with \\ -- just leave a blank line.
+\RequirePackage{parskip}
+
+% -----------------------------------------------------------------------------
+%  3. Graphics & colours
+% -----------------------------------------------------------------------------
+\RequirePackage{graphicx}
+\graphicspath{{figures/}}                   % \includegraphics{foo} -> figures/foo
+\RequirePackage[table]{xcolor}             % also loads colortbl (\rowcolor)
+\RequirePackage{eso-pic}                   % cover background, draft watermark
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+% Theme colours, taken from the HCMUT logo. Change them here to restyle the
+% links, highlight boxes, draft notes and the modern cover at once.
+\definecolor{primary}{HTML}{032B91}        % dark blue: title, links, boxes
+\definecolor{secondary}{HTML}{1488DB}      % light blue: cover rules, notes
+% The cover has colours of its own, so that it can change without the links:
+%   \colorlet{cover}{...}       every coloured part of the cover
+%   \colorlet{covertitle}{...}  only the title
+%   \colorlet{coverrule}{...}   only the rules
+% Set them in main.tex, after \usepackage{preamble/report}. Unset ones fall
+% back to `cover', then to the style's own colour (modern: primary and
+% secondary; classic: black).
+
+% -----------------------------------------------------------------------------
+%  4. Floats, captions & tables
+% -----------------------------------------------------------------------------
+\RequirePackage{float}                     % [H] placement
+\RequirePackage[labelfont=bf]{caption}
+\RequirePackage{subcaption}                % subfigure / subtable
+\RequirePackage{array}
+\RequirePackage{tabularx}
+\RequirePackage{multirow}
+\RequirePackage{booktabs}                  % \toprule \midrule \bottomrule
+\RequirePackage{longtable}                 % tables over several pages
+
+% Column types that wrap text without stretching the spaces:
+%   L   left-aligned X column     C   centred X column
+%   P{w} left-aligned p{w} column
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% -----------------------------------------------------------------------------
+%  5. Lists, math & numbering
+% -----------------------------------------------------------------------------
+\RequirePackage{enumitem}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+
+% Numbered down to \subsubsection (1.2.3). \paragraph stays unnumbered: with
+% depth 4, a \paragraph placed directly under a \section was numbered 1.0.0.1.
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+
+% Appendices: \begin{appendices} ... \end{appendices}
+% -> headings "Appendix A ...", also in the table of contents.
+\RequirePackage[title,titletoc]{appendix}
+
+% Add "References" to the table of contents (but not the TOC itself).
+\RequirePackage[nottoc]{tocbibind}
+
+% -----------------------------------------------------------------------------
+%  6. Code listings, highlight boxes & text macros
+% -----------------------------------------------------------------------------
+\RequirePackage{listings}
+\definecolor{codebg}{RGB}{255,255,242}
+\definecolor{codekw}{RGB}{38,92,190}
+\definecolor{codestring}{RGB}{196,74,116}
+\definecolor{codecomment}{RGB}{106,153,85}
+\definecolor{codenumber}{RGB}{150,150,150}
+
+\lstdefinestyle{code}{
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  numberstyle=\tiny\color{codenumber},
+  numbersep=8pt,
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestring},
+  commentstyle=\color{codecomment}\itshape,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  breaklines=true,
+  tabsize=4,
+  captionpos=b,
+  columns=fullflexible,                    % natural letter spacing
+  keepspaces=true,                         % ...but keep indentation
+  showstringspaces=false,
+}
+\lstset{style=code}
+% Usage: \begin{lstlisting}[language=C, caption={...}, label={lst:foo}]
+
+\RequirePackage[many]{tcolorbox}
+% Highlighted box with a title tab.
+% Usage: \begin{keybox}{Core problem} ... \end{keybox}
+\newtcolorbox{keybox}[1]{
+  enhanced,
+  colback=primary!5!white,
+  colframe=primary,
+  colbacktitle=primary,
+  coltitle=white,
+  boxrule=1.5pt,
+  attach boxed title to top left={yshift=-2mm, xshift=5mm},
+  title={\large\bfseries #1},
+}
+
+% \term{...}: a key concept introduced in the text (bold italic).
+\newcommand{\term}[1]{\textbf{\textit{#1}}}
+
+% Draft notes. They are only printed with the [draft] option; in the final
+% version they disappear without having to delete them.
+%   \todo{Add a source}            orange note in the margin
+%   \todo[inline]{Rewrite this}    note across the text width
+%   \note[Hưng]{Check this claim}  blue note, optionally signed by a member
+%   \listoftodos                   list of all notes (see main.tex)
+\ifrpt@draft
+  \RequirePackage[colorinlistoftodos, textsize=scriptsize]{todonotes}
+  \ifrpt@vietnamese
+    \renewcommand{\@todonotes@todolistname}{Danh sách ghi chú}
+  \fi
+  \AddToShipoutPictureBG{\AtPageCenter{%
+    \rotatebox{45}{\makebox[0pt]{%
+      \fontsize{110}{110}\selectfont\bfseries\color{gray!12}DRAFT}}}}
+\else
+  \RequirePackage[disable]{todonotes}
+\fi
+\newcommand{\note}[2][]{%
+  \ifx\relax#1\relax
+    \todo[color=secondary!25, bordercolor=secondary]{#2}%
+  \else
+    \todo[color=secondary!25, bordercolor=secondary, author={#1}]{#2}%
+  \fi}
+
+% -----------------------------------------------------------------------------
+%  7. Hyperlinks & cross-references  (keep these last)
+% -----------------------------------------------------------------------------
+\RequirePackage{lastpage}
+\RequirePackage[vietnamese]{hyperref}      % Vietnamese glyphs in PDF bookmarks
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=primary,
+}
+\ifrpt@print\hypersetup{hidelinks}\fi      % [print]: links look like text
+\ifrpt@vietnamese\hypersetup{pdflang=vi}\else\hypersetup{pdflang=en}\fi
+% PDF viewer sidebar: numbered bookmarks, top level expanded.
+\RequirePackage[numbered, open, openlevel=1]{bookmark}
+
+% \cref{tab:foo} -> "Table 3.1" (adds the name automatically). Never type a
+% number such as "Section 7.2": it goes wrong as soon as a section moves or
+% is commented out. Label prefixes: sec: fig: tab: eq: lst: app:
+% e.g.  \subsection{Verification and validation}\label{sec:validation}
+%       ... checked in the validation (\cref{sec:validation}).
+% Use \Cref at the start of a sentence.
+\RequirePackage[capitalise,nameinlink]{cleveref}
+\ifrpt@vietnamese
+  % cleveref has no Vietnamese names. Names are capitalised because
+  % \cref and \Cref print the same text with the [capitalise] option.
+  \renewcommand{\lstlistingname}{Đoạn mã}  % caption "Listing 1"
+  \newcommand*{\rpt@crefname}[2]{\crefname{#1}{#2}{#2}\Crefname{#1}{#2}{#2}}
+  \rpt@crefname{section}{Mục}
+  \rpt@crefname{subsection}{Mục}
+  \rpt@crefname{subsubsection}{Mục}
+  \rpt@crefname{paragraph}{Mục}
+  \rpt@crefname{appendix}{Phụ lục}
+  \rpt@crefname{subappendix}{Phụ lục}
+  \rpt@crefname{subsubappendix}{Phụ lục}
+  \rpt@crefname{figure}{Hình}
+  \rpt@crefname{table}{Bảng}
+  \rpt@crefname{equation}{Công thức}
+  \rpt@crefname{lstlisting}{Đoạn mã}
+  \rpt@crefname{listing}{Đoạn mã}
+  \rpt@crefname{item}{Mục}
+  \rpt@crefname{footnote}{Chú thích}
+  \rpt@crefname{page}{Trang}
+  % Words between several references: "Hình 1 và 2", "Bảng 1, 2 và 3",
+  % "Công thức (1) đến (3)".
+  \def\crefpairconjunction{ và }
+  \def\crefmiddleconjunction{, }
+  \def\creflastconjunction{ và }
+  \def\crefpairgroupconjunction{ và }
+  \def\crefmiddlegroupconjunction{, }
+  \def\creflastgroupconjunction{ và }
+  \def\crefrangeconjunction{ đến }
+\fi
+
+% Abbreviations (acro). Declare them in preamble/abbreviations.tex with
+%   \abbreviation{genai}{GenAI}{Generative Artificial Intelligence}
+% and write \ac{genai} in the text: the first use prints
+% "Generative Artificial Intelligence (GenAI)", later uses print "GenAI".
+% \acs{genai} = short form only, \acl{genai} = long form only,
+% \acp{genai} = plural ("GenAIs"); \printfrontlists lists the used ones.
+\RequirePackage{acro}
+% acro ignores \ac inside floats (it always prints the long form there and
+% does not count the use), because a float may move away from the text
+% around it. The tables of this template are placed with [H] and never
+% move, so \ac counts in them like in the text. Captions are still ignored.
+\acsetup{patch/floats=false}
+\newif\ifrpt@abbreviations
+\newcommand{\abbreviation}[3]{%
+  \DeclareAcronym{#1}{short={#2}, long={#3}}%
+  \global\rpt@abbreviationstrue}
+
+% Symbols. Declare them in preamble/notation.tex, in the order of the list:
+%   \notationgroup{System parameters}          heading row (optional)
+%   \notation{$c_{in}$}{Number of input DMA engines}
+% \printfrontlists prints them as a "List of Symbols" table. The table may
+% run over several pages (longtable).
+\newif\ifrpt@notation
+\newcommand*{\rpt@notations}{}
+\newcommand{\notation}[2]{%
+  \g@addto@macro\rpt@notations{\rpt@notationrow{#1}{#2}}%
+  \global\rpt@notationtrue}
+\newcommand{\notationgroup}[1]{%
+  \g@addto@macro\rpt@notations{\rpt@notationgroup{#1}}}
+\newcommand{\rpt@notationrow}[2]{#1 & #2\\}
+% \\* : no page break between a group heading and its first symbol.
+\newcommand{\rpt@notationgroup}[1]{%
+  \addlinespace\multicolumn{2}{@{}l}{\textbf{#1}}\\*\addlinespace[2pt]}
+
+% -----------------------------------------------------------------------------
+%  8. Metadata interface -- values are set in preamble/metadata.tex
+%     (\title and \date are the standard LaTeX commands)
+% -----------------------------------------------------------------------------
+\newcommand*{\university}[1]{\def\rpt@university{#1}}
+\newcommand*{\school}[1]{\def\rpt@school{#1}}
+\newcommand*{\headertext}[1]{\def\rpt@headertext{#1}}
+\newcommand*{\course}[1]{\def\rpt@course{#1}}
+\newcommand*{\semester}[1]{\def\rpt@semester{#1}}
+\newcommand*{\city}[1]{\def\rpt@city{#1}}
+\newcommand*{\logo}[1]{\def\rpt@logo{#1}}
+% Image behind the cover, drawn only with the `background' option.
+\newcommand*{\coverbackground}[1]{\def\rpt@coverbackground{#1}}
+% Optional fields: when left empty, their whole line disappears.
+\newcommand*{\faculty}[1]{\def\rpt@faculty{#1}}        % under \school
+\newcommand*{\instructor}[1]{\def\rpt@instructor{#1}}
+\newcommand*{\reporttype}[1]{\def\rpt@reporttype{#1}}  % e.g. ASSIGNMENT REPORT
+\newcommand*{\classcode}[1]{\def\rpt@classcode{#1}}    % e.g. L01
+\newcommand*{\group}[1]{\def\rpt@group{#1}}            % e.g. 5
+
+\university{}\school{}\faculty{}\headertext{}\course{}\semester{}
+\instructor{}\city{}\logo{}\coverbackground{figures/background}
+\reporttype{}\classcode{}\group{}
+
+% Default date: month and year of the build, in the report language
+% ("November 2026" / "tháng 11 năm 2026"). \date{...} in metadata.tex
+% replaces it with a fixed date.
+\ifrpt@vietnamese
+  \date{tháng \number\month\ năm \number\year}
+\else
+  \date{\ifcase\month\or January\or February\or March\or April\or May\or
+    June\or July\or August\or September\or October\or November\or
+    December\fi\space\number\year}
+\fi
+
+% The same values, for the text of the report, so that nothing set in
+% metadata.tex is typed twice:  "Group \thegroup."  ->  "Group 5."
+\newcommand*{\theuniversity}{\rpt@university}
+\newcommand*{\theschool}{\rpt@school}
+\newcommand*{\thefaculty}{\rpt@faculty}
+\newcommand*{\thecourse}{\rpt@course}
+\newcommand*{\thesemester}{\rpt@semester}
+\newcommand*{\theinstructor}{\rpt@instructor}
+\newcommand*{\thecity}{\rpt@city}
+\newcommand*{\thereporttype}{\rpt@reporttype}
+\newcommand*{\theclasscode}{\rpt@classcode}
+\newcommand*{\thegroup}{\rpt@group}
+% \thetitle: the title on one line (a \\ in it becomes a space).
+\newcommand*{\thetitle}{{\let\\\rpt@titlespace\@title}}
+\newcommand*{\rpt@titlespace}{\@ifstar\rpt@titlespace@\rpt@titlespace@}
+\newcommand*{\rpt@titlespace@}{\@ifnextchar[\rpt@titlespace@@{ }}
+\def\rpt@titlespace@@[#1]{ }
+% \themembercount: number of \addmember lines, e.g. \ifnum\themembercount>5
+\newcount\rpt@membercount
+\newcommand*{\themembercount}{\number\rpt@membercount}
+
+% A \\ in the title is a space in the PDF properties (no hyperref warning,
+% no \texorpdfstring needed). The \romannumeral eats the end of line that
+% usually follows the \\, so that there are not two spaces.
+\pdfstringdefDisableCommands{\def\\{ \romannumeral-`\0}}
+
+% Tasks: \addtask{key}{Column heading} declares one tick column of the work
+% table (\printworktable), in the order of the calls.
+\newcommand*{\rpt@tasks}{}
+\newcommand{\addtask}[2]{%
+  \g@addto@macro\rpt@tasks{\rpt@task{#1}{#2}}%
+  \expandafter\gdef\csname rpt@task@#1\endcsname{}}
+
+% \addmember[role=..., tasks={key,key}]{Full name}{Student ID}{Contribution}{Workload}
+% Members are stored once and printed by the cover and member tables;
+% their names also fill the "Author" field of the PDF. The optional keys
+% only feed the work table (\printworktable), so the old form with four
+% arguments still works.
+% Each member is stored as \rpt@member{name}{ID}{contribution}{workload}
+% {role}{tasks}; a table redefines \rpt@member to print one row.
+\newcommand*{\rpt@members}{}
+\newcommand*{\rpt@authors}{}
+\newif\ifrpt@roles          % true once a member has a role
+\define@key{rpt@member}{role}{\def\rpt@m@role{#1}}
+\define@key{rpt@member}{tasks}{\def\rpt@m@tasks{#1}}
+\kv@set@family@handler{rpt@member}{%
+  \PackageError{preamble/report}{%
+    Unknown key `#1' in \string\addmember}{%
+    The keys of \string\addmember\space are role= and tasks=.}}
+\newcommand{\addmember}[5][]{%
+  \begingroup
+  \def\rpt@m@role{}\def\rpt@m@tasks{}%
+  \kvsetkeys{rpt@member}{#1}%
+  \ifx\rpt@m@role\@empty\else\global\rpt@rolestrue\fi
+  \xdef\rpt@members{\unexpanded\expandafter{\rpt@members}%
+    \noexpand\rpt@member{\unexpanded{#2}}{\unexpanded{#3}}%
+      {\unexpanded{#4}}{\unexpanded{#5}}%
+      {\unexpanded\expandafter{\rpt@m@role}}%
+      {\unexpanded\expandafter{\rpt@m@tasks}}}%
+  \endgroup
+  \global\advance\rpt@membercount\@ne
+  \ifx\rpt@authors\@empty
+    \gdef\rpt@authors{#2}%
+  \else
+    \g@addto@macro\rpt@authors{, #2}%
+  \fi}
+
+% Every task of tasks={...} must have been declared with \addtask.
+\newcommand{\rpt@checktask}[1]{%
+  \@ifundefined{rpt@task@#1}{%
+    \PackageError{preamble/report}{%
+      Unknown task `#1' for member `\rpt@m@name'}{%
+      Declare it in preamble/metadata.tex with\MessageBreak
+      \string\addtask{#1}{Column heading}.}}{}}
+
+\AtBeginDocument{%
+  \hypersetup{
+    pdftitle={\@title},
+    pdfauthor={\rpt@authors},
+    pdfsubject={\rpt@course},
+  }%
+  \begingroup
+  \def\rpt@member#1#2#3#4#5#6{%
+    \def\rpt@m@name{#1}%
+    \comma@parse{#6}{\rpt@checktask}}%
+  \rpt@members
+  \endgroup}
+
+% Fixed words printed by the template, in the language chosen above.
+% The public \...name macros are headings used in frontmatter/.
+\ifrpt@vietnamese
+  \newcommand*{\rpt@txt@class}{Lớp}
+  \newcommand*{\rpt@txt@group}{Nhóm}
+  \newcommand*{\rpt@txt@signature}{Chữ ký}
+  \newcommand*{\declarationname}{Lời cam đoan}
+  \newcommand*{\abbreviationsname}{Danh mục từ viết tắt}
+  \newcommand*{\notationname}{Danh mục ký hiệu}
+  \newcommand*{\rpt@txt@symbol}{Ký hiệu}
+  \newcommand*{\rpt@txt@meaning}{Ý nghĩa}
+  \newcommand*{\rpt@txt@instructor}{Giảng viên hướng dẫn}% modern cover
+  \newcommand*{\rpt@txt@lecturer}{Giảng viên}% classic cover
+  \newcommand*{\rpt@txt@students}{Sinh viên}% classic cover
+  \newcommand*{\rpt@txt@assignmentfor}{Bài tập lớn môn}% classic footer
+  \newcommand*{\rpt@txt@studentname}{Họ và tên}
+  \newcommand*{\rpt@txt@studentid}{MSSV}
+  \newcommand*{\rpt@txt@no}{STT}
+  \newcommand*{\rpt@txt@fullname}{Họ và tên}
+  \newcommand*{\rpt@txt@role}{Vai trò}
+  \newcommand*{\rpt@txt@contribution}{Nhiệm vụ}
+  \newcommand*{\rpt@txt@percentage}{Mức độ}
+  \newcommand*{\rpt@txt@evaluation}{Đánh giá}
+  \newcommand*{\rpt@txt@rating}{Đánh giá}
+  \newcommand*{\rpt@txt@semester}{Học kỳ}
+  \newcommand*{\rpt@txt@page}{Trang}
+  \newcommand*{\memberlistname}{Danh sách thành viên \& phân công}
+  \newcommand*{\assessmentname}{Đánh giá của giảng viên}
+\else
+  \newcommand*{\rpt@txt@class}{Class}
+  \newcommand*{\rpt@txt@group}{Group}
+  \newcommand*{\rpt@txt@signature}{Signature}
+  \newcommand*{\declarationname}{Declaration}
+  \newcommand*{\abbreviationsname}{List of Abbreviations}
+  \newcommand*{\notationname}{List of Symbols}
+  \newcommand*{\rpt@txt@symbol}{Symbol}
+  \newcommand*{\rpt@txt@meaning}{Meaning}
+  \newcommand*{\rpt@txt@instructor}{Instructor}% modern cover
+  \newcommand*{\rpt@txt@lecturer}{Lecturer}% classic cover
+  \newcommand*{\rpt@txt@students}{Students}% classic cover
+  \newcommand*{\rpt@txt@assignmentfor}{Assignment for}% classic footer
+  \newcommand*{\rpt@txt@studentname}{Student's Name}
+  \newcommand*{\rpt@txt@studentid}{Student ID}
+  \newcommand*{\rpt@txt@no}{No.}
+  \newcommand*{\rpt@txt@fullname}{Full name}
+  \newcommand*{\rpt@txt@role}{Role}
+  \newcommand*{\rpt@txt@contribution}{Contribution}
+  \newcommand*{\rpt@txt@percentage}{Percentage}
+  \newcommand*{\rpt@txt@evaluation}{Evaluation}
+  \newcommand*{\rpt@txt@rating}{Rating}
+  \newcommand*{\rpt@txt@semester}{Semester}
+  \newcommand*{\rpt@txt@page}{Page}
+  \newcommand*{\memberlistname}{Member List \& Workload}
+  \newcommand*{\assessmentname}{Lecturer's Assessment}
+\fi
+
+% -----------------------------------------------------------------------------
+%  9. Header & footer  -- the style is preamble/headers/<header option>.tex
+% -----------------------------------------------------------------------------
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+% fancyhdr takes the header width from \textwidth here; a \geometry{...}
+% in main.tex can still change the margins, so take it again at the start.
+\AtBeginDocument{\setlength{\headwidth}{\textwidth}}
+\input{preamble/headers/\rpt@opt@header}
+
+% -----------------------------------------------------------------------------
+%  10. Cover page & member tables
+% -----------------------------------------------------------------------------
+% --- Member tables ------------------------------------------------------------
+% All member tables are built by \rpt@membertable{<columns>}, a grid table
+% across the text width with one row per \addmember. Columns:
+%   no  name  id  role  tasks  contribution  workload  evaluation  signature
+%   rating
+% Each column is three macros: \rpt@col@<name>@spec (column type),
+% \rpt@col@<name>@head (heading) and \rpt@col@<name>@cell{name}{ID}
+% {contribution}{workload}{role}{tasks} (adds the cell to the row). The rows
+% are collected before the table starts, so no \if is left inside it.
+\newif\ifrpt@tbl@first
+\newcount\rpt@tbl@n
+% \rpt@tbl@add\macro{tokens}: append the tokens to \macro (locally).
+\newcommand{\rpt@tbl@add}[2]{%
+  \expandafter\def\expandafter#1\expandafter{#1#2}}
+% Add one cell to the row being built, or one heading.
+\newcommand{\rpt@tbl@cell}[1]{%
+  \ifrpt@tbl@first
+    \rpt@tbl@firstfalse\rpt@tbl@add\rpt@tbl@body{#1}%
+  \else
+    \rpt@tbl@add\rpt@tbl@body{& #1}%
+  \fi}
+\newcommand{\rpt@tbl@head}[2]{% column type, heading
+  \rpt@tbl@add\rpt@tbl@spec{#1|}%
+  \rpt@tbl@cell{\textbf{#2}}}
+% Headings that \printworktable can change.
+\newcommand*{\rpt@tbl@hname}{\rpt@txt@fullname}
+\newcommand*{\rpt@tbl@hid}{\rpt@txt@studentid}
+\newcommand*{\rpt@tbl@hcontribution}{\rpt@txt@contribution}
+\newcommand*{\rpt@tbl@namefont}{}
+
+% Headings of the narrow columns (tasks, workload, rating) are stacked, one
+% word per line, so that "Thiết kế" does not widen its column of ticks:
+% \rpt@tbl@stack{words} (braces keep words together: {Thiết kế}).
+\newcommand{\rpt@tbl@stack}[1]{%
+  \def\rpt@tbl@words{}%
+  \rpt@tbl@split#1 \@nil
+  \begin{tabular}[b]{@{}c@{}}\rpt@tbl@words\end{tabular}}
+\def\rpt@tbl@split#1 #2\@nil{%
+  \ifx\rpt@tbl@words\@empty\else\rpt@tbl@add\rpt@tbl@words{\\}\fi
+  \rpt@tbl@add\rpt@tbl@words{#1}%
+  \ifx\relax#2\relax\else\rpt@tbl@split#2\@nil\fi}
+% The same for a macro such as \rpt@txt@rating: its value is split.
+\newcommand{\rpt@tbl@stackx}[1]{%
+  \protected@edef\rpt@tmp{#1}%
+  \expandafter\rpt@tbl@stack\expandafter{\rpt@tmp}}
+
+\newcommand{\rpt@defcolumn}[3]{% name, type, heading
+  \@namedef{rpt@col@#1@head}{\rpt@tbl@head{#2}{#3}}}
+\rpt@defcolumn{no}{r}{\rpt@txt@no}
+\rpt@defcolumn{name}{l}{\rpt@tbl@hname}
+\rpt@defcolumn{id}{c}{\rpt@tbl@hid}
+\rpt@defcolumn{role}{l}{\rpt@txt@role}
+\rpt@defcolumn{contribution}{L}{\rpt@tbl@hcontribution}
+\rpt@defcolumn{workload}{c}{\rpt@txt@percentage}
+\rpt@defcolumn{evaluation}{C}{\rpt@txt@evaluation}
+\rpt@defcolumn{signature}{C}{\rpt@txt@signature}
+\rpt@defcolumn{rating}{c}{\rpt@tbl@stackx\rpt@txt@rating}
+\@namedef{rpt@col@tasks@head}{%
+  \def\rpt@task##1##2{\rpt@tbl@head{c}{\rpt@tbl@stack{##2}}}%
+  \rpt@tasks}
+
+\@namedef{rpt@col@no@cell}#1#2#3#4#5#6{%
+  \advance\rpt@tbl@n\@ne
+  \edef\rpt@tmp{\the\rpt@tbl@n.}%
+  \expandafter\rpt@tbl@cell\expandafter{\rpt@tmp}}
+\@namedef{rpt@col@name@cell}#1#2#3#4#5#6{\rpt@tbl@cell{{\rpt@tbl@namefont#1}}}
+\@namedef{rpt@col@id@cell}#1#2#3#4#5#6{\rpt@tbl@cell{{\rpt@tbl@namefont#2}}}
+\@namedef{rpt@col@contribution@cell}#1#2#3#4#5#6{\rpt@tbl@cell{#3}}
+\@namedef{rpt@col@workload@cell}#1#2#3#4#5#6{\rpt@tbl@cell{#4}}
+\@namedef{rpt@col@role@cell}#1#2#3#4#5#6{\rpt@tbl@cell{#5}}
+\@namedef{rpt@col@evaluation@cell}#1#2#3#4#5#6{\rpt@tbl@cell{}}
+\@namedef{rpt@col@rating@cell}#1#2#3#4#5#6{\rpt@tbl@cell{}}
+\@namedef{rpt@col@signature@cell}#1#2#3#4#5#6{%
+  \rpt@tbl@cell{\rule{0pt}{1.4cm}}}
+% One tick cell per \addtask: \checkmark when the task is in tasks={...}.
+\newcommand{\rpt@tbl@addtasklist}[1]{\rpt@tbl@add\rpt@tbl@mytasks{#1,}}
+\@namedef{rpt@col@tasks@cell}#1#2#3#4#5#6{%
+  \def\rpt@tbl@mytasks{,}%
+  \comma@parse{#6}{\rpt@tbl@addtasklist}%
+  \def\rpt@task##1##2{%
+    \def\rpt@tmp{\in@{,##1,}}%
+    \expandafter\rpt@tmp\expandafter{\rpt@tbl@mytasks}%
+    \ifin@\rpt@tbl@cell{\checkmark}\else\rpt@tbl@cell{}\fi}%
+  \rpt@tasks}
+
+\newcommand{\rpt@membertable}[1]{%
+  \begingroup
+  \renewcommand{\arraystretch}{1.5}%
+  % Column types and heading row.
+  \def\rpt@tbl@spec{|}\def\rpt@tbl@body{}\rpt@tbl@firsttrue
+  \@for\rpt@tbl@col:=#1\do{\csname rpt@col@\rpt@tbl@col @head\endcsname}%
+  \rpt@tbl@add\rpt@tbl@body{\\ \hline\hline}%
+  % One row per member.
+  \rpt@tbl@n\z@
+  \def\rpt@member##1##2##3##4##5##6{%
+    \rpt@tbl@firsttrue
+    \@for\rpt@tbl@col:=#1\do{%
+      \csname rpt@col@\rpt@tbl@col @cell\endcsname
+        {##1}{##2}{##3}{##4}{##5}{##6}}%
+    \rpt@tbl@add\rpt@tbl@body{\\ \hline}}%
+  \rpt@members
+  \edef\rpt@tbl@begin{\noexpand\begin{tabularx}{\noexpand\textwidth}%
+    {\unexpanded\expandafter{\rpt@tbl@spec}}}%
+  \begin{center}
+    \rpt@tbl@begin
+      \hline
+      \rpt@tbl@body
+    \end{tabularx}
+  \end{center}
+  \endgroup}
+
+% No. | name | contribution | workload
+\newcommand{\printcontributiontable}{%
+  \rpt@membertable{no,name,contribution,workload}}
+% No. | name | (empty cell for the lecturer)
+\newcommand{\printassessmenttable}{%
+  \rpt@membertable{no,name,evaluation}}
+% No. | name | ID | (room to sign) -- used by frontmatter/declaration.tex
+\newcommand{\printsignaturetable}{%
+  \rpt@membertable{no,name,id,signature}}
+
+% Work table: who does what, one tick column per \addtask.
+%   name | ID | [role] | tasks... | contribution | [workload] | [rating]
+% (no No. column: the tasks already take many columns, and the ID tells the
+% members apart).
+% The role column appears when a member has a role=. Options:
+%   workload, rating            add these columns (rating: empty, for the
+%                               lecturer)
+%   namefont=\ttfamily          font of the names and IDs
+%   name=, id=, contribution=   headings of those columns
+% e.g. \printworktable[rating, name=Student, contribution=Work description]
+\newif\ifrpt@wt@rating
+\newif\ifrpt@wt@workload
+\define@key{rpt@wt}{rating}[true]{\csname rpt@wt@rating#1\endcsname}
+\define@key{rpt@wt}{workload}[true]{\csname rpt@wt@workload#1\endcsname}
+\define@key{rpt@wt}{namefont}{\def\rpt@tbl@namefont{#1}}
+\define@key{rpt@wt}{name}{\def\rpt@tbl@hname{#1}}
+\define@key{rpt@wt}{id}{\def\rpt@tbl@hid{#1}}
+\define@key{rpt@wt}{contribution}{\def\rpt@tbl@hcontribution{#1}}
+\kv@set@family@handler{rpt@wt}{%
+  \PackageError{preamble/report}{%
+    Unknown key `#1' in \string\printworktable}{%
+    The keys are workload, rating, namefont=, name=, id= and\MessageBreak
+    contribution=.}}
+\newcommand{\printworktable}[1][]{%
+  \begingroup
+  \kvsetkeys{rpt@wt}{#1}%
+  \def\rpt@tmp{name,id}%
+  \ifrpt@roles\rpt@tbl@add\rpt@tmp{,role}\fi
+  \rpt@tbl@add\rpt@tmp{,tasks,contribution}%
+  \ifrpt@wt@workload\rpt@tbl@add\rpt@tmp{,workload}\fi
+  \ifrpt@wt@rating\rpt@tbl@add\rpt@tmp{,rating}\fi
+  % Many columns: less padding than the other member tables; the names and
+  % the contribution share the free width (a long name wraps at a space);
+  % the ID and workload headings are stacked like the task headings
+  % ("Mức / độ"); the contribution may hyphenate its first word when narrow.
+  \setlength{\tabcolsep}{4pt}%
+  \@namedef{rpt@col@name@head}{\rpt@tbl@head{L}{\rpt@tbl@hname}}%
+  \@namedef{rpt@col@id@head}{%
+    \rpt@tbl@head{c}{\rpt@tbl@stackx\rpt@tbl@hid}}%
+  \@namedef{rpt@col@workload@head}{%
+    \rpt@tbl@head{c}{\rpt@tbl@stackx\rpt@txt@percentage}}%
+  \@namedef{rpt@col@contribution@head}{%
+    \rpt@tbl@head{>{\raggedright\arraybackslash\hspace{0pt}}X}%
+      {\rpt@tbl@hcontribution}}%
+  \expandafter\rpt@membertable\expandafter{\rpt@tmp}%
+  \endgroup}
+
+% Students on the modern cover: name | ID
+\newcommand{\printstudenttable}{%
+  \begingroup
+  \def\rpt@member##1##2##3##4##5##6{##1 & ##2 \\}%
+  \begin{tabular}{|l|c|}
+    \hline
+    \multicolumn{1}{|c|}{\textbf{\rpt@txt@studentname}}
+      & \textbf{\rpt@txt@studentid} \\
+    \hline\hline
+    \rpt@members
+    \hline
+  \end{tabular}%
+  \endgroup}
+
+% --- Helpers for the cover styles ---------------------------------------------
+% \rpt@covercolor{element}{default}: the colour `element' (covertitle,
+% coverrule, ...) is the one main.tex set, else `cover', else the default.
+\newcommand{\rpt@covercolor}[2]{%
+  \@ifundefinedcolor{#1}{%
+    \@ifundefinedcolor{cover}{\colorlet{#1}{#2}}{\colorlet{#1}{cover}}}{}}
+
+% Rows of a label | name | ID block, collected in \rpt@coverrows before the
+% tabular starts, so that rows can be skipped without \if...\fi crossing the
+% & and \\ of the table.
+\newcommand*{\rpt@coverrows}{}
+\newcommand{\rpt@coverrow}[3]{% label, name, ID
+  \xdef\rpt@coverrows{\unexpanded\expandafter{\rpt@coverrows}%
+    \unexpanded{#1} & \unexpanded{#2} & \unexpanded{#3}\noexpand\\}}
+% Extra space between the parts of the block (Lecturer, Class, Group,
+% Students); none before the first part that is printed, none inside a part.
+% Half a line; \normalbaselineskip, because a tabular sets \baselineskip to 0.
+\newcommand*{\rpt@covergap}{0.5\normalbaselineskip}
+\newcommand{\rpt@coverpart}{%
+  \ifx\rpt@coverrows\@empty\else
+    \g@addto@macro\rpt@coverrows{\noalign{\vskip\rpt@covergap}}%
+  \fi}
+
+% Full-page background image, centred, aspect ratio kept.
+\newcommand{\rpt@coverbgpicture}{%
+  \AtPageLowerLeft{%
+    \parbox[b][\paperheight]{\paperwidth}{%
+      \vfill\centering
+      \includegraphics[width=\paperwidth, height=\paperheight,
+                       keepaspectratio]{\rpt@coverbackground}%
+      \vfill}}}
+
+% --- The cover ---------------------------------------------------------------
+% The style file (preamble/covers/<cover option>.tex) defines
+%   \rpt@cover@setup  run first, inside the group: colours, rows to prepare
+%   \rpt@cover@body   the contents of the title page
+\newcommand*{\rpt@cover@setup}{}
+\newcommand*{\rpt@cover@body}{}
+\input{preamble/covers/\rpt@opt@cover}
+
+\newcommand{\makecover}{%
+  \begingroup
+  % The cover and the next page are both "page 1"; skipping the cover's
+  % PDF anchor avoids hyperref's duplicate "page.1" destination warning.
+  \hypersetup{pageanchor=false}%
+  % Tables on the cover keep the normal row height, whatever main.tex sets.
+  \renewcommand{\arraystretch}{1}%
+  \ifrpt@background
+    \ifx\rpt@coverbackground\@empty\else
+      \AddToShipoutPictureBG*{\rpt@coverbgpicture}%
+    \fi
+  \fi
+  \rpt@cover@setup
+  \begin{titlepage}
+    \rpt@cover@body
+  \end{titlepage}
+  \endgroup}
+
+% -----------------------------------------------------------------------------
+%  11. Lists after the table of contents
+% -----------------------------------------------------------------------------
+% \printfrontlists prints, each on a new page:
+%   - list of figures and list of tables, with the [lists] option;
+%   - list of abbreviations, when preamble/abbreviations.tex declares any;
+%   - list of symbols, when preamble/notation.tex declares any.
+% All of them also get an entry in the table of contents.
+\newcommand{\printfrontlists}{%
+  \begingroup
+  \hypersetup{linkcolor=black}%
+  \ifrpt@lists
+    \clearpage\listoffigures\listoftables
+  \fi
+  \ifrpt@abbreviations
+    \clearpage
+    \section*{\abbreviationsname}%
+    \markboth{\abbreviationsname}{\abbreviationsname}%
+    \addcontentsline{toc}{section}{\abbreviationsname}%
+    \printacronyms[heading=none]%
+  \fi
+  \ifrpt@notation
+    \clearpage
+    \section*{\notationname}%
+    \markboth{\notationname}{\notationname}%
+    \addcontentsline{toc}{section}{\notationname}%
+    \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}%
+        >{\raggedright\arraybackslash}p{\dimexpr0.8\textwidth-2\tabcolsep\relax}@{}}
+      \toprule
+      \textbf{\rpt@txt@symbol} & \textbf{\rpt@txt@meaning}\\
+      \midrule
+      \endhead
+      \bottomrule
+      \endfoot
+      \rpt@notations
+    \end{longtable}%
+  \fi
+  \endgroup}
+
+\endinput
