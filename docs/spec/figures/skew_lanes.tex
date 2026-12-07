@@ -3,10 +3,9 @@
 % Skew Buffer B (top):  lane j, in_data[j] -> j stages -> out_data[j] -> PE(0,j) (array b_in[j]).
 % The two skew buffers are mirror images about the array diagonal.
 \begin{tikzpicture}[x=1mm, y=1mm]
-  \colorlet{aline}{orange!75!black}\colorlet{afill}{orange!9}
-  \colorlet{bline}{teal!80!black}  \colorlet{bfill}{teal!9}
+  \colorlet{afill}{orange!9}\colorlet{bfill}{teal!9}
   \tikzset{
-    pe/.style   ={draw=blue!45!black, fill=blkblue, rounded corners=1.5pt,
+    pe/.style   ={draw=peedge, fill=pefill, semithick, rounded corners=1.5pt,
                   minimum size=9mm, inner sep=0pt, font=\scriptsize},
     stgA/.style ={draw=aline, fill=white, rounded corners=1pt, minimum size=4mm, inner sep=0pt},
     stgB/.style ={draw=bline, fill=white, rounded corners=1pt, minimum size=4mm, inner sep=0pt},
@@ -17,22 +16,25 @@
     title/.style={font=\small\bfseries},
   }
   \def\p{15}   % PE pitch; PE(i,j) at (p*j, -p*i)
+  % gap between a skew buffer and the array: wide enough for the out_data
+  % labels to sit on a free stretch of arrow, clear of both borders
+  \def\g{22}
 
   % ---------------- backgrounds ----------------
   \begin{scope}[on background layer]
-    \draw[blue!45!black, fill=blue!4, rounded corners=4pt] (-8, 8) rectangle ({3*\p+8}, {-3*\p-8});
-    \draw[aline, fill=afill, rounded corners=4pt] (-44, 8) rectangle (-19, {-3*\p-8});
-    \draw[bline, fill=bfill, rounded corners=4pt] (-8, 19) rectangle ({3*\p+8}, 44);
+    \draw[arrayedge, fill=arraybg, rounded corners=4pt] (-8, 8) rectangle ({3*\p+8}, {-3*\p-8});
+    \draw[aline, fill=afill, rounded corners=4pt] ({-8-\g-25}, 8) rectangle ({-8-\g}, {-3*\p-8});
+    \draw[bline, fill=bfill, rounded corners=4pt] (-8, {8+\g}) rectangle ({3*\p+8}, {8+\g+25});
   \end{scope}
-  \node[title, text=blue!45!black, anchor=north] at ({1.5*\p}, {-3*\p-9}) {Systolic Array};
-  \node[title, text=aline, anchor=south] at (-31.5, 9) {Skew Buffer A};
-  \node[title, text=bline, anchor=east]  at (-9, 31.5) {Skew Buffer B};
+  \node[title, text=peedge, anchor=north] at ({1.5*\p}, {-3*\p-9}) {Systolic Array};
+  \node[title, text=aline, anchor=south] at ({-8-\g-12.5}, 9) {Skew Buffer A};
+  \node[title, text=bline, anchor=east]  at (-9, {8+\g+12.5}) {Skew Buffer B};
 
   % ---------------- array ----------------
   \foreach \i in {0,...,3}
     \foreach \j in {0,...,3}
       \node[pe] (pe\i\j) at ({\p*\j}, {-\p*\i}) {(\i,\j)};
-  \node[pe, fill=blue!22, line width=1pt] at (pe00) {(0,0)};
+  \node[pe, fill=pehot, line width=1pt] at (pe00) {(0,0)};
   \foreach \i in {0,...,3}
     \foreach \j/\jj in {0/1,1/2,2/3}
       \draw[link] (pe\i\j.east) -- (pe\i\jj.west);
@@ -42,13 +44,13 @@
 
   % ---------------- Skew Buffer A: lane i, i stages ----------------
   \foreach \i in {0,...,3} {
-    \node[port, anchor=east, align=right] (la\i) at (-47, {-\p*\i})
+    \node[port, anchor=east, align=right] (la\i) at ({-8-\g-28}, {-\p*\i})
          {\scriptsize\rmfamily lane \i\\in\_data[\i]};
     \ifnum\i=0
       \draw[wA] (la\i.east) -- (pe\i0.west);
     \else
       \foreach \s in {1,...,\i}
-        \node[stgA] (a\i\s) at ({-24-6*(\i-\s)}, {-\p*\i}) {};
+        \node[stgA] (a\i\s) at ({-8-\g-5-6*(\i-\s)}, {-\p*\i}) {};
       \draw[wA] (la\i.east) -- (a\i1.west);
       \ifnum\i>1
         \foreach \s [evaluate=\s as \n using int(\s+1)] in {1,...,\numexpr\i-1\relax}
@@ -56,18 +58,18 @@
       \fi
       \draw[wA] (a\i\i.east) -- (pe\i0.west);
     \fi
-    \node[port, text=aline, anchor=south] at (-13, {-\p*\i+0.4}) {out\_data[\i]};
+    \node[port, text=aline, anchor=south] at ({-8-\g/2}, {-\p*\i+0.4}) {out\_data[\i]};
   }
 
   % ---------------- Skew Buffer B: lane j, j stages ----------------
   \foreach \j in {0,...,3} {
-    \node[port, anchor=south, align=center] (lb\j) at ({\p*\j}, 47)
+    \node[port, anchor=south, align=center] (lb\j) at ({\p*\j}, {8+\g+28})
          {\scriptsize\rmfamily lane \j\\in\_data[\j]};
     \ifnum\j=0
       \draw[wB] (lb\j.south) -- (pe0\j.north);
     \else
       \foreach \s in {1,...,\j}
-        \node[stgB] (b\j\s) at ({\p*\j}, {24+6*(\j-\s)}) {};
+        \node[stgB] (b\j\s) at ({\p*\j}, {8+\g+5+6*(\j-\s)}) {};
       \draw[wB] (lb\j.south) -- (b\j1.north);
       \ifnum\j>1
         \foreach \s [evaluate=\s as \n using int(\s+1)] in {1,...,\numexpr\j-1\relax}
@@ -75,6 +77,6 @@
       \fi
       \draw[wB] (b\j\j.south) -- (pe0\j.north);
     \fi
-    \node[port, text=bline, rotate=90, anchor=south] at ({\p*\j-0.4}, 13) {out\_data[\j]};
+    \node[port, text=bline, rotate=90, anchor=south] at ({\p*\j-0.4}, {8+\g/2}) {out\_data[\j]};
   }
 \end{tikzpicture}

@@ -9,6 +9,18 @@
 \definecolor{blkgrey}{gray}{0.88}          % reserved register bits
 \definecolor{plannedred}{RGB}{180,40,40}   % "planned / TBD" marks
 
+% ---------------- Systolic array (PE grids) ----------------
+% Container and cells must differ clearly: very light sky blue behind (not
+% grey, which sinks into the page), stronger light indigo cells with a dark
+% indigo edge. A/B lines stay orange/teal, so the hues do not compete.
+\definecolor{arraybg}{RGB}{235,244,253}    % array container fill
+\definecolor{arrayedge}{RGB}{88,128,186}   % array container border
+\definecolor{pefill}{RGB}{228,234,252}     % PE cell fill
+\definecolor{peedge}{RGB}{40,53,147}       % PE border, array title
+\definecolor{pehot}{RGB}{186,202,248}      % highlighted PE
+\colorlet{aline}{orange!75!black}          % A operand and its valid
+\colorlet{bline}{teal!80!black}            % B operand and its valid
+
 \tikzset{
   >={Stealth[length=2mm]},
   blk/.style   ={draw, rounded corners=2pt, fill=blkblue, align=center,
