@@ -25,8 +25,13 @@
     0.4 & 2026-12-07 & \module{array_drain} implemented: ports, connections, requirements
                        DR1--DR7, structure and waveform, tests T11, post-route results at
                        \SI{200}{\mega\hertz}; resource budget updated. \module{sync_fifo} specified
-                       in detail: ports, requirements FI1--FI8, use as the Output FIFO, open issue
-                       I08. Figure of the PL submodules shows both Skew Buffers.\\
+                       in detail: ports, requirements FI1--FI8, Output FIFO
+                       reduced to $64\times128$ in LUTRAM (I08 resolved). Figure of the PL submodules shows both Skew Buffers.\\
+    0.5 & 2026-12-07 & GEMM job proven against the golden model (T09, I01 closed):
+                       \texttt{gemm\_job} reference and measured field ranges.\\
+    0.6 & 2026-12-07 & \module{rescale_unit} implemented: ports, connections, requirements
+                       RS1--RS7, pipeline and waveform, tests T12 against NumPy vectors,
+                       post-route results at \SI{200}{\mega\hertz}; resource budget updated.\\
     \bottomrule
   \end{tabularx}
 \end{table}

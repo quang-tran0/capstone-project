@@ -22,10 +22,12 @@ fifo_full_test        1  -gFIFO_DATA_WIDTH=1   -gFIFO_DEPTH=1
 fifo_full_test        1  -gFIFO_DATA_WIDTH=8   -gFIFO_DEPTH=3
 fifo_full_test        1  -gFIFO_DATA_WIDTH=128 -gFIFO_DEPTH=16
 fifo_full_test        1  -gFIFO_DATA_WIDTH=256 -gFIFO_DEPTH=2
+fifo_full_test        1  -gFIFO_DATA_WIDTH=128 -gFIFO_DEPTH=64
 fifo_random_test      2  -gFIFO_DATA_WIDTH=1   -gFIFO_DEPTH=1
 fifo_random_test      2  -gFIFO_DATA_WIDTH=8   -gFIFO_DEPTH=3
 fifo_random_test      2  -gFIFO_DATA_WIDTH=128 -gFIFO_DEPTH=16
 fifo_random_test      2  -gFIFO_DATA_WIDTH=256 -gFIFO_DEPTH=2
+fifo_random_test      2  -gFIFO_DATA_WIDTH=128 -gFIFO_DEPTH=64
 
 # ---- systolic_array ----
 sa_zero_test          1  -gSA_ROWS=16 -gSA_COLS=16
@@ -77,3 +79,11 @@ drain_start_busy_test     1  -gDR_ROWS=16 -gDR_COLS=16
 drain_random_test         2  -gDR_ROWS=1  -gDR_COLS=1
 drain_random_test         2  -gDR_ROWS=5  -gDR_COLS=3
 drain_random_test         3  -gDR_ROWS=16 -gDR_COLS=16
+
+# ---- rescale_unit ----
+rs_reset_test             1
+rs_corner_test            1
+rs_throughput_test        1
+rs_backpressure_test      2
+rs_random_test            3
+rs_vector_test            1

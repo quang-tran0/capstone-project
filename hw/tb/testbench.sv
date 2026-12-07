@@ -134,6 +134,30 @@ module testbench;
         .out_data(drain_out_data), .out_row(drain_out_row), .out_last(drain_out_last)
     );
 
+    // ---------------- rescale_unit ----------------
+    localparam int RS_TAG_WIDTH = 8;
+    logic                    rs_rst_n = 0, rs_in_valid = 0, rs_out_ready = 0;
+    logic signed [31:0]      rs_acc = 0, rs_bias = 0;
+    logic        [19:0]      rs_m_row = 0;
+    logic signed [6:0]       rs_s_row = 0;
+    logic        [6:0]       rs_m_col = 0;
+    logic        [4:0]       rs_n_col = 0;
+    logic [RS_TAG_WIDTH-1:0] rs_in_tag = 0;
+    wire                     rs_in_ready, rs_out_valid, rs_out_overflow;
+    wire  signed [31:0]      rs_out_data;
+    wire  [RS_TAG_WIDTH-1:0] rs_out_tag;
+
+    rescale_unit #(
+        .TAG_WIDTH(RS_TAG_WIDTH)
+    ) u_rescale_unit (
+        .clk(clk), .rst_n(rs_rst_n),
+        .in_valid(rs_in_valid), .in_ready(rs_in_ready),
+        .acc(rs_acc), .m_row(rs_m_row), .s_row(rs_s_row), .m_col(rs_m_col),
+        .n_col(rs_n_col), .bias(rs_bias), .in_tag(rs_in_tag),
+        .out_valid(rs_out_valid), .out_ready(rs_out_ready), .out_data(rs_out_data),
+        .out_overflow(rs_out_overflow), .out_tag(rs_out_tag)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;

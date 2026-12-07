@@ -1,0 +1,21 @@
+% Rescale Units inside gemm_tile. Included by 04-blocks. Solid: data; dotted: control.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[blk] (dr) at (0, 0) {Array Drain};
+
+  % 16 rescale units drawn as a stack
+  \foreach \k in {3,2,1}
+    \node[blk, minimum width=26mm] at ({44+1.2*\k}, {1.2*\k}) {};
+  \node[blk, minimum width=26mm] (rs) at (44, 0) {Rescale Unit};
+  \node[lbl, anchor=north] at (rs.south) {$\times16$, one per column};
+
+  \node[mem] (ofifo) at (92, 0) {Output FIFO};
+  \node[mem, minimum width=24mm] (row) at (30, 24) {Row Scales};
+  \node[mem, minimum width=24mm] (col) at (60, 24) {Column Scales};
+
+  \draw[->, thick] (dr.east) -- node[above, lbl] {acc, row} (rs.west);
+  \draw[->, thick] ([xshift=3.6mm]rs.east) -- node[above, lbl] {C} (ofifo.west);
+  \draw[<-, densely dotted] ([yshift=-3mm]dr.east) -- node[below, lbl] {ready} ([yshift=-3mm]rs.west);
+  \draw[->] (row.south) -- node[left, lbl] {$m^{row}$, $s^{row}$} (row.south |- rs.north);
+  \draw[->] (col.south) -- node[right, lbl] {$m^{col}$, $n^{col}$, bias} (col.south |- rs.north);
+  \draw[->, densely dotted] (dr.north) |- node[pos=0.25, left, lbl] {row} (row.west);
+\end{tikzpicture}

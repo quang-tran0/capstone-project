@@ -14,6 +14,7 @@ gemm/pe.sv
 gemm/systolic_array.sv
 gemm/skew_buffer.sv
 gemm/array_drain.sv
+gemm/rescale_unit.sv
 
 // ---- top ----
 top/tpu_top.sv

@@ -41,7 +41,7 @@ flowchart TD
 | `sync_fifo` | ⬜ | ✅ | ✅ | ⬜ | Single-clock FIFO, show-ahead read |
 | `skew_buffer` | [spec §Skew Buffer](../spec/spec.pdf) | ✅ | ✅ | ✅ 16 lanes @ 200 MHz, OOC | Lane i delayed by i steps; lane 0 is a wire |
 | `array_drain` | [spec §Array Drain](../spec/spec.pdf) | ✅ | ✅ | ✅ 16×16×32 @ 200 MHz, OOC | Reads results one row per cycle, valid/ready |
-| `rescale_unit` | ⬜ | ⬜ | ⬜ | ⬜ | Bit-exact with `Scale.rescale`; write the spec before the code |
+| `rescale_unit` | [spec §Rescale Unit](../spec/spec.pdf) | ✅ | ✅ | ✅ 1 unit @ 200 MHz, OOC | Bit-exact with `gemm_job` / `Scale.rescale`; 7-stage pipeline |
 | `gemm_tile` | ⬜ | ⬜ | ⬜ | ⬜ | Combines the blocks above, tested with a real MiniLM tile |
 | `tpu_top` | ⬜ | 🔄 skeleton | ⬜ | ⬜ | Top level, later connected to the PS over AXI |
 

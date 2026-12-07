@@ -14,8 +14,6 @@ model. When an item is resolved, update the affected chapter, move the row to
     \toprule
     \textbf{ID} & \textbf{Issue} & \textbf{Plan / affected}\\
     \midrule
-    I01 & The fused row/column scale fields (\cref{tab:job-fields}) are not yet proven bit-exact. &
-          \texttt{gemm\_job} in \file{model/numpy} (T09) before any RTL uses them.\\
     I02 & \sig{step_en} fans out to 256 PEs (WNS \SI{1.070}{\nano\second} out of context); may fail
           in the full design. &
           Replicate the register per row in \module{gemm_ctrl} / \module{skew_buffer}; pipeline it
@@ -31,10 +29,6 @@ model. When an item is resolved, update the affected chapter, move the row to
           drain from a shadow register, so tiles overlap.\\
     I07 & Block descriptions exist both here and in \file{docs/hw/}. &
           This document is the reference; \file{docs/hw/} to be reduced to notes.\\
-    I08 & \module{sync_fifo} reads its memory asynchronously, so it maps to LUTRAM, not to the
-          2 BRAM36 planned for the $512\times128$ Output FIFO. &
-          Registered-read variant that prefetches the head word and keeps FI1--FI7
-          (\cref{sec:fifo}); implement and place and route with \module{out_packer}.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -48,6 +42,12 @@ model. When an item is resolved, update the affected chapter, move the row to
     \toprule
     \textbf{Rev.} & \textbf{Issue} & \textbf{Resolution}\\
     \midrule
+    0.5 & I01: the fused row/column scale fields were not proven bit-exact. & \texttt{gemm\_job}
+          reproduces all products of the golden model bit for bit (T09, \cref{tab:job-ranges}).\\
+    0.4 & \module{sync_fifo} reads asynchronously and cannot map to the 2 BRAM36 planned for a
+          $512\times128$ Output FIFO. & Output FIFO reduced to $64\times128$ (one tile of output) in
+          LUTRAM with the existing \module{sync_fifo}; a deeper FIFO does not raise throughput
+          (\cref{sec:fifo}).\\
     0.3 & Whether the skew buffer registers the array inputs. & Lane 0 is a wire, lanes 1--15 end
           in a flip-flop; row and column 0 are fed from the URAM output register (\cref{sec:skew}).\\
     0.2 & Custom DMA engine with address registers. & Xilinx \texttt{axi\_dma} + AXI4-Stream (PYNQ driver).\\

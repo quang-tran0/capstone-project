@@ -100,9 +100,35 @@ Notes on the fields:
         and the $-16$ are folded into the row fields. Integer multiplication is associative, so the
         result has the same bits as \texttt{Linear.forward\_quantized} and \texttt{SelfAttention}
         in the golden model.
-  \item \textbf{Proof before RTL.} A \texttt{gemm\_job} reference function in \file{model/numpy}
-        must show this on real tensors before the RTL depends on it.
+  \item \textbf{Proof (T09).} \texttt{gemm\_job} in \file{model/numpy/gemm\_job.py} computes
+        \cref{eq:job} from exactly these fields. \file{model/numpy/check\_gemm\_job.py} runs the
+        golden model on real sentences through all 12 layers and recomputes every Q, K, V, score,
+        context, attention-dense and FFN product with it: all \num{3844368} results are equal bit
+        for bit, with no 32-bit overflow. 200 random jobs over the whole shift range
+        $[-16, 61]$ also match \texttt{Scale.rescale}.
 \end{itemize}
+
+\Cref{tab:job-ranges} gives the field values seen on real data. The rescale path must support
+the full ranges above; the observed ones show where it is exercised.
+
+\begin{table}[H]
+  \centering
+  \caption{Job field values on real data (4 inputs, 12 layers)}
+  \label{tab:job-ranges}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Product} & \textbf{$m^{row}$} & \textbf{$s^{row}$} & \textbf{$m^{col}$} & \textbf{$n^{col}$} & \textbf{$s^{row}+n^{col}$}\\
+    \midrule
+    Q, K, V      & 64..127 & $-6$..$-3$ & 64..127 & 15..18 & 9..14\\
+    Score        & 370\,752..735\,711 & 10..13 & 64..127 & 11..14 & 21..27\\
+    Context      & 32\,768..65\,535 & 6..11 & 64..127 & 11..16 & 18..26\\
+    Attn.\ dense & 64..127 & $-4$..1 & 64..127 & 14..18 & 11..19\\
+    FFN1         & 64..127 & $-9$..$-4$ & 64..127 & 13..17 & 5..13\\
+    FFN2         & 64..127 & $-8$..$-2$ & 64..127 & 11..17 & 3..15\\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \section{Stream Format}
 \label{sec:stream}
@@ -227,7 +253,7 @@ re-read the weights once per row tile and need 3.2~GB/s of weights, the whole HP
     \module{b_tile_buffer} & $2\times1536 = 3072\times128$ b    & 2 URAM & Current $B$ tile + prefetched next.\\
     Row scale table        & $128\times27$ b                    & LUTRAM & $m^{row}$, $s^{row}$ per row.\\
     Column scale + bias    & $16\times(12+32)$ b                & 704 FF & Current column tile.\\
-    Output FIFO            & $512\times128$ b                   & 2 BRAM36 & Decouples drain from the DMA.\\
+    Output FIFO            & $64\times128$ b                    & LUTRAM   & Decouples drain from the DMA.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -310,7 +336,7 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
      3 & \module{sync_fifo}      & \file{common/sync_fifo.sv}    & \stdone & \stdone & \stnone & Show-ahead FIFO.\\
      4 & \module{skew_buffer}    & \file{gemm/skew_buffer.sv}    & \stdone & \stdone & \stdone & Lane $i$ delayed by $i$ steps ($\times2$).\\
      5 & \module{array_drain}    & \file{gemm/array_drain.sv}    & \stdone & \stdone & \stdone & Reads one row per cycle.\\
-     6 & \module{rescale_unit}   & \file{gemm/}                  & \stnone & \stnone & \stnone & Rescale to \qf{16} ($\times16$).\\
+     6 & \module{rescale_unit}   & \file{gemm/rescale_unit.sv}   & \stdone & \stdone & \stdone & Rescale to \qf{16} ($\times16$).\\
      7 & \module{a_buffer}       & \file{mem/}                   & \stnone & \stnone & \stnone & Whole $A$ of a job, URAM.\\
      8 & \module{b_tile_buffer}  & \file{mem/}                   & \stnone & \stnone & \stnone & Ping-pong $B$ tile, URAM.\\
      9 & \module{gemm_tile}      & \file{gemm/}                  & \stnone & \stnone & \stnone & 4 + 2 + 5 + 6 wired.\\

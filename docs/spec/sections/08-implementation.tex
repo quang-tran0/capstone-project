@@ -164,10 +164,59 @@ OOC top adds 8\,192 input flip-flops for \sig{acc_in}; in the GEMM Tile these ar
 accumulators. The only methodology warning is TIMING-18. This is a timing check for the target
 device, not a test on the board.
 
+\section{\texorpdfstring{\module{rescale_unit}}{rescale\_unit}, one unit, 200 MHz}
+\label{sec:impl-rescale}
+
+Top: \module{rescale_unit_ooc}, which registers every input and every output. Clock period
+\SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{rescale_unit} timing after place and route}
+  \label{tab:impl-rescale-timing}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{1.960}{\nano\second}, TNS \SI{0.000}{\nano\second} (0 / 1\,010 endpoints failing)\\
+    Hold        & WHS \SI{0.017}{\nano\second}, THS \SI{0.000}{\nano\second} (0 / 1\,010 endpoints failing)\\
+    Pulse width & WPWS \SI{1.738}{\nano\second}, TPWS \SI{0.000}{\nano\second}\\
+    Critical path & stage 3 shift \sig{s} $\to$ 64-bit rounding adder (stage 4); 8 CARRY8 + 2 LUT,
+                    \SI{46.1}{\percent} logic\\
+    Report      & \file{hw/synth/reports/rescale_unit/timing_target.rpt}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{\module{rescale_unit} utilization after place and route}
+  \label{tab:impl-rescale-util}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    \textbf{Resource} & \textbf{\module{rescale_unit}} & \textbf{OOC top} & \textbf{Available} & \textbf{Top use}\\
+    \midrule
+    CLB LUT     & 646 (30 SRL) & 646   & 117\,120 & \SI{0.55}{\percent}\\
+    CLB FF      & 318   & 417   & 234\,240 & \SI{0.18}{\percent}\\
+    CARRY8      & 20    & 20    & 14\,640  & \SI{0.14}{\percent}\\
+    DSP48E2     & 3     & 3     & 1\,248   & \SI{0.24}{\percent}\\
+    BRAM tile   & 0     & 0     & 144      & \SI{0}{\percent}\\
+    URAM        & 0     & 0     & 64       & \SI{0}{\percent}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Reports: \file{hw/synth/reports/rescale_unit/utilization.rpt} and \file{utilization_hier.rpt}. The
+GEMM Tile has 16 units: 10\,336 LUT, 5\,088 FF and 48 DSP, more LUTs than the 4\,800 estimated
+before, mostly for the barrel shifter. The only methodology warning is TIMING-18. This is a timing
+check for the target device, not a test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array}, \module{skew_buffer} and \module{array_drain} are measured; the other rows are estimates.
+\module{systolic_array}, \module{skew_buffer}, \module{array_drain} and \module{rescale_unit} are measured; the other rows are estimates.
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -182,18 +231,18 @@ Each row is replaced by post-route numbers when the module is implemented.
     \module{systolic_array} (measured) & 143    & 3\,808 & 256 & 0 & 0\\
     \module{skew_buffer} $\times2$ (measured) & 270 & 328 & 0 & 0 & 0\\
     \module{array_drain} (measured)    & 2\,076 & 564    & 0   & 0 & 0\\
-    \module{rescale_unit} $\times16$   & 4\,800 & 4\,800 & 48  & 0 & 0\\
+    \module{rescale_unit} $\times16$ (measured) & 10\,336 & 5\,088 & 48 & 0 & 0\\
     \module{a_buffer}, \module{b_tile_buffer} & 200 & 400 & 0 & 0 & 8\\
     \module{gemm_loader}               & 400    & 1\,000 & 0   & 0 & 0\\
-    \module{out_packer}                & 300    & 700    & 0   & 2 & 0\\
+    \module{out_packer} with Output FIFO & 460  & 720    & 0   & 0 & 0\\
     \module{gemm_ctrl}, \module{axil_regs}, glue & 800 & 1\,000 & 0 & 0 & 0\\
     \midrule
-    PL core                            & 8\,989 & 12\,600 & 304 & 2 & 8\\
+    PL core                            & 14\,685 & 12\,908 & 304 & 0 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{15\,039} & \textbf{21\,150} & \textbf{304} & \textbf{5} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{20\,735} & \textbf{21\,458} & \textbf{304} & \textbf{3} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{12.8}{\percent} & \SI{9.0}{\percent} & \SI{24.4}{\percent} & \SI{3.5}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{17.7}{\percent} & \SI{9.2}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

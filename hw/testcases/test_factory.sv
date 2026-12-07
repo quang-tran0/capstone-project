@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -56,6 +56,15 @@
 `include "array_drain/drain_start_busy_test.sv"
 `include "array_drain/drain_random_test.sv"
 
+// ---- rescale_unit ----
+`include "rescale_unit/rs_common.sv"
+`include "rescale_unit/rs_reset_test.sv"
+`include "rescale_unit/rs_corner_test.sv"
+`include "rescale_unit/rs_throughput_test.sv"
+`include "rescale_unit/rs_backpressure_test.sv"
+`include "rescale_unit/rs_random_test.sv"
+`include "rescale_unit/rs_vector_test.sv"
+
 task automatic tb_run_test(input string name);
     case (name)
         "pe_reset_test":        pe_reset_test();
@@ -94,6 +103,13 @@ task automatic tb_run_test(input string name);
         "drain_start_busy_test":   drain_start_busy_test();
         "drain_random_test":       drain_random_test();
 
+        "rs_reset_test":           rs_reset_test();
+        "rs_corner_test":          rs_corner_test();
+        "rs_throughput_test":      rs_throughput_test();
+        "rs_backpressure_test":    rs_backpressure_test();
+        "rs_random_test":          rs_random_test();
+        "rs_vector_test":          rs_vector_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -111,4 +127,6 @@ task automatic tb_list_tests();
     $display("  skew_reset_test skew_delay_test skew_stall_test skew_valid_test skew_random_test");
     $display("  drain_reset_test drain_order_test drain_backpressure_test drain_hold_test");
     $display("  drain_start_busy_test drain_random_test");
+    $display("  rs_reset_test rs_corner_test rs_throughput_test rs_backpressure_test");
+    $display("  rs_random_test rs_vector_test");
 endtask
