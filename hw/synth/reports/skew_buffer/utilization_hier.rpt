@@ -1,0 +1,31 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Mon Dec  7 15:35:19 2026
+| Host         : gnauq-laptop running 64-bit Arch Linux
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone-project/hw/synth/reports/skew_buffer/utilization_hier.rpt
+| Design       : skew_buffer_ooc
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++---------------------+-------------+------------+------------+---------+------+-----+--------+--------+------+------------+
+|       Instance      |    Module   | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++---------------------+-------------+------------+------------+---------+------+-----+--------+--------+------+------------+
+| skew_buffer_ooc     |       (top) |        135 |         11 |       0 |  124 | 454 |      0 |      0 |    0 |          0 |
+|   (skew_buffer_ooc) |       (top) |          0 |          0 |       0 |    0 | 290 |      0 |      0 |    0 |          0 |
+|   u_skew            | skew_buffer |        135 |         11 |       0 |  124 | 164 |      0 |      0 |    0 |          0 |
++---------------------+-------------+------------+------------+---------+------+-----+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

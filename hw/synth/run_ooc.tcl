@@ -2,7 +2,7 @@
 #
 #   vivado -mode batch -source hw/synth/run_ooc.tcl -tclargs <block> [clock_mhz]
 #
-# <block>: systolic_array (more blocks are added to the table below).
+# <block>: systolic_array, skew_buffer (more blocks are added to the table below).
 # Checkpoints/logs go to hw/synth/build/<block>/ (ignored by git); the reports
 # required by AGENTS.md go to hw/synth/reports/<block>/:
 #   timing_target.rpt   report_timing_summary (setup, hold, pulse width)
@@ -23,6 +23,10 @@ set blocks [dict create \
               $hw_dir/rtl/gemm/systolic_array.sv \
               $script_dir/wrappers/systolic_array_ooc.sv] \
         [list $script_dir/constraints/systolic_array_ooc.xdc]] \
+    skew_buffer [list skew_buffer_ooc \
+        [list $hw_dir/rtl/gemm/skew_buffer.sv \
+              $script_dir/wrappers/skew_buffer_ooc.sv] \
+        [list $script_dir/constraints/skew_buffer_ooc.xdc]] \
 ]
 if {![dict exists $blocks $block]} {
     error "Unknown block '$block'. Known: [dict keys $blocks]"

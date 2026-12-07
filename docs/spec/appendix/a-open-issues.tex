@@ -44,6 +44,8 @@ model. When an item is resolved, update the affected chapter, move the row to
     \toprule
     \textbf{Rev.} & \textbf{Issue} & \textbf{Resolution}\\
     \midrule
+    0.3 & Whether the skew buffer registers the array inputs. & Lane 0 is a wire, lanes 1--15 end
+          in a flip-flop; row and column 0 are fed from the URAM output register (\cref{sec:skew}).\\
     0.2 & Custom DMA engine with address registers. & Xilinx \texttt{axi\_dma} + AXI4-Stream (PYNQ driver).\\
     0.2 & Weights do not fit on chip; layout of $B$ in DDR. & Weight blob of ready-to-stream COL packets.\\
     0.2 & Tile order and buffer sizes. & Column tile outer; whole $A$ in 6 URAM, ping-pong $B$ in 2 URAM.\\

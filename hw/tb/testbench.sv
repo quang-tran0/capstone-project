@@ -28,6 +28,9 @@ module testbench;
     parameter int SA_ROWS = 16;
     parameter int SA_COLS = 16;
 
+    parameter int SKEW_LANES = 16;
+    parameter int SKEW_WIDTH = 8;
+
     // ---------------- Clock ----------------
     logic clk = 0;
     always #5 clk = ~clk;
@@ -92,6 +95,23 @@ module testbench;
         .acc_out(sa_acc_out)
     );
 
+    // ---------------- skew_buffer ----------------
+    logic                    skew_rst_n = 0, skew_step_en = 0;
+    logic [SKEW_WIDTH-1:0]   skew_in_data [SKEW_LANES];
+    logic [SKEW_LANES-1:0]   skew_in_valid = '0;
+    wire  [SKEW_WIDTH-1:0]   skew_out_data [SKEW_LANES];
+    wire  [SKEW_LANES-1:0]   skew_out_valid;
+
+    initial foreach (skew_in_data[i]) skew_in_data[i] = '0;
+
+    skew_buffer #(
+        .LANES(SKEW_LANES), .WIDTH(SKEW_WIDTH)
+    ) u_skew_buffer (
+        .clk(clk), .rst_n(skew_rst_n), .step_en(skew_step_en),
+        .in_data(skew_in_data), .in_valid(skew_in_valid),
+        .out_data(skew_out_data), .out_valid(skew_out_valid)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;
@@ -140,8 +160,9 @@ module testbench;
             tb_list_tests();
             tb_finish();
         end
-        $display("Running %s (FIFO %0dx%0d, array %0dx%0d)",
-                 test_name, FIFO_DATA_WIDTH, FIFO_DEPTH, SA_ROWS, SA_COLS);
+        $display("Running %s (FIFO %0dx%0d, array %0dx%0d, skew %0dx%0d)",
+                 test_name, FIFO_DATA_WIDTH, FIFO_DEPTH, SA_ROWS, SA_COLS,
+                 SKEW_LANES, SKEW_WIDTH);
         tb_run_test(test_name);
         tb_finish();
     end

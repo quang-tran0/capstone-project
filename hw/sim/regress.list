@@ -2,7 +2,7 @@
 # <test name>  <runs, each with a random seed>  [extra vsim options: -g sizes, +plusargs]
 #
 # Sizes as in the old directed benches: FIFO width x depth 1x1, 8x3, 128x16,
-# 256x2; array 1x1, 2x2, 3x5 and the real 16x16.
+# 256x2; array 1x1, 2x2, 3x5 and the real 16x16; skew lanes 1, 2, 5 and 16.
 
 # ---- pe ----
 pe_reset_test         1
@@ -49,3 +49,17 @@ sa_random_gemm_test   2  -gSA_ROWS=3  -gSA_COLS=5
 sa_random_gemm_test   2  -gSA_ROWS=16 -gSA_COLS=16
 sa_max_k_test         1  -gSA_ROWS=3  -gSA_COLS=5
 sa_max_k_test         1  -gSA_ROWS=16 -gSA_COLS=16
+
+# ---- skew_buffer ----
+skew_reset_test       1  -gSKEW_LANES=1
+skew_reset_test       1  -gSKEW_LANES=16
+skew_delay_test       1  -gSKEW_LANES=2
+skew_delay_test       1  -gSKEW_LANES=5
+skew_delay_test       1  -gSKEW_LANES=16
+skew_stall_test       1  -gSKEW_LANES=5
+skew_stall_test       1  -gSKEW_LANES=16
+skew_valid_test       1  -gSKEW_LANES=5
+skew_valid_test       1  -gSKEW_LANES=16
+skew_random_test      2  -gSKEW_LANES=1
+skew_random_test      2  -gSKEW_LANES=5  -gSKEW_WIDTH=13
+skew_random_test      3  -gSKEW_LANES=16

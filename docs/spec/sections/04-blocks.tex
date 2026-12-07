@@ -124,16 +124,176 @@ and \param{DEPTH} (default 2), used for elastic buffering between blocks.
 \end{itemize}
 
 % ===================================================================
-\section{Skew Buffer \planned}
+\section{Skew Buffer}
 \label{sec:skew}
 
-Two instances, one for $A$ and one for $B$. Each takes one 16-lane vector per step (one stream
-beat: 16 INT8 codes with the same $k$) and delays lane $i$ by $i$ steps with a shift register
-clocked by \sig{step_en}; the valid bit travels with the data. Implemented in SRL16: about 300 LUT
-and 600 FF for both.
+\file{hw/rtl/gemm/skew_buffer.sv}.
 
-Open point \tbd: whether the last stage of each lane is the registered array input that the OOC
-wrapper models today, and where the per-row copies of \sig{step_en} are generated (\cref{app:open}).
+\paragraph{Why a skew is needed.} The A Buffer and the B Tile Buffer deliver one beat per step:
+16 INT8 codes that share the same $k$, i.e.\ one column of the $A$ tile
+($A_{0,k}\dots A_{15,k}$) or one row of the $B$ tile ($B_{k,0}\dots B_{k,15}$). The
+output-stationary array needs a different schedule (\cref{fig:dataflow}): PE $(i,j)$ must receive
+$A_{i,k}$ from the left and $B_{k,j}$ from above at the same step $k+i+j$. Each PE forwards its
+operands one step later, so this holds when row $i$ of the array is fed $A_{i,k}$ at step $k+i$
+and column $j$ is fed $B_{k,j}$ at step $k+j$. The skew buffer performs exactly this conversion:
+lane $i$ of the beat is delayed by $i$ steps, so the beat, which arrives as a vertical line,
+enters the array as a diagonal.
+
+\paragraph{Which lane feeds which PE.} The skew buffers only touch the edge of the array
+(\cref{fig:skew-lanes}). Lane $i$ of Skew Buffer A drives \sig{a_in[i]}, the left input of
+PE$(i,0)$, the first PE of row $i$; lane $j$ of Skew Buffer B drives \sig{b_in[j]}, the top input
+of PE$(0,j)$, the first PE of column $j$. Lane 0 of both instances is a wire into PE$(0,0)$. Inside
+the array the PEs move $A$ to the right and $B$ downwards, one PE per step, so PE$(i,j)$ receives
+$A_{i,k}$ after $i$ steps in Skew Buffer A plus $j$ PE hops, and $B_{k,j}$ after $j$ steps in Skew
+Buffer B plus $i$ PE hops: both at step $k+i+j$.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/skew_lanes}
+  \caption{Skew Buffer lanes feeding a $4\times4$ array}
+  \label{fig:skew-lanes}
+\end{figure}
+
+\paragraph{Connections.} \module{gemm_tile} has two instances (\cref{fig:skew-context}). Skew
+Buffer A sits between the A Buffer and the left edge of the array: its lane $i$ is array row $i$.
+Skew Buffer B sits between the B Tile Buffer and the top edge of the array: its lane $j$ is array
+column $j$. Both receive the same \sig{step_en} as the array from the GEMM Controller, so the
+skew advances and stalls together with the PEs. \Cref{tab:skew-conn} lists every connection.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/skew_context}
+  \caption{Skew Buffers in the GEMM Tile. Solid: data; dotted: control from the GEMM Controller.}
+  \label{fig:skew-context}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Skew Buffer parameters and ports}
+  \label{tab:skew-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{LANES} & -- & -- & Number of lanes: 16, one per array row (A) or column (B). Any
+      value $\ge 1$ is supported.\\
+    \param{WIDTH} & -- & -- & Bits per lane: 8 (INT8 codes).\\
+    \sig{clk} & in & 1 & Clock, the array clock.\\
+    \sig{rst_n} & in & 1 & Synchronous active-low reset. Clears the valid bits of the delayed lanes
+      (SK1); the data stages keep their contents.\\
+    \sig{step_en} & in & 1 & 1: every stage shifts one place at this edge (one array step).
+      0: every stage holds (stall).\\
+    \sig{in_data[i]} & in & \param{WIDTH} & Lane $i$ of the input beat: $A_{i,k}$ (A) or
+      $B_{k,i}$ (B). All lanes of a beat share the same $k$.\\
+    \sig{in_valid[i]} & in & 1 & Lane $i$ of the beat is a real operand. 1 for $k<K$, 0 during
+      the flush steps and for missing rows or columns.\\
+    \sig{out_data[i]} & out & \param{WIDTH} & Lane $i$ delayed by $i$ steps; drives
+      \sig{a_in[i]} (A) or \sig{b_in[i]} (B) of the array.\\
+    \sig{out_valid[i]} & out & 1 & \sig{in_valid[i]} delayed with its data; drives
+      \sig{a_valid_in[i]} or \sig{b_valid_in[i]}.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Skew Buffer connections in the GEMM Tile}
+  \label{tab:skew-conn}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{Port} & \textbf{Skew Buffer A} & \textbf{Skew Buffer B}\\
+    \midrule
+    \sig{in_data}   & A Buffer read data (URAM output register), one beat of $A$ & B Tile
+      Buffer read data (URAM output register), one beat of $B$\\
+    \sig{in_valid}  & GEMM Controller, aligned with the A Buffer read latency & GEMM Controller,
+      aligned with the B Tile Buffer read latency\\
+    \sig{step_en}   & \multicolumn{2}{l}{GEMM Controller; the same register as
+      \sig{systolic_array.step_en}}\\
+    \sig{rst_n}     & \multicolumn{2}{l}{GEMM Tile reset}\\
+    \sig{out_data}  & \sig{systolic_array.a_in[0..15]} & \sig{systolic_array.b_in[0..15]}\\
+    \sig{out_valid} & \sig{systolic_array.a_valid_in} & \sig{systolic_array.b_valid_in}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} Lane $i$ is a chain of $i$ stages, each holding \param{WIDTH} data bits and
+one valid bit (\cref{fig:skew-internal}). Lane 0 has no stage: it is a wire. All stages are
+enabled by \sig{step_en}; the valid bits are reset by \sig{rst_n}. The last stage of every delayed
+lane is a flip-flop, so the array inputs of rows (columns) $1\dots15$ come straight from a
+register; the earlier stages map to SRL16E shift registers.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/skew_internal}
+  \caption{Skew Buffer structure: lane $i$ has $i$ stages}
+  \label{fig:skew-internal}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Skew Buffer behaviour}
+  \label{tab:skew-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    SK1 & \sig{rst_n} = 0 clears \sig{out_valid} of lanes $1\dots\param{LANES}-1$ at the edge, with or
+          without \sig{step_en}. Data stages are not reset.\\
+    SK2 & With \sig{step_en} = 1 at every edge, lane $i\ge1$ shows after an edge the beat accepted
+          $i$ edges earlier: data and valid.\\
+    SK3 & With \sig{step_en} = 0 lanes $1\dots\param{LANES}-1$ hold data and valid; their inputs
+          are ignored. The next enabled edge accepts the beat present at that edge.\\
+    SK4 & Every lane carries its own valid. A beat with \sig{in_valid[i]} = 0 still shifts its data
+          through lane $i$, as in the PE.\\
+    SK5 & Lane 0 is a wire: \sig{out_data[0]} = \sig{in_data[0]} and
+          \sig{out_valid[0]} = \sig{in_valid[0]} at all times, also during reset and stalls.\\
+    SK6 & Lanes $1\dots\param{LANES}-1$ end in a flip-flop; earlier stages may be SRLs.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Timing example.} \Cref{fig:skew-wave} shows Skew Buffer A with $\param{LANES} = 4$ and
+$K = 3$: three valid beats ($k = 0, 1, 2$), one stall, then invalid flush beats. The numbers above
+the waveform count the enabled steps (rising edges with \sig{step_en} = 1). The array consumes the
+value on \sig{out_data[i]} at the enabled edge, so it reads $A_{i,k}$ at step $k+i$:
+
+\begin{itemize}
+  \item Lane 0 is a wire: $A_{00}$, $A_{01}$, $A_{02}$ are read at steps 0, 1, 2.
+  \item Lane 1 shows $A_{10}$ after step 0, so the array reads it at step 1; lane 3 shows
+        $A_{30}$ after step 2 and the array reads it at step 3. Following $k = 0$ down the lanes gives the
+        diagonal $A_{00}, A_{10}, A_{20}, A_{30}$ at steps 0, 1, 2, 3.
+  \item In cycle 2 \sig{step_en} = 0: no stage moves, every output holds, and the source keeps
+        beat $k = 2$ on \sig{in_data} until step 2 accepts it (SK3). The stall only stretches the
+        time axis; the step numbers, and so the meeting of $A_{i,k}$ with $B_{k,j}$, are unchanged.
+  \item After the last valid beat the controller drives \sig{in_valid} = 0. The last operand,
+        $A_{32}$, is read at step $K-1+\param{LANES}-1 = 5$, and \sig{out_valid[3]} falls after it.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/skew_wave}
+  \caption{Skew Buffer A with 4 lanes: three beats, a stall in cycle 2, then flush. Step numbers
+           are shown above the enabled rising edges.}
+  \label{fig:skew-wave}
+\end{figure}
+
+\paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} Because lane 0 is a wire, row 0
+and column 0 of the array are fed straight from the source of the beat, so the source must be a
+register: the URAM output register of \module{a_buffer} and \module{b_tile_buffer}
+(\cref{sec:buffers}). Every other array input comes from the last flip-flop of its lane (SK6). As
+for the PE, the source must hold the beat during a stall, because lane 0 passes it through. After
+the last beat ($k = K-1$) lane 15 needs 15 more steps; these are part of the 30 flush steps of
+\cref{sec:tiling}, during which \module{gemm_ctrl} drives \sig{in_valid} = 0. The skew buffer adds
+no latency beyond the skew itself, so a tile still costs $K + 48$ cycles.
+
+\paragraph{Mapping.} Lane $i$ is $i$ stages of \param{WIDTH} data bits and $i$ valid bits. The data
+stages use the attribute \texttt{srl\_style = "srl\_reg"}: an SRL16E chain with a flip-flop at its
+end. For 16 lanes of 8 bits, one instance uses 135 LUT (124 as shift registers) and 164 FF, no DSP or
+BRAM (\cref{sec:impl-skew}). The replicated copies of \sig{step_en} for the array (I02,
+\cref{app:open}) are not generated here; the skew buffer only consumes \sig{step_en}.
 
 % ===================================================================
 \section{Array Drain \planned}

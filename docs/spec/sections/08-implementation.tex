@@ -66,10 +66,59 @@ Reports: \file{hw/synth/reports/systolic_array/utilization.rpt} and
 the OOC ports), expected out of context. This is a timing check for the target device, not a test
 on the board.
 
+\section{\texorpdfstring{\module{skew_buffer}}{skew\_buffer}, 16 lanes \texorpdfstring{$\times$}{x} 8 bits, 200 MHz}
+\label{sec:impl-skew}
+
+Top: \module{skew_buffer_ooc}, which registers every input and every output of the block, so the
+lane-0 wire is also timed register to register. Clock period \SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{skew_buffer} timing after place and route}
+  \label{tab:impl-skew-timing}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{3.546}{\nano\second}, TNS \SI{0.000}{\nano\second} (0 / 751 endpoints failing)\\
+    Hold        & WHS \SI{0.016}{\nano\second}, THS \SI{0.000}{\nano\second} (0 / 751 endpoints failing)\\
+    Pulse width & WPWS \SI{1.738}{\nano\second}, TPWS \SI{0.000}{\nano\second}\\
+    Critical path & \sig{step_en} register $\to$ SRL16E \texttt{CE} of lane 2;
+                    \SI{89.2}{\percent} routing\\
+    Report      & \file{hw/synth/reports/skew_buffer/timing_target.rpt}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{\module{skew_buffer} utilization after place and route}
+  \label{tab:impl-skew-util}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    \textbf{Resource} & \textbf{\module{skew_buffer}} & \textbf{OOC top} & \textbf{Available} & \textbf{Top use}\\
+    \midrule
+    CLB LUT     & 135   & 135   & 117\,120 & \SI{0.12}{\percent}\\
+    \quad as shift register & 124 & 124 & & \\
+    CLB FF      & 164   & 454   & 234\,240 & \SI{0.19}{\percent}\\
+    DSP48E2     & 0     & 0     & 1\,248   & \SI{0}{\percent}\\
+    BRAM tile   & 0     & 0     & 144      & \SI{0}{\percent}\\
+    URAM        & 0     & 0     & 64       & \SI{0}{\percent}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Reports: \file{hw/synth/reports/skew_buffer/utilization.rpt} and \file{utilization_hier.rpt}. Every
+lane ends in an FDRE (SK6). Vivado maps the reset valid chains to SRLs plus a shared reset-tracking
+register, which behaves the same as the RTL. The only methodology warning is TIMING-18, as for
+\module{systolic_array}. This is a timing check for the target device, not a test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-Only \module{systolic_array} is measured; the other rows are estimates.
+\module{systolic_array} and \module{skew_buffer} are measured; the other rows are estimates.
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -82,7 +131,7 @@ Each row is replaced by post-route numbers when the module is implemented.
     \textbf{Module} & \textbf{LUT} & \textbf{FF} & \textbf{DSP} & \textbf{BRAM36} & \textbf{URAM}\\
     \midrule
     \module{systolic_array} (measured) & 143    & 3\,808 & 256 & 0 & 0\\
-    \module{skew_buffer} $\times2$     & 300    & 600    & 0   & 0 & 0\\
+    \module{skew_buffer} $\times2$ (measured) & 270 & 328 & 0 & 0 & 0\\
     \module{array_drain}               & 2\,200 & 600    & 0   & 0 & 0\\
     \module{rescale_unit} $\times16$   & 4\,800 & 4\,800 & 48  & 0 & 0\\
     \module{a_buffer}, \module{b_tile_buffer} & 200 & 400 & 0 & 0 & 8\\
@@ -90,12 +139,12 @@ Each row is replaced by post-route numbers when the module is implemented.
     \module{out_packer}                & 300    & 700    & 0   & 2 & 0\\
     \module{gemm_ctrl}, \module{axil_regs}, glue & 800 & 1\,000 & 0 & 0 & 0\\
     \midrule
-    PL core                            & 9\,143 & 12\,908 & 304 & 2 & 8\\
+    PL core                            & 9\,113 & 12\,636 & 304 & 2 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{15\,193} & \textbf{21\,458} & \textbf{304} & \textbf{5} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{15\,163} & \textbf{21\,186} & \textbf{304} & \textbf{5} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{13.0}{\percent} & \SI{9.2}{\percent} & \SI{24.4}{\percent} & \SI{3.5}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{12.9}{\percent} & \SI{9.0}{\percent} & \SI{24.4}{\percent} & \SI{3.5}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

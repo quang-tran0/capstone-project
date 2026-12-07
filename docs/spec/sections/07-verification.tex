@@ -76,7 +76,7 @@ PyTorch outputs.
     T07 & \module{systolic_array} & clear  & New tile with \sig{acc_clear} only. & \stdone\\
     T08 & \module{sync_fifo} & fifo  & Full / empty corner cases, simultaneous read and write. & \stdone\\
     T09 & ref.\ model & gemm\_job & NumPy \texttt{gemm\_job} reproduces \texttt{Linear}, score and context outputs bit for bit. & \stnone\\
-    T10 & \module{skew_buffer} & skew & Lane $i$ delayed by exactly $i$ steps, with stalls. & \stnone\\
+    T10 & \module{skew_buffer} & skew & SK1--SK5: reset, lane $i$ delayed by exactly $i$ steps, stalls, per-lane valids, random; 1, 2, 5 and 16 lanes. & \stdone\\
     T11 & \module{array_drain} & drain & Row order, back-pressure on the valid/ready output. & \stnone\\
     T12 & \module{rescale_unit} & rescale & Field corners, $s\in[-16,61]$, rounding ties, overflow flag; vs.\ NumPy. & \stnone\\
     T13 & \module{a_buffer}, \module{b_tile_buffer} & ram & URAM read latency, ping-pong switch. & \stnone\\
