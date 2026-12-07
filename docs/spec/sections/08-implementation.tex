@@ -115,10 +115,59 @@ lane ends in an FDRE (SK6). Vivado maps the reset valid chains to SRLs plus a sh
 register, which behaves the same as the RTL. The only methodology warning is TIMING-18, as for
 \module{systolic_array}. This is a timing check for the target device, not a test on the board.
 
+\section{\texorpdfstring{\module{array_drain}}{array\_drain}, \texorpdfstring{$16\times16\times32$}{16x16x32} bits, 200 MHz}
+\label{sec:impl-drain}
+
+Top: \module{array_drain_ooc}, which registers every input (\sig{acc_in} models the PE
+accumulators) and every output. Clock period \SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{array_drain} timing after place and route}
+  \label{tab:impl-drain-timing}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{2.827}{\nano\second}, TNS \SI{0.000}{\nano\second} (0 / 1\,692 endpoints failing)\\
+    Hold        & WHS \SI{0.010}{\nano\second}, THS \SI{0.000}{\nano\second} (0 / 1\,692 endpoints failing)\\
+    Pulse width & WPWS \SI{2.225}{\nano\second}, TPWS \SI{0.000}{\nano\second}\\
+    Critical path & \sig{busy} register $\to$ clock enable of a replicated row-counter register;
+                    2 LUT levels, \SI{77.3}{\percent} routing\\
+    Report      & \file{hw/synth/reports/array_drain/timing_target.rpt}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{\module{array_drain} utilization after place and route}
+  \label{tab:impl-drain-util}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    \textbf{Resource} & \textbf{\module{array_drain}} & \textbf{OOC top} & \textbf{Available} & \textbf{Top use}\\
+    \midrule
+    CLB LUT     & 2\,076 & 2\,076 & 117\,120 & \SI{1.77}{\percent}\\
+    F7 / F8 mux & 1\,024 / 512 & 1\,024 / 512 & 58\,560 / 29\,280 & \SI{1.75}{\percent}\\
+    CLB FF      & 564   & 9\,278 & 234\,240 & \SI{3.96}{\percent}\\
+    DSP48E2     & 0     & 0     & 1\,248   & \SI{0}{\percent}\\
+    BRAM tile   & 0     & 0     & 144      & \SI{0}{\percent}\\
+    URAM        & 0     & 0     & 64       & \SI{0}{\percent}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Reports: \file{hw/synth/reports/array_drain/utilization.rpt} and \file{utilization_hier.rpt}. The
+OOC top adds 8\,192 input flip-flops for \sig{acc_in}; in the GEMM Tile these are the PE
+accumulators. The only methodology warning is TIMING-18. This is a timing check for the target
+device, not a test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array} and \module{skew_buffer} are measured; the other rows are estimates.
+\module{systolic_array}, \module{skew_buffer} and \module{array_drain} are measured; the other rows are estimates.
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -132,19 +181,19 @@ Each row is replaced by post-route numbers when the module is implemented.
     \midrule
     \module{systolic_array} (measured) & 143    & 3\,808 & 256 & 0 & 0\\
     \module{skew_buffer} $\times2$ (measured) & 270 & 328 & 0 & 0 & 0\\
-    \module{array_drain}               & 2\,200 & 600    & 0   & 0 & 0\\
+    \module{array_drain} (measured)    & 2\,076 & 564    & 0   & 0 & 0\\
     \module{rescale_unit} $\times16$   & 4\,800 & 4\,800 & 48  & 0 & 0\\
     \module{a_buffer}, \module{b_tile_buffer} & 200 & 400 & 0 & 0 & 8\\
     \module{gemm_loader}               & 400    & 1\,000 & 0   & 0 & 0\\
     \module{out_packer}                & 300    & 700    & 0   & 2 & 0\\
     \module{gemm_ctrl}, \module{axil_regs}, glue & 800 & 1\,000 & 0 & 0 & 0\\
     \midrule
-    PL core                            & 9\,113 & 12\,636 & 304 & 2 & 8\\
+    PL core                            & 8\,989 & 12\,600 & 304 & 2 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{15\,163} & \textbf{21\,186} & \textbf{304} & \textbf{5} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{15\,039} & \textbf{21\,150} & \textbf{304} & \textbf{5} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{12.9}{\percent} & \SI{9.0}{\percent} & \SI{24.4}{\percent} & \SI{3.5}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{12.8}{\percent} & \SI{9.0}{\percent} & \SI{24.4}{\percent} & \SI{3.5}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

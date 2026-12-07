@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -47,6 +47,15 @@
 `include "skew_buffer/skew_valid_test.sv"
 `include "skew_buffer/skew_random_test.sv"
 
+// ---- array_drain ----
+`include "array_drain/drain_common.sv"
+`include "array_drain/drain_reset_test.sv"
+`include "array_drain/drain_order_test.sv"
+`include "array_drain/drain_backpressure_test.sv"
+`include "array_drain/drain_hold_test.sv"
+`include "array_drain/drain_start_busy_test.sv"
+`include "array_drain/drain_random_test.sv"
+
 task automatic tb_run_test(input string name);
     case (name)
         "pe_reset_test":        pe_reset_test();
@@ -78,6 +87,13 @@ task automatic tb_run_test(input string name);
         "skew_valid_test":      skew_valid_test();
         "skew_random_test":     skew_random_test();
 
+        "drain_reset_test":        drain_reset_test();
+        "drain_order_test":        drain_order_test();
+        "drain_backpressure_test": drain_backpressure_test();
+        "drain_hold_test":         drain_hold_test();
+        "drain_start_busy_test":   drain_start_busy_test();
+        "drain_random_test":       drain_random_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -93,4 +109,6 @@ task automatic tb_list_tests();
     $display("  sa_zero_test sa_identity_test sa_extreme_test sa_random_gemm_test");
     $display("  sa_bubble_test sa_max_k_test sa_partial_tile_test sa_clear_test sa_reset_test");
     $display("  skew_reset_test skew_delay_test skew_stall_test skew_valid_test skew_random_test");
+    $display("  drain_reset_test drain_order_test drain_backpressure_test drain_hold_test");
+    $display("  drain_start_busy_test drain_random_test");
 endtask

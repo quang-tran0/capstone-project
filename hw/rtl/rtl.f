@@ -13,6 +13,7 @@ common/sync_fifo.sv
 gemm/pe.sv
 gemm/systolic_array.sv
 gemm/skew_buffer.sv
+gemm/array_drain.sv
 
 // ---- top ----
 top/tpu_top.sv

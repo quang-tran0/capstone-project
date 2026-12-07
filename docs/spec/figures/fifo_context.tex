@@ -1,0 +1,17 @@
+% Output FIFO between the Rescale Units and the Output Packer. Included by 04-blocks.
+% Solid: data; thin: handshake. All wires are horizontal.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[blk, minimum width=26mm, minimum height=14mm] (rs)  at (0, 0)   {Rescale Units};
+  \node[mem, minimum width=26mm, minimum height=14mm] (ff)  at (58, 0)  {Output FIFO};
+  \node[blk, minimum width=26mm, minimum height=14mm] (pk)  at (116, 0) {Output Packer};
+
+  % write side
+  \draw[->, thick] ([yshift=4mm]rs.east) -- node[above, sig] {wr\_data} ([yshift=4mm]ff.west);
+  \draw[->]        (rs.east) -- node[above, sig] {wr\_en} (ff.west);
+  \draw[<-]        ([yshift=-4mm]rs.east) -- node[below, sig] {full} ([yshift=-4mm]ff.west);
+
+  % read side
+  \draw[->, thick] ([yshift=4mm]ff.east) -- node[above, sig] {rd\_data} ([yshift=4mm]pk.west);
+  \draw[->]        (ff.east) -- node[above, sig] {empty} (pk.west);
+  \draw[<-]        ([yshift=-4mm]ff.east) -- node[below, sig] {rd\_en} ([yshift=-4mm]pk.west);
+\end{tikzpicture}

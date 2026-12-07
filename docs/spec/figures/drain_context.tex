@@ -1,0 +1,19 @@
+% Array Drain inside gemm_tile. Included by 04-blocks. Solid: data; dotted: control.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \node[blk, minimum width=30mm, minimum height=32mm] (sa) at (0, 0) {};
+  \node[anchor=north, font=\small] at (sa.north) {Systolic Array};
+  \foreach \x in {-9,-3,3,9}
+    \foreach \y in {-11,-5,1,7}
+      \draw[fill=white] ($(sa.center)+(\x-2,\y-2)$) rectangle ++(4,4);
+  \node[blk] (dr)   at (48, 0)  {Array Drain};
+  \node[blk] (rs)   at (92, 0)  {Rescale Units};
+  \node[blk] (ctrl) at (48, 26) {GEMM Controller};
+
+  \draw[->, thick] (sa.east) -- node[above, lbl] {all accumulators} node[below, lbl] {$16\times16$} (dr.west);
+  \draw[->, thick] ([yshift=1.5mm]dr.east) -- node[above, lbl] {one row} ([yshift=1.5mm]rs.west);
+  \draw[<-, densely dotted] ([yshift=-1.5mm]dr.east) -- node[below, lbl] {ready} ([yshift=-1.5mm]rs.west);
+
+  \draw[->, densely dotted] ([xshift=-4mm]ctrl.south) -- node[left, lbl] {start} ([xshift=-4mm]dr.north);
+  \draw[<-, densely dotted] ([xshift=4mm]ctrl.south)  -- node[right, lbl] {busy} ([xshift=4mm]dr.north);
+  \draw[->, densely dotted] (ctrl.west) -| node[pos=0.25, above, lbl] {hold, clear} (sa.north);
+\end{tikzpicture}

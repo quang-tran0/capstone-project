@@ -31,6 +31,10 @@ module testbench;
     parameter int SKEW_LANES = 16;
     parameter int SKEW_WIDTH = 8;
 
+    parameter int DR_ROWS = 16;
+    parameter int DR_COLS = 16;
+    localparam int DR_ROW_W = (DR_ROWS > 1) ? $clog2(DR_ROWS) : 1;
+
     // ---------------- Clock ----------------
     logic clk = 0;
     always #5 clk = ~clk;
@@ -112,6 +116,24 @@ module testbench;
         .out_data(skew_out_data), .out_valid(skew_out_valid)
     );
 
+    // ---------------- array_drain ----------------
+    logic                        drain_rst_n = 0, drain_start = 0, drain_out_ready = 0;
+    logic signed [ACC_WIDTH-1:0] drain_acc_in [DR_ROWS][DR_COLS];
+    wire                         drain_busy, drain_out_valid, drain_out_last;
+    wire  signed [ACC_WIDTH-1:0] drain_out_data [DR_COLS];
+    wire  [DR_ROW_W-1:0]         drain_out_row;
+
+    initial foreach (drain_acc_in[i, j]) drain_acc_in[i][j] = '0;
+
+    array_drain #(
+        .ROWS(DR_ROWS), .COLS(DR_COLS), .ACC_WIDTH(ACC_WIDTH)
+    ) u_array_drain (
+        .clk(clk), .rst_n(drain_rst_n),
+        .start(drain_start), .busy(drain_busy), .acc_in(drain_acc_in),
+        .out_valid(drain_out_valid), .out_ready(drain_out_ready),
+        .out_data(drain_out_data), .out_row(drain_out_row), .out_last(drain_out_last)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;
@@ -160,9 +182,9 @@ module testbench;
             tb_list_tests();
             tb_finish();
         end
-        $display("Running %s (FIFO %0dx%0d, array %0dx%0d, skew %0dx%0d)",
+        $display("Running %s (FIFO %0dx%0d, array %0dx%0d, skew %0dx%0d, drain %0dx%0d)",
                  test_name, FIFO_DATA_WIDTH, FIFO_DEPTH, SA_ROWS, SA_COLS,
-                 SKEW_LANES, SKEW_WIDTH);
+                 SKEW_LANES, SKEW_WIDTH, DR_ROWS, DR_COLS);
         tb_run_test(test_name);
         tb_finish();
     end

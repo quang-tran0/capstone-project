@@ -6,7 +6,7 @@
 #   hw/sim/xsim_wave.sh sa_clear_test SA_ROWS=3 SA_COLS=5
 #
 # Default: opens the Vivado GUI with the signals of the tested block (wave_pe.tcl,
-# wave_fifo.tcl, wave_sa.tcl or wave_skew.tcl, chosen from the test-name prefix). --batch runs
+# wave_fifo.tcl, wave_sa.tcl, wave_skew.tcl or wave_drain.tcl, chosen from the test-name prefix). --batch runs
 # without GUI and only writes the .wdb, which can be opened later with:
 #   xsim --gui hw/sim/xsim/<test>.wdb
 set -euo pipefail
@@ -35,7 +35,8 @@ case $TEST in
     fifo_*) WAVE=wave_fifo.tcl ;;
     sa_*)   WAVE=wave_sa.tcl ;;
     skew_*) WAVE=wave_skew.tcl ;;
-    *) echo "Unknown test prefix in '$TEST' (expected pe_, fifo_, sa_ or skew_)" >&2; exit 1 ;;
+    drain_*) WAVE=wave_drain.tcl ;;
+    *) echo "Unknown test prefix in '$TEST' (expected pe_, fifo_, sa_, skew_ or drain_)" >&2; exit 1 ;;
 esac
 
 WORK="$HERE/xsim"

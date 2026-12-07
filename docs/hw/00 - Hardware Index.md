@@ -40,7 +40,7 @@ flowchart TD
 | `systolic_array` | ⬜ | ✅ | ✅ | ✅ 16×16 @ 200 MHz, OOC | Output-stationary mesh; see synthesis results below |
 | `sync_fifo` | ⬜ | ✅ | ✅ | ⬜ | Single-clock FIFO, show-ahead read |
 | `skew_buffer` | [spec §Skew Buffer](../spec/spec.pdf) | ✅ | ✅ | ✅ 16 lanes @ 200 MHz, OOC | Lane i delayed by i steps; lane 0 is a wire |
-| `array_drain` | ⬜ | ⬜ | ⬜ | ⬜ | Reads results one row at a time, valid/ready |
+| `array_drain` | [spec §Array Drain](../spec/spec.pdf) | ✅ | ✅ | ✅ 16×16×32 @ 200 MHz, OOC | Reads results one row per cycle, valid/ready |
 | `rescale_unit` | ⬜ | ⬜ | ⬜ | ⬜ | Bit-exact with `Scale.rescale`; write the spec before the code |
 | `gemm_tile` | ⬜ | ⬜ | ⬜ | ⬜ | Combines the blocks above, tested with a real MiniLM tile |
 | `tpu_top` | ⬜ | 🔄 skeleton | ⬜ | ⬜ | Top level, later connected to the PS over AXI |

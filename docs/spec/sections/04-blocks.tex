@@ -110,18 +110,183 @@ on \sig{acc_out[r][c]}.
 \section{Synchronous FIFO}
 \label{sec:fifo}
 
-\file{hw/rtl/common/sync_fifo.sv}. Single-clock FIFO with parameters \param{DATA_WIDTH} (default 256)
-and \param{DEPTH} (default 2), used for elastic buffering between blocks.
+\file{hw/rtl/common/sync_fifo.sv}.
+
+\paragraph{Why a FIFO is needed.} The GEMM Tile produces a result row whenever a tile drains, while
+the Output Packer can only send when the AXI DMA accepts data (\sig{m_axis_tready}). The two sides
+therefore run at different, partly independent rates: the drain delivers 16 rows in a burst at
+the end of each tile, and the DMA may pause for many cycles. The Output FIFO decouples them. It
+stores rows that the drain has produced but the packer has not yet sent, and pushes back on the
+drain only when it is full. \module{sync_fifo} is the generic block behind it: a single-clock FIFO
+with configurable width and depth, in \file{common/} because it is not tied to MiniLM.
+
+\paragraph{Summary.} At each rising edge the FIFO removes the oldest word if
+\sig{rd_en} = 1 and it is not empty, appends \sig{wr_data} if \sig{wr_en} = 1 and there is room
+after that removal, and updates \sig{level}; \sig{rd_data} always shows the oldest word
+(\emph{show-ahead}, also called first-word fall-through).
+
+\paragraph{Connections.} \Cref{fig:fifo-context} shows the planned use as the Output FIFO in
+\module{tpu_top}. One word is one 128-bit output beat. A result row from the Rescale Units
+(16 \qf{16} values, 512 bits) is written as 4 consecutive beats, byte 0 first
+(\cref{sec:packer}); the writer uses $\neg$\sig{full} as its ready, so a full FIFO stalls the
+rescale and drain pipeline. On the read side \sig{rd_data} is \sig{m_axis_tdata},
+$\neg$\sig{empty} is \sig{m_axis_tvalid} and \sig{m_axis_tready} drives \sig{rd_en}. Since a word is removed only when \sig{rd_en} $\wedge\neg$\sig{empty},
+\sig{rd_en} can be the consumer's ready directly, as in a valid/ready handshake.
+\Cref{tab:fifo-conn} lists the connections.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fifo_context}
+  \caption{Output FIFO between the Rescale Units and the Output Packer. Thick: data.}
+  \label{fig:fifo-context}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Synchronous FIFO parameters and ports}
+  \label{tab:fifo-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{DATA_WIDTH} & -- & -- & Bits per word, $\ge 1$. Default 256.\\
+    \param{DEPTH} & -- & -- & Capacity in words, $\ge 1$; need not be a power of two. Default 2.\\
+    \param{PTR_WIDTH} & -- & -- & Local: $\lceil\log_2\param{DEPTH}\rceil$, at least 1.\\
+    \param{LEVEL_WIDTH} & -- & -- & Local: $\lceil\log_2(\param{DEPTH}+1)\rceil$, at least 1.\\
+    \sig{clk} & in & 1 & Clock.\\
+    \sig{rst_n} & in & 1 & Synchronous active-low reset. Empties the FIFO (FI1); storage keeps its
+      contents.\\
+    \sig{wr_en} & in & 1 & Write request. Accepted at the edge when the FIFO is not full, or when a
+      read is accepted at the same edge (FI3).\\
+    \sig{wr_data} & in & \param{DATA_WIDTH} & Word to write; sampled only when the write is
+      accepted.\\
+    \sig{rd_en} & in & 1 & Read request. Accepted at the edge when the FIFO is not empty (FI2).\\
+    \sig{rd_data} & out & \param{DATA_WIDTH} & Oldest word, valid whenever \sig{empty} = 0
+      (FI4). Undefined when empty.\\
+    \sig{full} & out & 1 & $\sig{level} = \param{DEPTH}$.\\
+    \sig{empty} & out & 1 & $\sig{level} = 0$.\\
+    \sig{level} & out & \param{LEVEL_WIDTH} & Number of stored words, $0\dots\param{DEPTH}$.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Output FIFO connections in the TPU top \planned}
+  \label{tab:fifo-conn}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Port} & \textbf{Connected to}\\
+    \midrule
+    \param{DATA_WIDTH}, \param{DEPTH} & 128, 512 (\cref{tab:buffers})\\
+    \sig{wr_en}, \sig{wr_data} & One 128-bit beat of a result row; 4 beats per row
+      (\cref{sec:packer})\\
+    \sig{full}     & Inverted: ready to the row writer (back-pressure to rescale and drain)\\
+    \sig{rd_en}    & \sig{m_axis_tready}, through the Output Packer\\
+    \sig{rd_data}  & \sig{m_axis_tdata}, through the Output Packer\\
+    \sig{empty}    & Inverted: \sig{m_axis_tvalid}, through the Output Packer\\
+    \sig{level}    & Not used; available for debug status\\
+    \sig{clk}, \sig{rst_n} & TPU top clock and reset\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} The FIFO is a circular buffer of \param{DEPTH} words with a write pointer, a
+read pointer and an occupancy counter \sig{level} (\cref{fig:fifo-internal}). Two internal signals
+decide each edge:
+\begin{align*}
+  \mathit{pop}  &= \sig{rd_en} \wedge \neg\sig{empty}, &
+  \mathit{push} &= \sig{wr_en} \wedge (\neg\sig{full} \vee \mathit{pop}).
+\end{align*}
+\textit{push} writes \sig{wr_data} at the write pointer and advances it; \textit{pop} advances the
+read pointer. Both pointers wrap from $\param{DEPTH}-1$ to 0, so any depth works.
+\sig{level} counts up on \textit{push} alone, down on \textit{pop} alone, and holds when both or
+neither occur. \sig{full} and \sig{empty} are compares on the \sig{level} register, so they never
+depend combinationally on \sig{wr_en} or \sig{rd_en}. \sig{rd_data} is an asynchronous read of the
+memory at the read pointer, so it changes only after an edge.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fifo_internal}
+  \caption{Synchronous FIFO structure}
+  \label{fig:fifo-internal}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Synchronous FIFO behaviour}
+  \label{tab:fifo-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    FI1 & \sig{rst_n} = 0 empties the FIFO at the edge: \sig{level} = 0, \sig{empty} = 1,
+          \sig{full} = 0, both pointers 0. Requests at that edge are ignored and the memory is not
+          written. Storage is not cleared.\\
+    FI2 & A read is accepted only when \sig{empty} = 0. A read on an empty FIFO is ignored, even
+          if a write is accepted at the same edge: there is no bypass from \sig{wr_data} to
+          \sig{rd_data}.\\
+    FI3 & A write is accepted when \sig{full} = 0, or when \sig{full} = 1 and a read is accepted at
+          the same edge. Otherwise it is ignored and the stored words are unchanged.\\
+    FI4 & Whenever \sig{empty} = 0, \sig{rd_data} is the oldest stored word. It stays stable until
+          that word is read.\\
+    FI5 & Words leave in the order they were accepted, each exactly once; none is lost or
+          duplicated, also across pointer wrap-around.\\
+    FI6 & \sig{level} after an edge is \sig{level} $+1$ on a write alone, $-1$ on a read alone, and
+          unchanged on both or neither. \sig{empty} $\Leftrightarrow$ \sig{level} = 0,
+          \sig{full} $\Leftrightarrow$ \sig{level} = \param{DEPTH}.\\
+    FI7 & Simultaneous accepted read and write sustain one word per cycle at any level, including
+          full.\\
+    FI8 & \param{DATA_WIDTH} $\ge 1$ and \param{DEPTH} $\ge 1$; other values stop the simulation.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Timing example.} \Cref{fig:fifo-wave} shows a FIFO with $\param{DEPTH} = 2$. The numbers
+above the waveform count the rising edges.
 
 \begin{itemize}
-  \item Show-ahead read: \sig{rd_data} is the oldest word whenever \sig{empty} = 0; the word is
-        removed at an edge with \sig{rd_en} $\wedge\neg$\sig{empty}.
-  \item A write when full is ignored unless a read is accepted at the same edge.
-  \item A read when empty is ignored, even with a simultaneous write (no bypass).
-  \item \sig{level} gives the occupancy, $0\dots\param{DEPTH}$.
-  \item Storage is not reset and is read asynchronously (LUTRAM). Deep BRAM FIFOs need a
-        registered-read variant \tbd.
+  \item Edges 0 and 1 write $D_0$ and $D_1$. $D_0$ appears on \sig{rd_data} right after edge 0,
+        one cycle after it was presented (FI4); after edge 1 the FIFO is full.
+  \item Edge 2: \sig{wr_en} = 1 with the FIFO full and no read, so $D_2$ is rejected (FI3). The
+        writer keeps $D_2$ on \sig{wr_data}, as it would with $\neg$\sig{full} as its ready.
+  \item Edge 3: read and write together while full. $D_0$ leaves, $D_2$ enters, \sig{level} stays 2
+        (FI3, FI7).
+  \item Edges 4 and 5 read $D_1$ and $D_2$; after edge 5 the FIFO is empty.
+  \item Edge 6: read and write on an empty FIFO. The read is ignored and $D_3$ is stored (FI2); it
+        appears on \sig{rd_data} after the edge, so the earliest it can be read is edge 7.
 \end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/fifo_wave}
+  \caption{Synchronous FIFO with $\param{DEPTH} = 2$: fill, rejected write, read and write while
+           full, drain, and a write on an empty FIFO. Edge numbers above the rising edges.}
+  \label{fig:fifo-wave}
+\end{figure}
+
+\paragraph{Latency and throughput.} A word written into an empty FIFO is on \sig{rd_data} one cycle
+later and can be read at the next edge. A reader with \sig{rd_en} = 1 and a writer with
+$\neg$\sig{full} as ready move one word per cycle. Because \sig{full} comes from a register, a
+writer that uses $\neg$\sig{full} as its ready does not take the FI3 shortcut: when the FIFO is
+full it waits one cycle after a read, which costs one bubble only when the FIFO was full. This
+keeps \sig{m_axis_tready} out of the combinational path into the rescale pipeline.
+
+\paragraph{Mapping.} The memory has no reset and an asynchronous read, so Vivado maps it to
+LUTRAM (or flip-flops for very small depths); the pointers, \sig{level} and the flags are a few
+flip-flops and LUTs. An asynchronous read cannot use block RAM, whose read port is registered.
+The Output FIFO of \cref{tab:buffers} ($512\times128$ bits in 2 BRAM36) therefore needs a
+registered-read variant that prefetches the head word into an output register so that the
+show-ahead behaviour of FI4 is kept (I08, \cref{app:open}). \module{sync_fifo} has not been
+placed and routed yet (\cref{tab:status}).
+
+\paragraph{Verification.} Test T08 (\cref{sec:testplan}) runs \texttt{fifo\_reset},
+\texttt{fifo\_empty}, \texttt{fifo\_full} and \texttt{fifo\_random} against an independent queue
+model that checks \sig{level}, \sig{full}, \sig{empty} and \sig{rd_data} before and after every
+edge (FI1--FI7).
 
 % ===================================================================
 \section{Skew Buffer}
@@ -296,12 +461,143 @@ BRAM (\cref{sec:impl-skew}). The replicated copies of \sig{step_en} for the arra
 \cref{app:open}) are not generated here; the skew buffer only consumes \sig{step_en}.
 
 % ===================================================================
-\section{Array Drain \planned}
+\section{Array Drain}
 \label{sec:drain}
 
-After the last step of a tile, reads \sig{acc_out} one row per cycle and presents 16 accumulators of
-32 bits plus the row index on a valid/ready interface to the rescale units. A tile drains in 16
-cycles, during which the array is stalled. The 512-bit 16:1 multiplexer costs about 2\,200 LUT.
+\file{hw/rtl/gemm/array_drain.sv}.
+
+\paragraph{Why a drain is needed.} The array is output stationary: after the last step of a tile
+the $16\times16$ results $C_{ij}$ sit in the accumulators of the PEs, all visible at once on
+\sig{acc_out}. The rescale path behind the array handles one row of 16 values per cycle (one Rescale
+Unit per column). The Array Drain reads the accumulators one row at a time, rows $0$ to $15$, and
+hands each row to the Rescale Units on a valid/ready interface. While it reads, the array must keep
+its accumulators, so the drain reports \sig{busy} to the GEMM Controller.
+
+\paragraph{Connections.} \Cref{fig:drain-context} shows the drain in the GEMM Tile and
+\cref{tab:drain-conn} lists every connection. The GEMM Controller pulses \sig{start} after the
+last flush step of a tile, keeps \sig{step_en} = 0 and does not assert \sig{acc_clear} while
+\sig{busy} = 1; as soon as \sig{busy} falls it may clear the array and start the next tile.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/drain_context}
+  \caption{Array Drain in the GEMM Tile. Solid: data; dotted: control.}
+  \label{fig:drain-context}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Array Drain parameters and ports}
+  \label{tab:drain-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{ROWS}, \param{COLS} & -- & -- & Array size: 16, 16. Any values $\ge 1$.\\
+    \param{ACC_WIDTH} & -- & -- & Accumulator width: 32.\\
+    \sig{clk} & in & 1 & Clock, the array clock.\\
+    \sig{rst_n} & in & 1 & Synchronous active-low reset; clears \sig{busy} and \sig{out_valid}.\\
+    \sig{start} & in & 1 & Start a drain; accepted only when \sig{busy} = 0 (DR6).\\
+    \sig{busy} & out & 1 & 1 while some row has not yet been read from the array; the array must
+      hold its accumulators.\\
+    \sig{acc_in[r][c]} & in & \param{ACC_WIDTH} s & All accumulators of the array.\\
+    \sig{out_valid} & out & 1 & \sig{out_data} holds a row.\\
+    \sig{out_ready} & in & 1 & The Rescale Units take the row at this edge.\\
+    \sig{out_data[c]} & out & \param{ACC_WIDTH} s & Accumulator of column $c$ of the current row.\\
+    \sig{out_row} & out & $\lceil\log_2\param{ROWS}\rceil$ & Index of the current row.\\
+    \sig{out_last} & out & 1 & The current row is the last row of the tile.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Array Drain connections in the GEMM Tile}
+  \label{tab:drain-conn}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Port} & \textbf{Connected to}\\
+    \midrule
+    \sig{acc_in}    & \sig{systolic_array.acc_out}\\
+    \sig{start}     & GEMM Controller, one cycle after the last flush step of the tile\\
+    \sig{busy}      & GEMM Controller: holds \sig{step_en} = 0 and \sig{acc_clear} = 0 while 1\\
+    \sig{out_data}  & \sig{acc} input of Rescale Unit $c$ (column $c$)\\
+    \sig{out_row}   & Rescale Units, selects the row scale $m^{row}_i$, $s^{row}_i$\\
+    \sig{out_valid}, \sig{out_ready}, \sig{out_last} & Rescale Units / Output Packer handshake\\
+    \sig{rst_n}     & GEMM Tile reset\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} A row counter selects one row of \sig{acc_in} through a 16:1 multiplexer,
+\param{COLS} $\times$ \param{ACC_WIDTH} = 512 bits wide, into the Output Register
+(\cref{fig:drain-internal}). The register also stores the row index and the last-row flag. A row
+is loaded when the drain is busy and the Output Register is empty or being emptied
+(\sig{out_ready} = 1), so with no back-pressure one row is loaded every cycle.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/drain_internal}
+  \caption{Array Drain structure}
+  \label{fig:drain-internal}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Array Drain behaviour}
+  \label{tab:drain-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    DR1 & \sig{rst_n} = 0 clears \sig{busy} and \sig{out_valid}, also during a drain.\\
+    DR2 & After an accepted \sig{start}, rows $0\dots\param{ROWS}-1$ appear in order on
+          \sig{out_data} with their \sig{out_row}; \sig{out_last} = 1 with row $\param{ROWS}-1$ only.\\
+    DR3 & Row $r$ is sampled from \sig{acc_in} at the edge it is loaded. The array must hold the
+          rows not yet loaded; loaded rows may change.\\
+    DR4 & While \sig{out_valid} = 1 and \sig{out_ready} = 0, \sig{out_data}, \sig{out_row} and
+          \sig{out_last} hold and no row is loaded. No row is lost or repeated.\\
+    DR5 & \sig{busy} = 1 from the start edge until the edge that loads row $\param{ROWS}-1$; it
+          does not wait for that row to be taken.\\
+    DR6 & \sig{start} while \sig{busy} = 1 is ignored.\\
+    DR7 & With \sig{out_ready} = 1, \sig{busy} lasts exactly \param{ROWS} cycles and row 0 is
+          valid one cycle after the start edge.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Timing example.} \Cref{fig:drain-wave} shows a drain with $\param{ROWS} = 4$, where
+$R_i$ is row $i$ of the accumulators:
+
+\begin{itemize}
+  \item The start edge sets \sig{busy}. Row 0 is loaded at the next edge and \sig{out_valid}
+        rises with $R_0$.
+  \item $R_0$ is taken at the following edge (\sig{out_ready} = 1) and $R_1$ is loaded in the same
+        edge: one row per cycle.
+  \item In cycle 3 \sig{out_ready} = 0: $R_1$ stays on the outputs and row 2 is not loaded (DR4).
+  \item The edge that loads $R_3$ also clears \sig{busy} (DR5): from then on the array may change,
+        so the controller can clear it and start the next tile while $R_3$ still waits on the
+        outputs. \sig{out_last} marks $R_3$.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/drain_wave}
+  \caption{Array Drain with 4 rows and one cycle of back-pressure}
+  \label{fig:drain-wave}
+\end{figure}
+
+\paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} Without back-pressure a tile
+drains in 16 cycles after the start edge: the Drain row (16) and, with the start cycle, part of
+the Overhead row of \cref{tab:tile-cycles} ($K + 48$ cycles per tile). The array is stalled during the
+drain (I06 in \cref{app:open} discusses overlapping it with the next tile).
+
+\paragraph{Mapping.} For $16\times16\times32$ bits the multiplexer maps to LUTs plus F7/F8 muxes:
+2\,076 LUT, 1\,024 F7 and 512 F8, and 564 FF (512 for the Output Register; Vivado replicates the
+row counter to drive the mux), no DSP or BRAM (\cref{sec:impl-drain}).
 
 % ===================================================================
 \section{Rescale Unit \planned}

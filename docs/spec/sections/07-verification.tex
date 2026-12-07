@@ -74,10 +74,10 @@ PyTorch outputs.
     T05 & \module{pe} & overflow     & R9: wrap past $2^{31}$. & \stwip\\
     T06 & \module{systolic_array} & matmul & Random $A$, $B$, valid bubbles and stalls, compared with a matrix product. & \stdone\\
     T07 & \module{systolic_array} & clear  & New tile with \sig{acc_clear} only. & \stdone\\
-    T08 & \module{sync_fifo} & fifo  & Full / empty corner cases, simultaneous read and write. & \stdone\\
+    T08 & \module{sync_fifo} & fifo  & FI1--FI7: reset with pending requests, read on empty (no bypass), write when full, read and write while full, pointer wrap, random with periodic reset. & \stdone\\
     T09 & ref.\ model & gemm\_job & NumPy \texttt{gemm\_job} reproduces \texttt{Linear}, score and context outputs bit for bit. & \stnone\\
     T10 & \module{skew_buffer} & skew & SK1--SK5: reset, lane $i$ delayed by exactly $i$ steps, stalls, per-lane valids, random; 1, 2, 5 and 16 lanes. & \stdone\\
-    T11 & \module{array_drain} & drain & Row order, back-pressure on the valid/ready output. & \stnone\\
+    T11 & \module{array_drain} & drain & DR1--DR7: reset, row order and timing, back-pressure, sampling and back-to-back tiles, start while busy, random; $1\times1$ to $16\times16$. & \stdone\\
     T12 & \module{rescale_unit} & rescale & Field corners, $s\in[-16,61]$, rounding ties, overflow flag; vs.\ NumPy. & \stnone\\
     T13 & \module{a_buffer}, \module{b_tile_buffer} & ram & URAM read latency, ping-pong switch. & \stnone\\
     T14 & \module{gemm_tile} & tile & Real MiniLM tile (layer 0, QKV) from NumPy vectors. & \stnone\\

@@ -309,7 +309,7 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
      2 & \module{systolic_array} & \file{gemm/systolic_array.sv} & \stdone & \stdone & \stdone & $16\times16$ mesh.\\
      3 & \module{sync_fifo}      & \file{common/sync_fifo.sv}    & \stdone & \stdone & \stnone & Show-ahead FIFO.\\
      4 & \module{skew_buffer}    & \file{gemm/skew_buffer.sv}    & \stdone & \stdone & \stdone & Lane $i$ delayed by $i$ steps ($\times2$).\\
-     5 & \module{array_drain}    & \file{gemm/}                  & \stnone & \stnone & \stnone & Reads one row per cycle.\\
+     5 & \module{array_drain}    & \file{gemm/array_drain.sv}    & \stdone & \stdone & \stdone & Reads one row per cycle.\\
      6 & \module{rescale_unit}   & \file{gemm/}                  & \stnone & \stnone & \stnone & Rescale to \qf{16} ($\times16$).\\
      7 & \module{a_buffer}       & \file{mem/}                   & \stnone & \stnone & \stnone & Whole $A$ of a job, URAM.\\
      8 & \module{b_tile_buffer}  & \file{mem/}                   & \stnone & \stnone & \stnone & Ping-pong $B$ tile, URAM.\\

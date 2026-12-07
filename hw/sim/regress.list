@@ -63,3 +63,17 @@ skew_valid_test       1  -gSKEW_LANES=16
 skew_random_test      2  -gSKEW_LANES=1
 skew_random_test      2  -gSKEW_LANES=5  -gSKEW_WIDTH=13
 skew_random_test      3  -gSKEW_LANES=16
+
+# ---- array_drain ----
+drain_reset_test          1  -gDR_ROWS=16 -gDR_COLS=16
+drain_order_test          1  -gDR_ROWS=1  -gDR_COLS=3
+drain_order_test          1  -gDR_ROWS=5  -gDR_COLS=3
+drain_order_test          1  -gDR_ROWS=16 -gDR_COLS=16
+drain_backpressure_test   1  -gDR_ROWS=2  -gDR_COLS=2
+drain_backpressure_test   1  -gDR_ROWS=16 -gDR_COLS=16
+drain_hold_test           1  -gDR_ROWS=5  -gDR_COLS=3
+drain_hold_test           1  -gDR_ROWS=16 -gDR_COLS=16
+drain_start_busy_test     1  -gDR_ROWS=16 -gDR_COLS=16
+drain_random_test         2  -gDR_ROWS=1  -gDR_COLS=1
+drain_random_test         2  -gDR_ROWS=5  -gDR_COLS=3
+drain_random_test         3  -gDR_ROWS=16 -gDR_COLS=16

@@ -31,6 +31,10 @@ model. When an item is resolved, update the affected chapter, move the row to
           drain from a shadow register, so tiles overlap.\\
     I07 & Block descriptions exist both here and in \file{docs/hw/}. &
           This document is the reference; \file{docs/hw/} to be reduced to notes.\\
+    I08 & \module{sync_fifo} reads its memory asynchronously, so it maps to LUTRAM, not to the
+          2 BRAM36 planned for the $512\times128$ Output FIFO. &
+          Registered-read variant that prefetches the head word and keeps FI1--FI7
+          (\cref{sec:fifo}); implement and place and route with \module{out_packer}.\\
     \bottomrule
   \end{tabularx}
 \end{table}

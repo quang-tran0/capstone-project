@@ -1,0 +1,36 @@
+% Array Drain structure. Included by 04-blocks.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    rowbox/.style={draw, fill=blkblue, minimum width=16mm, minimum height=3.2mm,
+                   inner sep=0pt, font=\tiny},
+    mux/.style={draw, fill=white, trapezium, trapezium angle=70, shape border rotate=270,
+                minimum height=10mm, minimum width=30mm, font=\small}]
+  % accumulator rows
+  \foreach \r/\n in {0/0, 1/1, 2/2} \node[rowbox] (r\r) at (0, {12-4.5*\r}) {row \n};
+  \node at (0, -3) {$\vdots$};
+  \node[rowbox] (r15) at (0, -12) {row 15};
+  \node[sig, anchor=south] at (0, 15) {acc\_in};
+
+  \node[mux] (mx) at (32, 0) {};
+  \node[font=\small] at (mx.center) {16:1};
+  \foreach \r in {0,1,2,15} \draw[->] (r\r.east) -- (r\r.east -| mx.west);
+
+  \node[blk, fill=blkorange] (oreg) at (64, 0) {Output\\Register};
+  \draw[->, thick] (mx.east) -- (oreg.west);
+  \node[sig, anchor=west] (od) at (82, 4)  {out\_data};
+  \node[sig, anchor=west]      at (82, 0)  {out\_row};
+  \node[sig, anchor=west]      at (82, -4) {out\_last};
+  \draw[->] (oreg.east) -- (od.west |- 0, 0);
+
+  \node[blk] (cnt) at (32, -26) {Row Counter};
+  \draw[->] (cnt.north) -- node[right, lbl] {row} (mx.south);
+  \draw[->] (cnt.east) -| node[pos=0.75, right, lbl] {load} (oreg.south);
+
+  \node[sig, anchor=east] (st) at (12, -24) {start};
+  \node[sig, anchor=east] (bz) at (12, -28) {busy};
+  \draw[->] (st.east) -- (st.east -| cnt.west);
+  \draw[<-] (bz.east) -- (bz.east -| cnt.west);
+  \node[sig, anchor=west] (ov) at (82, -24) {out\_valid};
+  \node[sig, anchor=west] (orr) at (82, -28) {out\_ready};
+  \draw[->] ([yshift=2mm]cnt.east) -- ++(4,0) |- (ov.west);
+  \draw[<-] ([yshift=-2mm]cnt.east) -- ++(6,0) |- (orr.west);
+\end{tikzpicture}

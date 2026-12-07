@@ -15,8 +15,8 @@
   \node[sub, planned] (packer) at (19,-77) {Output Packer};
 
   % ---------------- buffers column ----------------
-  \node[sub=24mm, mem, planned] (abuf)  at (56,-13) {A Buffer};
-  \node[sub=24mm, mem, planned] (bbuf)  at (56,-29) {B Tile Buffer};
+  \node[sub=24mm, mem, planned] (bbuf)  at (56,-12) {B Tile Buffer};
+  \node[sub=24mm, mem, planned] (abuf)  at (56,-31) {A Buffer};
   \node[sub=24mm, mem, planned] (sbuf)  at (56,-45) {Scale \& Bias};
   \node[sub=24mm, mem]          (ofifo) at (56,-77) {Output FIFO};
 
@@ -24,16 +24,17 @@
   \draw[dashed, rounded corners=4pt] (73,-5) rectangle (147,-68);
   \node[anchor=north west, font=\scriptsize, text=gray] at (74,-5.5) {GEMM Tile};
 
-  \node[sub=24mm]          (skew)  at (90,-18) {Skew Buffer};
-  \node[sub=24mm, planned] (rs)    at (90,-55) {Rescale Unit};
-  \node[sub=24mm, planned] (drain) at (129,-55) {Array Drain};
+  \node[sub=24mm]          (skewb) at (121,-12) {Skew Buffer B};
+  \node[sub=24mm]          (skewa) at (92,-36)  {Skew Buffer A};
+  \node[sub=24mm, planned] (rs)    at (92,-60)  {Rescale Unit};
+  \node[sub=24mm]          (drain) at (129,-60) {Array Drain};
 
   % systolic array with a small PE grid inside
-  \node[blk, minimum width=32mm, minimum height=30mm] (sa) at (129,-26) {};
+  \node[blk, minimum width=32mm, minimum height=30mm] (sa) at (129,-36) {};
   \node[anchor=north, font=\small] at (sa.north) {Systolic Array};
   \foreach \r in {0,...,3}
     \foreach \c in {0,...,3}
-      \draw[fill=white] ({119+\c*5.5},{-20-\r*4.3}) rectangle ++(4,-3);
+      \draw[fill=white] ({119+\c*5.5},{-30-\r*4.3}) rectangle ++(4,-3);
 
   % ---------------- stretch operators ----------------
   \draw[dashed, rounded corners=4pt] (73,-72) rectangle (147,-93);
@@ -48,16 +49,17 @@
   \draw[->] (bus) |- (bbuf.west);
   \draw[->] (bus) |- (sbuf.west);
   \draw[->] (regs) -- (loader);
-  \draw[->] (abuf.east) -- (skew.west |- abuf.east);
-  \draw[->] (bbuf.east) -- ++(3,0) |- ([yshift=-3mm]skew.west);
-  \draw[->] (skew.east) -- (sa.west |- skew.east);
+  \draw[->] (bbuf.east) -- (skewb.west |- bbuf.east);
+  \draw[->] (abuf.east) -- ++(3,0) |- (skewa.west);
+  \draw[->] (skewb.south) -- (skewb.south |- sa.north);
+  \draw[->] (skewa.east) -- (sa.west |- skewa.east);
   \draw[->] (sa.south) -- (drain.north);
   \draw[->] (drain.west) -- (rs.east);
   \draw[->] (sbuf.east) -- ++(3,0) |- ([yshift=2mm]rs.west);
   \draw[->] ([yshift=-2mm]rs.west) -- ++(-5,0) |- (ofifo.east);
   \draw[->] (ofifo.west) -- (packer.east);
-  \draw[->, densely dotted] (ctrl.east) -- ++(2.5,0) |- (73,-2.5) -| (sa.north);
-  \node[lbl, anchor=east] at (127,-8) {control};
+  \draw[->, densely dotted] (ctrl.east) -- ++(2.5,0) |- (73,-2.5) -| (140,-21);
+  \node[lbl, anchor=west] at (140.5,-14) {ctrl};
 
   % ---------------- outside the PL ----------------
   \draw[<->] (-9,-14) -- (regs.west);
