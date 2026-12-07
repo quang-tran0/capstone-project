@@ -42,5 +42,7 @@
 }
 
 % tikz-timing defaults
+% White behind the data labels: the dotted cycle lines must not cross them.
 \tikzset{timing/.style={x=4ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
-         timing/name/.style={font=\scriptsize\ttfamily}, timing/d/text/.style={font=\tiny}}
+         timing/name/.style={font=\scriptsize\ttfamily},
+         timing/d/text/.style={font=\tiny, fill=white, inner sep=0.4pt}}
