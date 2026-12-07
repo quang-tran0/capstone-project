@@ -1,0 +1,131 @@
+# Figure rules for the spec
+
+Rules for every TikZ figure in `docs/spec/figures/`, and the lessons behind them. Read this before
+drawing or changing a figure. When a review asks for a figure fix that no rule covers yet, add the
+rule here and a line to the [lesson log](#lesson-log).
+
+## What the team looks for
+
+Distilled from the review requests in the [lesson log](#lesson-log). When asked to "fix" or
+"make nicer" a figure without details, check these first:
+
+- **Order**: everything on a grid, straight lines, symmetric entries. Untidy = arbitrary
+  positions and bends.
+- **Air**: no label, arrow or box touching another element or a border. When space is short,
+  make the figure roomier (longer arrows, wider gaps); never squeeze text.
+- **Contrast**: nested elements in clearly different tones; colour encodes meaning, used the same
+  way in every figure.
+- **Completeness**: every port and signal the text talks about is drawn.
+
+## Workflow: render, look, fix
+
+Do not judge a figure from its source. Render it, look at the image, fix, and render again until
+the checklist below passes.
+
+```bash
+cd docs/spec
+tools/render_figures.sh                  # every figure
+tools/render_figures.sh pl_submodules    # one or more, names without .tex
+```
+
+Each figure is built alone with the spec's packages, fonts and TikZ styles
+(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `spec.pdf`.
+Output: `build/figures/<name>.png` (150 dpi) and `.pdf`. The script prints each figure's width and
+marks `WIDER THAN TEXT` above 160 mm, the text width of the spec. Then build the spec
+(`latexmk`) and check that the log has no `Overfull \hbox` from the figure.
+
+## Checklist
+
+A figure is done when every item holds. Go through them one by one on the rendered image.
+
+1. **Width**: at most 160 mm (the script says so). No `Overfull \hbox` in `build/spec.log`.
+2. **Grid**: boxes that belong to one row share the same y; boxes of one column share the same x.
+   Coordinates come from a few named values at the top of the figure (`\def\cA{...}` for columns,
+   `\def\rA{...}` for rows), not from numbers scattered through the file.
+3. **Box sizes**: boxes of the same kind and column have the same width and height. The text has
+   clear space on both sides; it never touches the border.
+4. **Straight paths**: a data path between two boxes of the same row or column is one straight
+   line, centre to centre. Otherwise it has at most one bend (`-|` or `|-`). No short steps or
+   jogs; if a path needs a step, move the box onto the grid instead.
+5. **Fan-out**: one source feeding several boxes uses one trunk line with branches; a T junction
+   gets a dot (`\fill ... circle (0.6)`), a plain bend does not.
+6. **Entry points**: arrows enter and leave boxes at the middle of a side, or symmetrically when
+   two arrows share a side. Equivalent inputs (A and B of the array) enter the same way.
+7. **Control vs. data**: control is dotted and has its own route. It never runs on top of, or right
+   next to, a data line; it does not cross data lines.
+8. **Groups**: a group border (dashed box such as GEMM Tile) is crossed only by the paths that
+   really enter or leave the group, once, at a right angle. A path never runs along a border or
+   cuts through another group.
+9. **Labels**: no label touches or overlaps a line, an arrow head or a border, and none sticks out
+   of the figure. Labels of outside ports sit above their arrow, outside the outline.
+10. **Contents inside boxes**: drawings inside a box (the PE grid of the array) stay inside it,
+    centred, clear of its title and of the arrows that enter it.
+11. **Legend**: every line style and fill used in the figure is in the legend (box kinds, data,
+    control); legend texts share one baseline.
+12. **Waveforms**: a waveform of a block shows every port in its port table, in table order
+    (inputs, then outputs). A port left out is named in a comment in the figure file with the
+    reason (for example `rst_n` held at 1). Values match the cycle table in the text.
+13. **Consistency with the text and the RTL**: names, widths and connections in the figure match
+    the port tables and the RTL; solid/dashed follows the module status.
+14. **Colour contrast between container and contents**: a box drawn inside another (PE cells in
+    the array, stages in a skew buffer) must be clearly a different tone from its container, not
+    two shades of the same pale colour. Container: a very light blue (`arraybg`), never grey,
+    which sinks into the white page; cells: a stronger indigo tint with a dark edge (`pefill`,
+    `peedge`). The same array colours are used wherever an array is drawn, also as a small
+    block inside an overview figure. Each hue has one meaning per figure
+    (orange = A, teal = B, indigo = array) and no two meanings share a hue.
+15. **Room for arrow labels**: a label on an arrow sits on a free stretch of that arrow, clear of
+    every box and group border by at least 3 mm on each side. If the gap between two blocks is
+    shorter than label + 6 mm, lengthen the arrow (move the blocks apart, keep the grid) instead
+    of shrinking the font or pushing the label onto a border. Keep the gap in one named value
+    (`\def\g{22}`) so all lanes move together.
+16. **Side inputs into a block are symmetric**: when two sources feed one block from the same side
+    (row and column scales into the Rescale Unit), place the sources mirror-wise (above the two
+    ends of the main path), give each one bend, and enter at points symmetric about the middle of
+    the block. The main data path stays one straight horizontal line through the figure; control
+    (dotted) runs on a separate, short, straight route. A stacked block (`x16`) is entered on the
+    top edge of the whole stack and left from its outermost edge.
+17. **Waveform cycle lines stay behind**: the dotted cycle lines are drawn with
+    `\begin{scope}[on background layer={semithick, dotted, gray}]`, so they pass behind the signal
+    values and their labels (`timing/d/text` also has a white fill in `figstyle.tex`). A waveform
+    that is too wide loses idle cycles at the end; it does not get a smaller time unit than the
+    others, which would also misplace the `\extracode` cycle numbers.
+18. **Same kind, same look**: within one figure, boxes of the same kind share fill and size
+    (registers alike, logic alike), the device under test is logic (blue), never memory. A
+    fan-out to two or more blocks has a dot on the junction (rule 5) in every figure, overview
+    figures included.
+19. **Mirror the symmetric parts**: when a block has a write side and a read side (FIFO pointers),
+    or two equivalent outputs, draw them mirrored about one centre column, with the arrows out of
+    the shared block leaving one edge at symmetric points.
+
+## Style
+
+- Units: `x=1mm, y=1mm`. Shared colours and styles (`blk`, `mem`, `vc`, `planned`, `sig`, `lbl`,
+  tikz-timing settings) are in `preamble/figstyle.tex`; do not redefine them per figure.
+- Boxes carry a short plain title ("GEMM Loader", "A Buffer"), not the RTL module name; details go
+  in the text next to the figure (see `README.md`).
+- Fill: `blkblue` logic, `blkorange` memory, `blkgreen` verification. Border: solid when the RTL
+  exists, dashed (`planned`) when it does not.
+- Arrays and operands: `arraybg`/`arrayedge` for the array container, `pefill`/`peedge` for PE
+  cells, `pehot` for a highlighted PE, `aline` (orange) for A, `bline` (teal) for B. All defined
+  in `preamble/figstyle.tex`; do not redefine them in a figure.
+- Fonts: `\small` in boxes, `\scriptsize` for group titles and arrow labels, `\tiny` only for port
+  names outside the outline.
+- One comment line at the top of each figure says what it shows and where it is included.
+
+## Lesson log
+
+Each entry: date, figure, what was asked, the rule it produced.
+
+| Date | Figure | Request | Rule |
+| --- | --- | --- | --- |
+| 2026-12-07 | `pe_stall_wave` (Fig. 4.2) | The PE waveform was missing signals (`b_in`, valids, `acc_clear`, `b_out`). | 12 |
+| 2026-12-07 | `array_structure` | Labels drawn on top of arrows and of other labels; found only after rendering. | 9, workflow |
+| 2026-12-07 | `pl_submodules` (Fig. 1.2) | Arrows were misaligned: stepped paths (A Buffer to Skew Buffer A, Scale & Bias to Rescale Unit), Skew Buffer B entering the array at a corner, a jog in the loader fan-out, the dotted control line on top of the data bus, the output path cutting through two group borders, boxes of uneven width, figure 0.4 mm wider than the text. Redrawn on a 4 x 5 grid. | 1-8, 11 |
+| 2026-12-07 | `pl_submodules` | While fixing: the PE grid drawn outside the array box, a box touching its group border, port labels over the outline, a box of one column narrower than the others. Each was seen only on the rendered image. | 3, 9, 10 |
+| 2026-12-07 | `array_structure` (Fig. 4.3), `skew_lanes` (Fig. 4.8) | PE cells and the array background were two near-identical pale blues; asked for a more harmonious, contrasting scheme. Moved to shared colours: neutral grey container, light-indigo cells with a dark-indigo edge. | 14 |
+| 2026-12-07 | `skew_lanes` (Fig. 4.8) | The orange and teal `out_data[...]` labels sat right against the array border. Gap between skew buffers and array widened from 11 to 22 mm, labels centred in it. | 15 |
+| 2026-12-07 | `rescale_context` (Fig. 4.15) | Diagram looked untidy: scale arrows landing at arbitrary points of the stack, a control line folding back over the drain, the output arrow starting off-centre. Redrawn on a 3 x 2 grid with the scale tables mirrored above both ends. | 2, 6, 16 |
+| 2026-12-07 | `pl_submodules` (Fig. 1.2), all array figures | Use the same array colours in Fig. 1.2; the grey container background sank into the page, make it a light blue instead. | 14 |
+| 2026-12-07 | array colours (Fig. 1.2, 4.3, 4.8) | Several palettes were tried (white-cell, coral/teal, petrol); the team kept the light-blue container and indigo cells, only with a slightly lighter cell fill (`pefill` 228,234,252, `pehot` 186,202,248). A container must never take the colour of a data path (a petrol array looked like Skew Buffer B). | 14 |
+| 2026-12-07 | all remaining figures (1.1, 3.1, 4.2, 4.6, 4.7, 4.9, 4.11-4.14, 4.16, 4.17, 6.1, 7.1) | "Fix all remaining figures." Found: two figures wider than the text (4.16, 4.17); cycle lines crossing data labels in every waveform; FIFO internals with jogs, a long detour for `level` and parallel lines; labels touching group borders (1.1, 7.1); the layer-loop border touching boxes (6.1); a DUT drawn as memory and a fan-out without a dot (7.1); the old white/blue PE grid in 3.1, 4.9, 4.12; outputs sharing one arrow and side-by-side control lines (4.13). Fig. 2.1, 4.1, 4.5, 4.10 passed unchanged. | 1, 5, 9, 14, 15, 17-19 |
