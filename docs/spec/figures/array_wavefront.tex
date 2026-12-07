@@ -1,0 +1,37 @@
+% Wavefront in a 3 x 3 array with K = 3, one panel per enabled step s = 0..6.
+% At step s, PE(i,j) adds term k = s - i - j when 0 <= k < K. Included by 04-blocks.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \def\K{3}
+  \def\c{5}      % cell size
+  \def\g{21}     % panel pitch
+  \colorlet{k0}{blue!12}\colorlet{k1}{blue!32}\colorlet{k2}{blue!55}
+  \colorlet{done}{gray!35}
+  \tikzset{cell/.style={draw=gray!60!black, minimum size=\c mm, inner sep=0pt, font=\tiny}}
+
+  \foreach \s in {0,...,6} {
+    \foreach \i in {0,1,2}
+      \foreach \j in {0,1,2} {
+        \pgfmathtruncatemacro{\k}{\s-\i-\j}
+        \ifnum\k<0
+          \node[cell, fill=white] at ({\g*\s+\c*\j}, {-\c*\i}) {};
+        \else\ifnum\k<\K
+          \node[cell, fill=k\k] at ({\g*\s+\c*\j}, {-\c*\i}) {\k};
+        \else
+          \node[cell, fill=done] at ({\g*\s+\c*\j}, {-\c*\i}) {};
+        \fi\fi
+      }
+    \node[font=\scriptsize] at ({\g*\s+\c}, {-3*\c-1}) {$s=\s$};
+  }
+
+  % legend
+  \begin{scope}[shift={(0,-25)}]
+    \node[cell, fill=white] at (0,0) {};
+    \node[font=\scriptsize, anchor=west] at (3,0) {waiting (inputs invalid)};
+    \node[cell, fill=k0] at (42,0) {0};
+    \node[cell, fill=k1] at (47,0) {1};
+    \node[cell, fill=k2] at (52,0) {2};
+    \node[font=\scriptsize, anchor=west] at (55,0) {adds term $k$: $A_{ik}B_{kj}$};
+    \node[cell, fill=done] at (100,0) {};
+    \node[font=\scriptsize, anchor=west] at (103,0) {done, holds $C_{ij}$};
+  \end{scope}
+\end{tikzpicture}

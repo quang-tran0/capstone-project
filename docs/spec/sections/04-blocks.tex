@@ -92,19 +92,126 @@ stall the source must hold its inputs; the PE does not store the inputs of a sta
 \section{Systolic Array}
 \label{sec:array}
 
-\file{hw/rtl/gemm/systolic_array.sv}. A $\param{ROWS}\times\param{COLS}$ mesh of \module{pe}.
-Row $r$ receives \sig{a_in[r]} at its left edge, column $c$ receives \sig{b_in[c]} at its top edge;
-\sig{step_en} and \sig{acc_clear} are broadcast to all PEs. All accumulators are visible in parallel
-on \sig{acc_out[r][c]}.
+\file{hw/rtl/gemm/systolic_array.sv}. The array computes one output tile. Given a
+$\param{ROWS}\times K$ tile of $A$ and a $K\times\param{COLS}$ tile of $B$, it leaves
+$C = AB$ in its accumulators, with PE $(i,j)$ holding
+\begin{equation}
+  C_{ij} = \sum_{k=0}^{K-1} A_{ik}\,B_{kj}.
+  \label{eq:array}
+\end{equation}
+It is a $\param{ROWS}\times\param{COLS}$ mesh of \module{pe} (\cref{sec:pe}), 16 $\times$ 16 in
+\module{gemm_tile}, and contains nothing else: no input register, no output register, no MAC
+pipeline and no controller. Skewing the inputs is the job of the Skew Buffers (\cref{sec:skew}).
+Counting steps and deciding when results are ready is the job of the GEMM Controller.
 
+\paragraph{Structure.} Each PE is wired only to its neighbours (\cref{fig:array-struct}). Row $r$
+receives \sig{a_in[r]} at the left input of PE$(r,0)$. Each PE registers $A$ and passes it to the
+PE on its right, so $A$ moves one column per step along its row. Column $c$ receives
+\sig{b_in[c]} at the top input of PE$(0,c)$, and $B$ moves one row down per step. The valid bits
+travel with the data on the same links. The \sig{a_out} of the last column and the \sig{b_out} of
+the last row are left unconnected, so synthesis removes those registers. \sig{step_en} and
+\sig{acc_clear} go unchanged to every PE. \sig{acc_out[r][c]} is the accumulator register of
+PE$(r,c)$, and all of them can be read in parallel.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/array_structure}
+  \caption{Systolic array structure, $3\times3$ instance. Orange: $A$ and its valid, moving right;
+           teal: $B$ and its valid, moving down; n.c.: not connected. Every PE has an
+           \sig{acc_out} tap; only one is labelled.}
+  \label{fig:array-struct}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Systolic array parameters and ports}
+  \label{tab:array-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{ROWS}, \param{COLS} & -- & -- & Mesh size; 16 $\times$ 16 in \module{gemm_tile}. Any value
+      $\ge 1$ works.\\
+    \param{A_WIDTH}, \param{B_WIDTH}, \param{ACC_WIDTH} & -- & -- & Passed to every PE: 8, 8, 32.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset, to every PE.\\
+    \sig{step_en}   & in & 1 & Advance every PE one step; 0 stalls the whole array.\\
+    \sig{acc_clear} & in & 1 & Clear every accumulator at the next edge.\\
+    \sig{a_in[r]}, \sig{a_valid_in[r]} & in & \param{A_WIDTH} s, 1 & Row $r$, to the left input of
+      PE$(r,0)$. From lane $r$ of Skew Buffer A.\\
+    \sig{b_in[c]}, \sig{b_valid_in[c]} & in & \param{B_WIDTH} s, 1 & Column $c$, to the top input
+      of PE$(0,c)$. From lane $c$ of Skew Buffer B.\\
+    \sig{acc_out[r][c]} & out & \param{ACC_WIDTH} s & Accumulator of PE$(r,c)$, straight from the
+      register.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{How a tile is computed.} The inputs arrive skewed (\cref{sec:dataflow}): row $i$ receives
+$A_{ik}$ at step $k+i$, and column $j$ receives $B_{kj}$ at step $k+j$. $A_{ik}$ then needs $j$ hops
+to the right and $B_{kj}$ needs $i$ hops down, so both reach PE$(i,j)$ at step $s = k+i+j$. At step
+$s$, PE$(i,j)$ therefore adds the term $k = s-i-j$ if $0 \le k < K$. Before that step its inputs
+are still invalid, so it waits. After its last term they are invalid again, so it holds $C_{ij}$.
+All PEs on one anti-diagonal ($i+j$ constant) work on the same $k$, and this wavefront moves from
+the top-left corner to the bottom-right corner (\cref{fig:array-wave}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/array_wavefront}
+  \caption{Wavefront in a $3\times3$ array with $K = 3$, one panel per enabled step $s$. A cell is
+           PE$(i,j)$; the number is the term $k = s-i-j$ it adds at that step.}
+  \label{fig:array-wave}
+\end{figure}
+
+In the figure, PE$(0,0)$ is alone at step 0 and adds $A_{00}B_{00}$. At step 2 it adds its last
+term, $k = 2$. At the same step PE$(0,1)$ and PE$(1,0)$ add $k = 1$, and PE$(0,2)$, PE$(1,1)$ and
+PE$(2,0)$ add $k = 0$. PE$(2,2)$ starts at step 4 and finishes at step 6.
+
+\paragraph{Latency.} Steps are counted as enabled edges, starting from the step at which
+$A_{00}$ and $B_{00}$ enter PE$(0,0)$.
 \begin{itemize}
-  \item The caller supplies \emph{already skewed} streams (\cref{sec:tiling}): $A_{i,k}$ enters row
-        $i$ at step $k+i$, $B_{k,j}$ enters column $j$ at step $k+j$.
-  \item The array adds no input register, output register or MAC pipeline; every PE is one
-        register stage.
-  \item \sig{step_en} has a fan-out of $\param{ROWS}\cdot\param{COLS}$ and is the critical path at
-        \SI{200}{\mega\hertz} (\cref{ch:impl}); it must come directly from a register.
+  \item PE$(i,j)$ adds its last term at step $K-1+i+j$; \sig{acc_out[i][j]} shows $C_{ij}$ after
+        that edge.
+  \item The last PE, $(\param{ROWS}-1, \param{COLS}-1)$, finishes at step
+        $K+\param{ROWS}+\param{COLS}-3$. A tile therefore takes $K+\param{ROWS}+\param{COLS}-2$
+        steps, which is $K+30$ for $16\times16$. These are the $K$ beats plus the 30 flush steps of
+        \cref{tab:tile-cycles}.
+  \item The array has no ``done'' output: \module{gemm_ctrl} counts the steps.
+  \item A cycle with \sig{step_en} = 0 freezes every PE. It adds a cycle but changes no step
+        number, so the operands still meet. As for the PE, the source must hold its inputs during
+        the stall.
 \end{itemize}
+
+\paragraph{Valid bits.} A PE adds a product only when both of its operands are valid (PE R2), and
+operands with valid = 0 are still forwarded. This has three uses:
+\begin{itemize}
+  \item \emph{Flush.} After the last beat the Skew Buffers send valid = 0. The PEs that have
+        finished see only invalid operands and hold their result. The data on an invalid lane does
+        not matter, and the testbench drives random values there on purpose.
+  \item \emph{Partial tiles.} When the job has fewer than 16 rows or columns left, the missing lanes
+        keep valid = 0 for the whole tile. The corresponding rows or columns of $C$ stay 0.
+  \item \emph{Bubbles.} If either operand of term $k$ is invalid, that term is dropped from the sum
+        in every PE it reaches; it is not delayed.
+\end{itemize}
+
+\paragraph{Clearing and reading.} \sig{acc_clear} clears all accumulators at the next edge, even
+when \sig{step_en} = 0 (PE R6). A product arriving in the same cycle is discarded, so the
+controller asserts \sig{acc_clear} one cycle before the first beat (the overhead row of
+\cref{tab:tile-cycles}). After the last term no valid operands arrive, so the accumulators hold
+(PE R3) until the next \sig{acc_clear}. This allows \module{array_drain} to read \sig{acc_out}
+while the array is stalled (\cref{sec:drain}).
+
+\paragraph{Verification.} T06 and T07 (\cref{tab:testplan}) compare \sig{acc_out} with an ordinary
+matrix product, independent of the mesh wiring. The cases in \file{hw/testcases/systolic_array/}
+cover zero and identity matrices, extreme values ($-128$, $127$), $K$ up to 1536, partial tiles,
+bubbles, stalls, clear and reset, at the sizes $1\times1$, $2\times2$, $3\times5$, $8\times8$ and
+$16\times16$.
+
+\paragraph{Mapping.} Each PE maps to one DSP48E2, so the $16\times16$ array uses 256 DSP, 3\,808 FF
+and 143 LUT (\cref{sec:impl-array}). \sig{step_en} drives all
+$\param{ROWS}\cdot\param{COLS}$ PEs and is the critical path at \SI{200}{\mega\hertz}
+(WNS \SI{1.070}{\nano\second}). It must therefore come directly from a register, and may need to be
+replicated in the full design (I02, \cref{app:open}).
 
 % ===================================================================
 \section{Synchronous FIFO}
