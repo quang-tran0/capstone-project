@@ -1,41 +1,56 @@
 #!/usr/bin/env bash
-# Compile a testbench with the Vivado simulator (xsim) and open its waveform.
+# Run one test of the common testbench with the Vivado simulator (xsim) and
+# open its waveform.
 #
-#   hw/sim/xsim_wave.sh [systolic_array_tb|pe_tb|testbench] [--batch]
+#   hw/sim/xsim_wave.sh <test name> [--batch] [PARAM=value ...]
+#   hw/sim/xsim_wave.sh sa_clear_test SA_ROWS=3 SA_COLS=5
 #
-# Default: systolic_array_tb, opened in the Vivado GUI with the main signals
-# already added. --batch runs without GUI and only writes the .wdb, which can be
-# opened later with:  xsim --gui hw/sim/xsim/<tb>.wdb
+# Default: opens the Vivado GUI with the signals of the tested block (wave_pe.tcl,
+# wave_fifo.tcl or wave_sa.tcl, chosen from the test-name prefix). --batch runs
+# without GUI and only writes the .wdb, which can be opened later with:
+#   xsim --gui hw/sim/xsim/<test>.wdb
 set -euo pipefail
 
-TB=${1:-systolic_array_tb}
-MODE=${2:-}
+TEST=${1:?usage: xsim_wave.sh <test name> [--batch] [PARAM=value ...]}
+shift
+MODE=
+GENERICS=()
+for arg in "$@"; do
+    case $arg in
+        --batch) MODE=--batch ;;
+        *=*)     GENERICS+=(-generic_top "$arg") ;;
+        *)       echo "Unknown argument '$arg'" >&2; exit 1 ;;
+    esac
+done
+
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 HW=$(cd "$HERE/.." && pwd)
 VIVADO_BIN=${VIVADO_BIN:-$(dirname "$(command -v xvlog 2>/dev/null || echo "$HOME/Source/2025.1/Vivado/bin/xvlog")")}
 
-case $TB in
-    systolic_array_tb) SRC=("$HW/rtl/gemm/pe.sv" "$HW/rtl/gemm/systolic_array.sv" "$HW/tb/gemm/systolic_array_tb.sv") ;;
-    pe_tb)             SRC=("$HW/rtl/gemm/pe.sv" "$HW/tb/gemm/pe_tb.sv") ;;
-    testbench)         SRC=("$HW/rtl/gemm/pe.sv" "$HW/rtl/gemm/systolic_array.sv" "$HW/tb/testbench.sv") ;;
-    *) echo "Unknown testbench '$TB'" >&2; exit 1 ;;
+# Official RTL in compile order (hw/rtl/rtl.f), then the testbench.
+mapfile -t RTL < <(sed -e 's://.*::' -e '/^[[:space:]]*$/d' "$HW/rtl/rtl.f" | sed "s:^:$HW/rtl/:")
+
+case $TEST in
+    pe_*)   WAVE=wave_pe.tcl ;;
+    fifo_*) WAVE=wave_fifo.tcl ;;
+    sa_*)   WAVE=wave_sa.tcl ;;
+    *) echo "Unknown test prefix in '$TEST' (expected pe_, fifo_ or sa_)" >&2; exit 1 ;;
 esac
 
 WORK="$HERE/xsim"
 mkdir -p "$WORK"
 cd "$WORK"
 
-"$VIVADO_BIN/xvlog" -sv "${SRC[@]}" > xvlog_$TB.log
-"$VIVADO_BIN/xelab" -debug typical "$TB" -s "$TB" > xelab_$TB.log
+"$VIVADO_BIN/xvlog" -sv -i "$HW/testcases" "${RTL[@]}" "$HW/tb/testbench.sv" > xvlog.log
+"$VIVADO_BIN/xelab" -debug typical "${GENERICS[@]}" testbench -s "tb_$TEST" > "xelab_$TEST.log"
 
 if [[ $MODE == --batch ]]; then
-    cat > "run_$TB.tcl" <<TCL
-log_wave -recursive *
-run all
-quit
-TCL
-    "$VIVADO_BIN/xsim" "$TB" -wdb "$TB.wdb" -tclbatch "run_$TB.tcl" -log "xsim_$TB.log"
+    printf 'log_wave -recursive *\nrun all\nquit\n' > "run_$TEST.tcl"
+    "$VIVADO_BIN/xsim" "tb_$TEST" -testplusarg "TESTNAME=$TEST" -wdb "$TEST.wdb" \
+        -tclbatch "run_$TEST.tcl" -log "xsim_$TEST.log"
+    grep -q 'TEST PASSED' "xsim_$TEST.log"
 else
-    "$VIVADO_BIN/xsim" "$TB" -gui -wdb "$TB.wdb" -tclbatch "$HERE/wave_$TB.tcl" -log "xsim_$TB.log" &
-    echo "Opened xsim GUI for $TB (log: $WORK/xsim_$TB.log)"
+    "$VIVADO_BIN/xsim" "tb_$TEST" -testplusarg "TESTNAME=$TEST" -gui -wdb "$TEST.wdb" \
+        -tclbatch "$HERE/$WAVE" -log "xsim_$TEST.log" &
+    echo "Opened xsim GUI for $TEST (log: $WORK/xsim_$TEST.log)"
 fi

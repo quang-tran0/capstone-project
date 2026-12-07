@@ -6,5 +6,5 @@
 
 -Wextra
 
--F ../hw/sim/rtl.f
+-F ../hw/rtl/rtl.f
 -F ../hw/sim/tb.f

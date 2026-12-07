@@ -5,9 +5,9 @@ HCMUT capstone project covering hardware design, simulation, and supporting soft
 ## Directory Structure
 
 - `hw/rtl/`: RTL source files.
-- `hw/tb/`: testbench and verification files.
-- `hw/sim/`: simulation compilation file lists.
-- `hw/testcases/`: test cases.
+- `hw/tb/`: common testbench (`testbench.sv`) that instantiates the blocks under test.
+- `hw/testcases/`: tests, one directory per block; `test_factory.sv` selects one by `+TESTNAME`.
+- `hw/sim/`: Makefile, file lists and regression (`make -C hw/sim regress`).
 - `sw/`: software source code, headers, and drivers.
 - `config/`: configuration files for simulation and lint tools.
 - `temp/`: temporary development files.

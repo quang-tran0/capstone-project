@@ -10,14 +10,16 @@ PyTorch outputs.
 \label{sec:verif-strategy}
 
 \begin{description}
-  \item[Block level] Self-checking SystemVerilog testbenches in \file{hw/tb/} with a reference
-        model written in the testbench. Directed tests for every requirement ID, followed by long
-        random runs with random stalls, resets and clears.
+  \item[Block level] Self-checking SystemVerilog tests in \file{hw/testcases/<block>/}, each with
+        a reference model written in SystemVerilog, run on one common testbench
+        \file{hw/tb/testbench.sv} that instantiates the blocks and selects the test with
+        \texttt{+TESTNAME}. Directed tests for every requirement ID, followed by long random runs
+        with random stalls, resets and clears, at several block sizes.
   \item[Reference level] Before any RTL depends on the fused scale fields, a \texttt{gemm\_job}
         function in \file{model/numpy} computes \cref{eq:job} from exactly the job fields and must
         reproduce the existing \texttt{Linear}, score and context outputs on real tensors (T09).
   \item[Datapath level] \module{gemm_tile} and above read input and expected-output vectors
-        exported from the NumPy model (\file{hw/testcases/}) and compare every output word
+        exported from the NumPy model (\file{hw/testcases/<block>/vectors/}) and compare every output word
         (\cref{fig:tb-arch}).
   \item[System level] Software on the PS runs whole sentences through the accelerator and
         compares the final embeddings of a fixed set of 100 sentences with the NumPy model
@@ -41,11 +43,14 @@ PyTorch outputs.
   \small
   \begin{tabularx}{\linewidth}{@{}l l X@{}}
     \toprule
-    \textbf{Target} & \textbf{Simulator} & \textbf{Testbench}\\
+    \textbf{Command} & \textbf{Simulator} & \textbf{Runs}\\
     \midrule
-    \texttt{make test-pe}    & Icarus Verilog & \file{hw/tb/gemm/pe_tb.sv}\\
-    \texttt{make test-array} & Icarus Verilog & \file{hw/tb/gemm/systolic_array_tb.sv}\\
-    \texttt{make test-fifo}  & QuestaSim      & \file{hw/tb/common/sync_fifo_tb.sv}\\
+    \texttt{make regress}               & QuestaSim & Every entry of \file{hw/sim/regress.list}
+                                                      (test, number of random seeds, block sizes);
+                                                      report in \file{hw/sim/regress.rpt}\\
+    \texttt{make all TESTNAME=<test>}   & QuestaSim & One test; \texttt{SEED}, \texttt{RUNARG}
+                                                      (e.g.\ \texttt{-gSA\_ROWS=3}), \texttt{WAVE=1}\\
+    \texttt{xsim\_wave.sh <test>}       & Vivado xsim & One test with its waveform\\
     \bottomrule
   \end{tabularx}
 \end{table}

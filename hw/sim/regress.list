@@ -1,0 +1,51 @@
+# Regression list for hw/sim/regress.sh.
+# <test name>  <runs, each with a random seed>  [extra vsim options: -g sizes, +plusargs]
+#
+# Sizes as in the old directed benches: FIFO width x depth 1x1, 8x3, 128x16,
+# 256x2; array 1x1, 2x2, 3x5 and the real 16x16.
+
+# ---- pe ----
+pe_reset_test         1
+pe_mac_test           1
+pe_stall_test         2
+pe_clear_test         1
+pe_extreme_test       1
+pe_overflow_test      1
+pe_random_test        3
+
+# ---- sync_fifo ----
+fifo_reset_test       1  -gFIFO_DATA_WIDTH=1   -gFIFO_DEPTH=1
+fifo_reset_test       1  -gFIFO_DATA_WIDTH=256 -gFIFO_DEPTH=2
+fifo_empty_test       1  -gFIFO_DATA_WIDTH=1   -gFIFO_DEPTH=1
+fifo_empty_test       1  -gFIFO_DATA_WIDTH=256 -gFIFO_DEPTH=2
+fifo_full_test        1  -gFIFO_DATA_WIDTH=1   -gFIFO_DEPTH=1
+fifo_full_test        1  -gFIFO_DATA_WIDTH=8   -gFIFO_DEPTH=3
+fifo_full_test        1  -gFIFO_DATA_WIDTH=128 -gFIFO_DEPTH=16
+fifo_full_test        1  -gFIFO_DATA_WIDTH=256 -gFIFO_DEPTH=2
+fifo_random_test      2  -gFIFO_DATA_WIDTH=1   -gFIFO_DEPTH=1
+fifo_random_test      2  -gFIFO_DATA_WIDTH=8   -gFIFO_DEPTH=3
+fifo_random_test      2  -gFIFO_DATA_WIDTH=128 -gFIFO_DEPTH=16
+fifo_random_test      2  -gFIFO_DATA_WIDTH=256 -gFIFO_DEPTH=2
+
+# ---- systolic_array ----
+sa_zero_test          1  -gSA_ROWS=16 -gSA_COLS=16
+sa_identity_test      1  -gSA_ROWS=3  -gSA_COLS=5
+sa_identity_test      1  -gSA_ROWS=16 -gSA_COLS=16
+sa_extreme_test       1  -gSA_ROWS=16 -gSA_COLS=16
+sa_partial_tile_test  1  -gSA_ROWS=2  -gSA_COLS=2
+sa_partial_tile_test  1  -gSA_ROWS=8  -gSA_COLS=8
+sa_bubble_test        1  -gSA_ROWS=3  -gSA_COLS=5
+sa_bubble_test        1  -gSA_ROWS=16 -gSA_COLS=16
+sa_clear_test         1  -gSA_ROWS=1  -gSA_COLS=1
+sa_clear_test         1  -gSA_ROWS=2  -gSA_COLS=2
+sa_clear_test         1  -gSA_ROWS=3  -gSA_COLS=5
+sa_clear_test         1  -gSA_ROWS=16 -gSA_COLS=16
+sa_reset_test         1  -gSA_ROWS=1  -gSA_COLS=1
+sa_reset_test         1  -gSA_ROWS=3  -gSA_COLS=5
+sa_reset_test         1  -gSA_ROWS=16 -gSA_COLS=16
+sa_random_gemm_test   1  -gSA_ROWS=1  -gSA_COLS=1
+sa_random_gemm_test   1  -gSA_ROWS=2  -gSA_COLS=2
+sa_random_gemm_test   2  -gSA_ROWS=3  -gSA_COLS=5
+sa_random_gemm_test   2  -gSA_ROWS=16 -gSA_COLS=16
+sa_max_k_test         1  -gSA_ROWS=3  -gSA_COLS=5
+sa_max_k_test         1  -gSA_ROWS=16 -gSA_COLS=16

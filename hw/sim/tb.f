@@ -1,4 +1,3 @@
-
-+incdir+${AHB_VERIF_ROOT}/tb
-
-${AHB_VERIF_ROOT}/tb/testbench.sv
+// Testbench. Tests in hw/testcases/ are `included by test_factory.sv.
++incdir+../testcases
+../tb/testbench.sv

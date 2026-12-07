@@ -10,6 +10,7 @@ sim/*.wlf
 sim/*.ucdb
 sim/vsim.dbg
 sim/tmp_report
+sim/regress.rpt
 
 # Vivado simulator (xsim), see sim/xsim_wave.sh
 sim/xsim/

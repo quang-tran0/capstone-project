@@ -23,6 +23,7 @@ tmp/
 temp/
 
 superpowers/
+/.superpowers/
 .obsidian/
 
 :memory:.ses

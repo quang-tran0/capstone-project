@@ -6,7 +6,7 @@ tags: [hw, spec, pe]
 
 ← [Hardware spec index](00%20-%20Hardware%20Index.md)
 
-RTL: [`hw/rtl/gemm/pe.sv`](../../hw/rtl/gemm/pe.sv) · Testbench: [`hw/tb/gemm/pe_tb.sv`](../../hw/tb/gemm/pe_tb.sv)
+RTL: [`hw/rtl/gemm/pe.sv`](../../hw/rtl/gemm/pe.sv) · Tests: [`hw/testcases/pe/`](../../hw/testcases/pe/)
 
 ## 1. Function
 
@@ -171,18 +171,22 @@ multiply-accumulate in a **DSP48E2** (27 × 18 multiply, 48-bit accumulate). Eac
 
 ## 7. Verification
 
-Testbench: `hw/tb/gemm/pe_tb.sv`, self-checking against a reference model written in SV.
+Tests: `hw/testcases/pe/`, self-checking against the reference model in `pe_common.sv`, run on
+the common testbench `hw/tb/testbench.sv`:
 
-| Requirement | Test |
-| --- | --- |
-| R1, R7 | Initial reset; reset while accumulating and while clearing |
-| R2 | Directed MAC sequence with hand-computed results |
-| R3 | Disable `a_valid_in`, `b_valid_in`, `step_en` one at a time |
-| R4, R5 | Change inputs continuously during a stall; outputs must hold |
-| R6 | Clear during a stall; clear in the same cycle as a valid MAC |
-| R8 | Extreme pairs −128, −127, −1, 0, 1, 127 |
-| R9 | Overflow past $2^{31}$, or the practical bound $K = 1536$ |
-| All | Tens of thousands of random cycles with random reset and clear |
+```bash
+make -C hw/sim all TESTNAME=pe_random_test SEED=7
+```
+
+| Requirement | Test | Scenario |
+| --- | --- | --- |
+| R1, R7 | `pe_reset_test` | Initial reset; reset while accumulating and while clearing |
+| R2, R3 | `pe_mac_test` | Directed MACs; disable `a_valid_in`, `b_valid_in`, `step_en` one at a time |
+| R4, R5 | `pe_stall_test` | Change inputs continuously during a stall; outputs must hold |
+| R6 | `pe_clear_test` | Clear during a stall; clear in the same cycle as a valid MAC |
+| R8 | `pe_extreme_test` | Every pair of −128, −127, −1, 0, 1, 127 |
+| R9 | `pe_overflow_test` | Practical bound $K = 1536$, then wrap past $2^{31}$ |
+| All | `pe_random_test` | Tens of thousands of random cycles with random reset and clear |
 
 > [!todo] Status
 > The testbench is being rewritten after removing `acc_load` / `acc_init`. Update this table when

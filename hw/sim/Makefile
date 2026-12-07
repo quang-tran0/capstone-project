@@ -1,73 +1,79 @@
-.DEFAULT_GOAL := all
-HW_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
-BUILD_DIR ?= $(HW_DIR)/../temp/rtl-tests
-IVERILOG ?= iverilog
-VVP ?= vvp
-RTL_DIR := $(HW_DIR)/rtl
-TB_DIR := $(HW_DIR)/tb
-# Whole design, in compile order, from the single filelist hw/rtl/rtl.f.
-RTL_SRCS := $(addprefix $(RTL_DIR)/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' $(RTL_DIR)/rtl.f))
-# Unit tests compile only what they need.
-PE := $(RTL_DIR)/gemm/pe.sv
-ARRAY := $(RTL_DIR)/gemm/systolic_array.sv
-FIFO := $(RTL_DIR)/common/sync_fifo.sv
+# QuestaSim flow for the common testbench (hw/tb/testbench.sv) and the tests
+# in hw/testcases/. Run from anywhere with  make -C hw/sim <target>.
+#
+#   make build                                  compile RTL + testbench once
+#   make run TESTNAME=pe_random_test SEED=7     run one test (needs build)
+#   make all TESTNAME=sa_clear_test RUNARG="-gSA_ROWS=3 -gSA_COLS=5"
+#   make regress                                every entry of regress.list
+#   make list                                   available tests
+#   make run ... WAVE=1 ; make wave             record and open a waveform
+.DEFAULT_GOAL := help
+
+TESTNAME ?= pe_mac_test
+SEED     ?= 1
+RUNARG   ?=
+WAVE     ?= 0
+COV      ?= 0
+
+ifeq ($(SEED),random)
+  override SEED := $(shell date +%s)
+endif
+
+LOG ?= log/$(TESTNAME)_$(SEED).log
 
 VLIB ?= vlib
 VLOG ?= vlog
 VSIM ?= vsim
+IVERILOG ?= iverilog
 
-.PHONY: all build run wave clean
-all: run
+ifeq ($(COV),1)
+  CMP_COV := +cover=bcestf
+  SIM_COV := -coverage
+  COV_CMD := coverage save -onexit log/$(TESTNAME)_$(SEED).ucdb;
+endif
+ifeq ($(WAVE),1)
+  WAVE_CMD := log -r /*;
+endif
+
+.PHONY: help all build run regress list wave cov_merge lint-rtl clean
+
+help:
+	@sed -n '1,/^\.DEFAULT_GOAL/p' Makefile | grep '^#' | sed 's/^# \{0,1\}//'
+
+all: build run
 
 build:
-	@test -d work || $(VLIB) work
-	$(VLOG) -sv -work work $(PE) $(ARRAY) $(TB_DIR)/testbench.sv
-
-run: build
-	$(VSIM) -c -onfinish exit -voptargs=+acc -l run.log -wlf vsim.wlf \
-		-do 'log -r /*; if {[catch {run -all}]} {quit -code 1}; quit -f' work.testbench
-
-wave:
-	$(VSIM) -view vsim.wlf -do 'add wave -r /*'
-
-clean:
-	rm -rf work
-	rm -f transcript run.log vsim.wlf
-
-# RTL regression: Icarus for PE/array, QuestaSim for FIFO. Run make test.
-.PHONY: test test-pe test-array test-fifo lint-rtl
-test: test-pe test-array test-fifo
-
-# Elaborate every file of rtl.f together (catches missing or misordered files).
-lint-rtl: | $(BUILD_DIR)
-	$(IVERILOG) -g2012 -Wall -o "$(BUILD_DIR)/rtl.vvp" $(RTL_SRCS)
-
-$(BUILD_DIR):
-	mkdir -p "$@"
-
-test-pe: | $(BUILD_DIR)
-	$(IVERILOG) -g2012 -Wall -s pe_tb -o "$(BUILD_DIR)/pe.vvp" $(PE) $(TB_DIR)/gemm/pe_tb.sv
-	$(VVP) "$(BUILD_DIR)/pe.vvp"
-
-# Same tests run at several sizes, including the required 16x16 array.
-test-array: | $(BUILD_DIR)
-	@set -e; for shape in 1x1 2x2 3x5 16x16; do \
-		rows=$${shape%x*}; cols=$${shape#*x}; \
-		$(IVERILOG) -g2012 -Wall -s systolic_array_tb \
-			-P systolic_array_tb.ROWS=$$rows -P systolic_array_tb.COLS=$$cols \
-			-o "$(BUILD_DIR)/array-$$shape.vvp" $(PE) $(ARRAY) $(TB_DIR)/gemm/systolic_array_tb.sv; \
-		$(VVP) "$(BUILD_DIR)/array-$$shape.vvp"; \
-	done
-
-# FIFO checks: one entry, non-power-of-two depth, and stream configurations.
-test-fifo:
 	@mkdir -p log
 	@test -d work || $(VLIB) work
-	$(VLOG) -sv -work work $(FIFO) $(TB_DIR)/common/sync_fifo_tb.sv
-	@set -e; for shape in 1x1 8x3 128x16 256x2; do \
-		width=$${shape%x*}; depth=$${shape#*x}; \
-		$(VSIM) -c -onfinish exit -gDATA_WIDTH=$$width -gDEPTH=$$depth \
-			-l log/fifo-$$shape.log -wlf log/fifo-$$shape.wlf \
-			-do 'if {[catch {run -all}]} {quit -code 1}; quit -f' work.sync_fifo_tb; \
-		grep -q 'TEST PASSED: sync_fifo' log/fifo-$$shape.log; \
-	done
+	$(VLOG) -sv -work work $(CMP_COV) -l log/compile.log -f compile.f
+
+# Pass/fail is the single TEST PASSED / TEST FAILED line printed by the testbench.
+run:
+	@mkdir -p $(dir $(LOG))
+	$(VSIM) -c -onfinish exit -voptargs=+acc $(SIM_COV) -sv_seed $(SEED) \
+		-wlf vsim.wlf -l $(LOG) $(RUNARG) work.testbench +TESTNAME=$(TESTNAME) \
+		-do '$(COV_CMD) $(WAVE_CMD) if {[catch {run -all}]} {quit -code 1}; quit -f'
+	@ln -sf $(LOG) run.log
+	@grep -q '^# TEST PASSED' $(LOG)
+
+regress:
+	./regress.sh
+
+list:
+	@sed -n 's/^ *"\([a-z0-9_]*\)": .*/\1/p' ../testcases/test_factory.sv
+
+wave:
+	$(VSIM) -view vsim.wlf -do 'add wave -r /testbench/*' &
+
+cov_merge:
+	vcover merge log/merged.ucdb log/*.ucdb
+
+# Elaborate every file of rtl.f together (catches missing or misordered files).
+lint-rtl:
+	@mkdir -p log
+	$(IVERILOG) -g2012 -Wall -o log/rtl.vvp \
+		$(addprefix ../rtl/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' ../rtl/rtl.f))
+
+clean:
+	rm -rf work log
+	rm -f transcript run.log vsim.wlf modelsim.ini regress.rpt

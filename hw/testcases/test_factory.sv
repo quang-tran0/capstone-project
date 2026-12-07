@@ -1,0 +1,81 @@
+// Test factory, included inside module testbench (hw/tb/testbench.sv).
+//
+// Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
+// run time with +TESTNAME=<name>. All files share the testbench scope, so
+// every helper and variable carries its block prefix (pe_, fifo_, sa_).
+//
+// Adding a test:
+//   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
+//   2. `include it below
+//   3. add it to tb_run_test() and tb_list_tests()
+//   4. add a line to hw/sim/regress.list
+
+// ---- pe ----
+`include "pe/pe_common.sv"
+`include "pe/pe_reset_test.sv"
+`include "pe/pe_mac_test.sv"
+`include "pe/pe_stall_test.sv"
+`include "pe/pe_clear_test.sv"
+`include "pe/pe_extreme_test.sv"
+`include "pe/pe_overflow_test.sv"
+`include "pe/pe_random_test.sv"
+
+// ---- sync_fifo ----
+`include "sync_fifo/fifo_common.sv"
+`include "sync_fifo/fifo_reset_test.sv"
+`include "sync_fifo/fifo_empty_test.sv"
+`include "sync_fifo/fifo_full_test.sv"
+`include "sync_fifo/fifo_random_test.sv"
+
+// ---- systolic_array ----
+`include "systolic_array/sa_common.sv"
+`include "systolic_array/sa_zero_test.sv"
+`include "systolic_array/sa_identity_test.sv"
+`include "systolic_array/sa_extreme_test.sv"
+`include "systolic_array/sa_random_gemm_test.sv"
+`include "systolic_array/sa_bubble_test.sv"
+`include "systolic_array/sa_max_k_test.sv"
+`include "systolic_array/sa_partial_tile_test.sv"
+`include "systolic_array/sa_clear_test.sv"
+`include "systolic_array/sa_reset_test.sv"
+
+task automatic tb_run_test(input string name);
+    case (name)
+        "pe_reset_test":        pe_reset_test();
+        "pe_mac_test":          pe_mac_test();
+        "pe_stall_test":        pe_stall_test();
+        "pe_clear_test":        pe_clear_test();
+        "pe_extreme_test":      pe_extreme_test();
+        "pe_overflow_test":     pe_overflow_test();
+        "pe_random_test":       pe_random_test();
+
+        "fifo_reset_test":      fifo_reset_test();
+        "fifo_empty_test":      fifo_empty_test();
+        "fifo_full_test":       fifo_full_test();
+        "fifo_random_test":     fifo_random_test();
+
+        "sa_zero_test":         sa_zero_test();
+        "sa_identity_test":     sa_identity_test();
+        "sa_extreme_test":      sa_extreme_test();
+        "sa_random_gemm_test":  sa_random_gemm_test();
+        "sa_bubble_test":       sa_bubble_test();
+        "sa_max_k_test":        sa_max_k_test();
+        "sa_partial_tile_test": sa_partial_tile_test();
+        "sa_clear_test":        sa_clear_test();
+        "sa_reset_test":        sa_reset_test();
+
+        default: begin
+            tb_error($sformatf("unknown test '%s'", name));
+            tb_list_tests();
+        end
+    endcase
+endtask
+
+task automatic tb_list_tests();
+    $display("Available tests:");
+    $display("  pe_reset_test pe_mac_test pe_stall_test pe_clear_test");
+    $display("  pe_extreme_test pe_overflow_test pe_random_test");
+    $display("  fifo_reset_test fifo_empty_test fifo_full_test fifo_random_test");
+    $display("  sa_zero_test sa_identity_test sa_extreme_test sa_random_gemm_test");
+    $display("  sa_bubble_test sa_max_k_test sa_partial_tile_test sa_clear_test sa_reset_test");
+endtask

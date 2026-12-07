@@ -1,108 +1,148 @@
 `timescale 1ns/1ps
 
+// Common testbench. It only instantiates the blocks under test and runs ONE
+// test, selected at run time with +TESTNAME=<name>. All test code lives in
+// hw/testcases/ and is compiled into this module through test_factory.sv, so
+// a test drives the signals below directly.
+//
+// Blocks not used by the running test stay in reset with idle inputs.
+//
+// Run-time options:
+//   +TESTNAME=<name>   test to run (list: hw/testcases/test_factory.sv)
+//   +NUM_ITEMS=<n>     length of random tests (each test has its own default)
+//   +MAX_ERRORS=<n>    stop after n errors (default 10)
+//   +TIMEOUT_NS=<n>    watchdog (default 1e9 ns)
+//   -g<PARAM>=<value>  block size, e.g. -gSA_ROWS=3 -gSA_COLS=5 -gFIFO_DEPTH=8
 module testbench;
-    localparam int ARRAY_SIZE = 8;
-    localparam int MATRIX_SIZE = 4;
+    // ---------------- Block sizes ----------------
+    // PE and array tests use INT8 operands and a 32-bit accumulator
+    // (docs/hw/pe.md), so these widths are fixed.
+    localparam int A_WIDTH   = 8;
+    localparam int B_WIDTH   = 8;
+    localparam int ACC_WIDTH = 32;
 
+    parameter int FIFO_DATA_WIDTH = 256;
+    parameter int FIFO_DEPTH      = 2;
+    localparam int FIFO_LEVEL_WIDTH = (FIFO_DEPTH > 1) ? $clog2(FIFO_DEPTH + 1) : 1;
+
+    parameter int SA_ROWS = 16;
+    parameter int SA_COLS = 16;
+
+    // ---------------- Clock ----------------
     logic clk = 0;
-    logic rst_n = 0;
-    logic step_en = 0;
-    logic signed [7:0] a_in [ARRAY_SIZE];
-    logic signed [7:0] b_in [ARRAY_SIZE];
-    logic [ARRAY_SIZE-1:0] a_valid_in = '0;
-    logic [ARRAY_SIZE-1:0] b_valid_in = '0;
-    wire signed [31:0] acc_out [ARRAY_SIZE][ARRAY_SIZE];
-
-    int matrix_a [MATRIX_SIZE][MATRIX_SIZE] = '{
-        '{ 1,  2,  3,  4},
-        '{ 5,  6,  7,  8},
-        '{ 9, 10, 11, 12},
-        '{13, 14, 15, 16}
-    };
-    int matrix_b [MATRIX_SIZE][MATRIX_SIZE] = '{
-        '{16, 15, 14, 13},
-        '{12, 11, 10,  9},
-        '{ 8,  7,  6,  5},
-        '{ 4,  3,  2,  1}
-    };
-    int expected [ARRAY_SIZE][ARRAY_SIZE];
-
-    systolic_array #(
-        .ROWS(ARRAY_SIZE),
-        .COLS(ARRAY_SIZE),
-        .A_WIDTH(8),
-        .B_WIDTH(8),
-        .ACC_WIDTH(32)
-    ) dut (
-        .clk(clk),
-        .rst_n(rst_n),
-        .step_en(step_en),
-        .acc_clear(1'b0),
-        .a_in(a_in),
-        .b_in(b_in),
-        .a_valid_in(a_valid_in),
-        .b_valid_in(b_valid_in),
-        .acc_out(acc_out)
-    );
-
     always #5 clk = ~clk;
 
+    // ---------------- pe ----------------
+    logic                        pe_rst_n = 0, pe_step_en = 0, pe_acc_clear = 0;
+    logic signed [A_WIDTH-1:0]   pe_a_in = 0;
+    logic signed [B_WIDTH-1:0]   pe_b_in = 0;
+    logic                        pe_a_valid_in = 0, pe_b_valid_in = 0;
+    logic signed [A_WIDTH-1:0]   pe_a_out;
+    logic signed [B_WIDTH-1:0]   pe_b_out;
+    logic                        pe_a_valid_out, pe_b_valid_out;
+    logic signed [ACC_WIDTH-1:0] pe_acc_out;
+
+    pe #(
+        .A_WIDTH(A_WIDTH), .B_WIDTH(B_WIDTH), .ACC_WIDTH(ACC_WIDTH)
+    ) u_pe (
+        .clk(clk), .rst_n(pe_rst_n), .step_en(pe_step_en), .acc_clear(pe_acc_clear),
+        .a_in(pe_a_in), .a_valid_in(pe_a_valid_in),
+        .b_in(pe_b_in), .b_valid_in(pe_b_valid_in),
+        .a_out(pe_a_out), .a_valid_out(pe_a_valid_out),
+        .b_out(pe_b_out), .b_valid_out(pe_b_valid_out),
+        .acc_out(pe_acc_out)
+    );
+
+    // ---------------- sync_fifo ----------------
+    logic                        fifo_rst_n = 0, fifo_wr_en = 0, fifo_rd_en = 0;
+    logic [FIFO_DATA_WIDTH-1:0]  fifo_wr_data = '0;
+    wire  [FIFO_DATA_WIDTH-1:0]  fifo_rd_data;
+    wire                         fifo_full, fifo_empty;
+    wire  [FIFO_LEVEL_WIDTH-1:0] fifo_level;
+
+    sync_fifo #(
+        .DATA_WIDTH(FIFO_DATA_WIDTH), .DEPTH(FIFO_DEPTH)
+    ) u_sync_fifo (
+        .clk(clk), .rst_n(fifo_rst_n),
+        .wr_en(fifo_wr_en), .wr_data(fifo_wr_data),
+        .rd_en(fifo_rd_en), .rd_data(fifo_rd_data),
+        .full(fifo_full), .empty(fifo_empty), .level(fifo_level)
+    );
+
+    // ---------------- systolic_array ----------------
+    logic                         sa_rst_n = 0, sa_step_en = 0, sa_acc_clear = 0;
+    logic signed [A_WIDTH-1:0]    sa_a_in [SA_ROWS];
+    logic signed [B_WIDTH-1:0]    sa_b_in [SA_COLS];
+    logic [SA_ROWS-1:0]           sa_a_valid_in = '0;
+    logic [SA_COLS-1:0]           sa_b_valid_in = '0;
+    wire  signed [ACC_WIDTH-1:0]  sa_acc_out [SA_ROWS][SA_COLS];
+
     initial begin
-        for (int i = 0; i < ARRAY_SIZE; i++) begin
-            a_in[i] = 0;
-            b_in[i] = 0;
-            for (int j = 0; j < ARRAY_SIZE; j++)
-                expected[i][j] = 0;
-        end
+        foreach (sa_a_in[i]) sa_a_in[i] = 0;
+        foreach (sa_b_in[j]) sa_b_in[j] = 0;
+    end
 
-        // Reference: ordinary matrix multiplication C[i,j] = sum(A[i,k]*B[k,j]).
-        for (int i = 0; i < MATRIX_SIZE; i++)
-            for (int j = 0; j < MATRIX_SIZE; j++)
-                for (int k = 0; k < MATRIX_SIZE; k++)
-                    expected[i][j] += matrix_a[i][k] * matrix_b[k][j];
+    systolic_array #(
+        .ROWS(SA_ROWS), .COLS(SA_COLS),
+        .A_WIDTH(A_WIDTH), .B_WIDTH(B_WIDTH), .ACC_WIDTH(ACC_WIDTH)
+    ) u_systolic_array (
+        .clk(clk), .rst_n(sa_rst_n), .step_en(sa_step_en), .acc_clear(sa_acc_clear),
+        .a_in(sa_a_in), .b_in(sa_b_in),
+        .a_valid_in(sa_a_valid_in), .b_valid_in(sa_b_valid_in),
+        .acc_out(sa_acc_out)
+    );
 
-        repeat (2) @(posedge clk);
+    // ---------------- Pass/fail bookkeeping ----------------
+    string test_name = "";
+    int    errors = 0;
+    int    max_errors = 10;
 
-        // Skew inputs: A[i,k] enters at step k+i, B[k,j] at step k+j.
-        // The last product reaches PE[3][3] at step 3+3+3 = 9 (10 steps).
-        for (int t = 0; t < 3*MATRIX_SIZE - 2; t++) begin
-            @(negedge clk);
-            rst_n = 1;
-            step_en = 1;
-            for (int lane = 0; lane < ARRAY_SIZE; lane++) begin
-                a_in[lane] = 0;
-                b_in[lane] = 0;
-                a_valid_in[lane] = 0;
-                b_valid_in[lane] = 0;
-                // Unused rows/columns 4..7 always receive invalid inputs.
-                if (lane < MATRIX_SIZE && t >= lane && t-lane < MATRIX_SIZE) begin
-                    a_in[lane] = 8'(matrix_a[lane][t-lane]);
-                    b_in[lane] = 8'(matrix_b[t-lane][lane]);
-                    a_valid_in[lane] = 1;
-                    b_valid_in[lane] = 1;
-                end
-            end
-        end
-
-        @(negedge clk);
-        step_en = 0;
-        a_valid_in = '0;
-        b_valid_in = '0;
-
-        // Check all 64 PEs, including the unused area which must remain zero.
-        for (int i = 0; i < ARRAY_SIZE; i++)
-            for (int j = 0; j < ARRAY_SIZE; j++)
-                if (acc_out[i][j] !== expected[i][j])
-                    $fatal(1, "FAIL: C[%0d][%0d] = %0d, expected %0d",
-                           i, j, acc_out[i][j], expected[i][j]);
-
-        $display("C = A * B (top-left 4x4 of the 8x8 array):");
-        for (int i = 0; i < MATRIX_SIZE; i++) begin
-            for (int j = 0; j < MATRIX_SIZE; j++)
-                $write("%6d ", acc_out[i][j]);
-            $write("\n");
-        end
-        $display("PASS: 4x4 matrix multiplication on an 8x8 systolic array");
+    // Single exit point: prints exactly one TEST PASSED / TEST FAILED line.
+    task automatic tb_finish();
+        if (errors == 0) $display("TEST PASSED: %s", test_name);
+        else             $display("TEST FAILED: %s, %0d errors", test_name, errors);
         $finish;
+    endtask
+
+    task automatic tb_error(input string msg);
+        errors++;
+        $display("ERROR at %0t ns [%s]: %s", $time, test_name, msg);
+        if (errors >= max_errors) begin
+            $display("Stopping after %0d errors", errors);
+            tb_finish();
+        end
+    endtask
+
+    // Integer plusarg +<name>=<n>, or default_value when absent.
+    function automatic int tb_plusarg_int(input string name, input int default_value);
+        int value;
+        if ($value$plusargs({name, "=%d"}, value)) return value;
+        return default_value;
+    endfunction
+
+    // ---------------- Tests ----------------
+    `include "test_factory.sv"
+
+    initial begin
+        longint timeout_ns;
+        timeout_ns = 1_000_000_000;
+        void'($value$plusargs("TIMEOUT_NS=%d", timeout_ns));
+        #(timeout_ns);
+        tb_error($sformatf("timeout after %0d ns", timeout_ns));
+        tb_finish();
+    end
+
+    initial begin
+        max_errors = tb_plusarg_int("MAX_ERRORS", 10);
+        if (!$value$plusargs("TESTNAME=%s", test_name)) begin
+            test_name = "<none>";
+            tb_error("no +TESTNAME given");
+            tb_list_tests();
+            tb_finish();
+        end
+        $display("Running %s (FIFO %0dx%0d, array %0dx%0d)",
+                 test_name, FIFO_DATA_WIDTH, FIFO_DEPTH, SA_ROWS, SA_COLS);
+        tb_run_test(test_name);
+        tb_finish();
     end
 endmodule
