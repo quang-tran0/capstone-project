@@ -1,4 +1,4 @@
-# Build output (latexmk writes everything here, see .latexmkrc)
+# Build output (latexmk writes everything here, see latexmkrc)
 build/
 
 # Auxiliary files, in case the document is compiled without latexmk
@@ -18,7 +18,7 @@ build/
 *.synctex(busy)
 *.toc
 *.xdv
-/main.pdf
+/report.pdf
 
 # Maintainer's scratch files: reference PDFs to compare with, temporary
 # test copies of main.tex (see .github/MAINTAINING.md)

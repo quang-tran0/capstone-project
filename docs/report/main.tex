@@ -1,17 +1,17 @@
 % =============================================================================
 %  main.tex -- entry point of the report.   Build:  latexmk   (see README.md)
 %
-%    config/metadata.tex       title, course, instructor, members  <- edit first
-%    config/abbreviations.tex  abbreviations used with \ac{...}
-%    config/notation.tex       symbols for the "List of Symbols"
-%    config/report.sty         packages, layout, macros (no report text)
-%    config/covers/, headers/  cover and header/footer styles
-%    config/assets/            school logo, cover background (template images)
-%    frontmatter/              pages before the table of contents
-%    chapters/                 one file per section of the report
-%    appendices/               one file per appendix
-%    bib/references.bib        bibliography database
-%    images/                   report figures (\includegraphics{name} looks here)
+%    preamble/metadata.tex       title, course, instructor, members  <- edit first
+%    preamble/abbreviations.tex  abbreviations used with \ac{...}
+%    preamble/notation.tex       symbols for the "List of Symbols"
+%    preamble/report.sty         packages, layout, macros (no report text)
+%    preamble/covers/, headers/  cover and header/footer styles
+%    frontmatter/                pages before the table of contents
+%    sections/                   one file per section of the report
+%    appendix/                   one file per appendix
+%    bib/references.bib          bibliography database
+%    figures/                    report figures (\includegraphics{name} looks here),
+%                                school logo, cover background (template images)
 % =============================================================================
 \documentclass[a4paper]{article}
 
@@ -24,16 +24,16 @@
 %                           (or separately: cover=..., header=...)
 %   background              image behind the cover
 %   sectionmarks            fix the section name in the modern header
-% e.g. \usepackage[style=classic, vietnamese, draft]{config/report}
-%      \usepackage{config/report}      (no option: modern style, English)
-\usepackage[style=classic]{config/report}
-\input{config/metadata}
-\input{config/abbreviations}
-\input{config/notation}
+% e.g. \usepackage[style=classic, vietnamese, draft]{preamble/report}
+%      \usepackage{preamble/report}      (no option: modern style, English)
+\usepackage[style=classic]{preamble/report}
+\input{preamble/metadata}
+\input{preamble/abbreviations}
+\input{preamble/notation}
 
 % While drafting, compile only some chapters (page numbers and references to
 % the other chapters are kept from the last full build):
-% \includeonly{chapters/04-system-design}
+% \includeonly{sections/04-system-design}
 
 \begin{document}
 
@@ -47,13 +47,13 @@
 \printfrontlists            % figures/tables [lists], abbreviations (if any)
 
 % --- Main matter (each \include starts on a new page) -------------------------
-\include{chapters/01-introduction}
-\include{chapters/02-background}
-\include{chapters/03-related-work}
-\include{chapters/04-system-design}
-\include{chapters/05-implementation}
-\include{chapters/06-evaluation}
-\include{chapters/07-conclusion}
+\include{sections/01-introduction}
+\include{sections/02-background}
+\include{sections/03-related-work}
+\include{sections/04-system-design}
+\include{sections/05-implementation}
+\include{sections/06-evaluation}
+\include{sections/07-conclusion}
 
 % --- Back matter --------------------------------------------------------------
 % Uncomment both lines once the text has its first \cite{...}: with no
@@ -62,7 +62,7 @@
 % \bibliography{bib/references}
 
 \begin{appendices}
-\include{appendices/a-additional-material}
+\include{appendix/a-additional-material}
 \end{appendices}
 
 \end{document}

@@ -1,15 +1,15 @@
 % =============================================================================
-%  config/report.sty -- layout, packages and macros of the report template
+%  preamble/report.sty -- layout, packages and macros of the report template
 %
 %  Copyright (c) 2026 Tien Hung Nguyen
 %  SPDX-License-Identifier: MIT
 %  Documents made with this template belong to their authors; see NOTICE.md.
 % -----------------------------------------------------------------------------
 %  This file contains NO report text. Everything printed on the page comes
-%  from config/metadata.tex (title, course, members, ...) or from the files in
-%  frontmatter/, chapters/ and appendices/.
+%  from preamble/metadata.tex (title, course, members, ...) or from the files in
+%  frontmatter/, sections/ and appendix/.
 %
-%  Options:  \usepackage[<option>, <key>=<value>, ...]{config/report}
+%  Options:  \usepackage[<option>, <key>=<value>, ...]{preamble/report}
 %    english       (default) English headings, captions and labels
 %    vietnamese    Vietnamese headings, captions, labels and \cref names
 %    final         (default) version to submit
@@ -24,7 +24,7 @@
 %    sectionmarks  modern header: unnumbered \section* pages show their own
 %                  heading, and a page shows the first section starting on it
 %
-%  A style is a file: config/covers/<name>.tex, config/headers/<name>.tex.
+%  A style is a file: preamble/covers/<name>.tex, preamble/headers/<name>.tex.
 %  See docs/en/10-customization.md to add one.
 %
 %  Sections:
@@ -36,7 +36,7 @@
 %    5. Lists & numbering        11. Lists after the table of contents
 % =============================================================================
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{config/report}[2026/11/07 HCMUT report template]
+\ProvidesPackage{preamble/report}[2026/11/07 HCMUT report template]
 
 % -----------------------------------------------------------------------------
 %  0. Options
@@ -63,7 +63,7 @@
 \DeclareStringOption[off]{background}[on]
 \DeclareBoolOption{sectionmarks}
 \DeclareDefaultOption{%
-  \PackageWarning{config/report}{Unknown option `\CurrentOption'}}
+  \PackageWarning{preamble/report}{Unknown option `\CurrentOption'}}
 \ProcessKeyvalOptions*
 
 % background=on|true|off|false
@@ -72,23 +72,23 @@
 \@namedef{rpt@bg@off}{\rpt@backgroundfalse}
 \@namedef{rpt@bg@false}{\rpt@backgroundfalse}
 \@ifundefined{rpt@bg@\rpt@opt@background}{%
-  \PackageWarning{config/report}{%
+  \PackageWarning{preamble/report}{%
     Unknown value `\rpt@opt@background' for option `background';\MessageBreak
     use on or off}}%
   {\csname rpt@bg@\rpt@opt@background\endcsname}
 
 % Cover and header styles: cover= / header=, else style=, else modern.
-% A style exists when its file does: config/covers/<name>.tex for the cover,
-% config/headers/<name>.tex for the header and footer.
+% A style exists when its file does: preamble/covers/<name>.tex for the cover,
+% preamble/headers/<name>.tex for the header and footer.
 \ifx\rpt@opt@cover\@empty\let\rpt@opt@cover\rpt@opt@style\fi
 \ifx\rpt@opt@header\@empty\let\rpt@opt@header\rpt@opt@style\fi
 \ifx\rpt@opt@cover\@empty\def\rpt@opt@cover{modern}\fi
 \ifx\rpt@opt@header\@empty\def\rpt@opt@header{modern}\fi
 % \rpt@checkstyle{folder}{\macro holding the name}{option}
 \newcommand{\rpt@checkstyle}[3]{%
-  \IfFileExists{config/#1/#2.tex}{}{%
-    \PackageWarning{config/report}{%
-      Unknown #3 style `#2' (no file config/#1/#2.tex);\MessageBreak
+  \IfFileExists{preamble/#1/#2.tex}{}{%
+    \PackageWarning{preamble/report}{%
+      Unknown #3 style `#2' (no file preamble/#1/#2.tex);\MessageBreak
       using `modern'}%
     \def#2{modern}}}
 \rpt@checkstyle{covers}{\rpt@opt@cover}{cover}
@@ -138,7 +138,7 @@
 %  3. Graphics & colours
 % -----------------------------------------------------------------------------
 \RequirePackage{graphicx}
-\graphicspath{{images/}}                   % \includegraphics{foo} -> images/foo
+\graphicspath{{figures/}}                   % \includegraphics{foo} -> figures/foo
 \RequirePackage[table]{xcolor}             % also loads colortbl (\rowcolor)
 \RequirePackage{eso-pic}                   % cover background, draft watermark
 \RequirePackage{tikz}
@@ -152,7 +152,7 @@
 %   \colorlet{cover}{...}       every coloured part of the cover
 %   \colorlet{covertitle}{...}  only the title
 %   \colorlet{coverrule}{...}   only the rules
-% Set them in main.tex, after \usepackage{config/report}. Unset ones fall
+% Set them in main.tex, after \usepackage{preamble/report}. Unset ones fall
 % back to `cover', then to the style's own colour (modern: primary and
 % secondary; classic: black).
 
@@ -322,7 +322,7 @@
   \def\crefrangeconjunction{ đến }
 \fi
 
-% Abbreviations (acro). Declare them in config/abbreviations.tex with
+% Abbreviations (acro). Declare them in preamble/abbreviations.tex with
 %   \abbreviation{genai}{GenAI}{Generative Artificial Intelligence}
 % and write \ac{genai} in the text: the first use prints
 % "Generative Artificial Intelligence (GenAI)", later uses print "GenAI".
@@ -339,7 +339,7 @@
   \DeclareAcronym{#1}{short={#2}, long={#3}}%
   \global\rpt@abbreviationstrue}
 
-% Symbols. Declare them in config/notation.tex, in the order of the list:
+% Symbols. Declare them in preamble/notation.tex, in the order of the list:
 %   \notationgroup{System parameters}          heading row (optional)
 %   \notation{$c_{in}$}{Number of input DMA engines}
 % \printfrontlists prints them as a "List of Symbols" table. The table may
@@ -357,7 +357,7 @@
   \addlinespace\multicolumn{2}{@{}l}{\textbf{#1}}\\*\addlinespace[2pt]}
 
 % -----------------------------------------------------------------------------
-%  8. Metadata interface -- values are set in config/metadata.tex
+%  8. Metadata interface -- values are set in preamble/metadata.tex
 %     (\title and \date are the standard LaTeX commands)
 % -----------------------------------------------------------------------------
 \newcommand*{\university}[1]{\def\rpt@university{#1}}
@@ -377,7 +377,7 @@
 \newcommand*{\group}[1]{\def\rpt@group{#1}}            % e.g. 5
 
 \university{}\school{}\faculty{}\headertext{}\course{}\semester{}
-\instructor{}\city{}\logo{}\coverbackground{config/assets/background}
+\instructor{}\city{}\logo{}\coverbackground{figures/background}
 \reporttype{}\classcode{}\group{}
 
 % Default date: month and year of the build, in the report language
@@ -437,7 +437,7 @@
 \define@key{rpt@member}{role}{\def\rpt@m@role{#1}}
 \define@key{rpt@member}{tasks}{\def\rpt@m@tasks{#1}}
 \kv@set@family@handler{rpt@member}{%
-  \PackageError{config/report}{%
+  \PackageError{preamble/report}{%
     Unknown key `#1' in \string\addmember}{%
     The keys of \string\addmember\space are role= and tasks=.}}
 \newcommand{\addmember}[5][]{%
@@ -461,9 +461,9 @@
 % Every task of tasks={...} must have been declared with \addtask.
 \newcommand{\rpt@checktask}[1]{%
   \@ifundefined{rpt@task@#1}{%
-    \PackageError{config/report}{%
+    \PackageError{preamble/report}{%
       Unknown task `#1' for member `\rpt@m@name'}{%
-      Declare it in config/metadata.tex with\MessageBreak
+      Declare it in preamble/metadata.tex with\MessageBreak
       \string\addtask{#1}{Column heading}.}}{}}
 
 \AtBeginDocument{%
@@ -536,7 +536,7 @@
 \fi
 
 % -----------------------------------------------------------------------------
-%  9. Header & footer  -- the style is config/headers/<header option>.tex
+%  9. Header & footer  -- the style is preamble/headers/<header option>.tex
 % -----------------------------------------------------------------------------
 \RequirePackage{fancyhdr}
 \pagestyle{fancy}
@@ -544,7 +544,7 @@
 % fancyhdr takes the header width from \textwidth here; a \geometry{...}
 % in main.tex can still change the margins, so take it again at the start.
 \AtBeginDocument{\setlength{\headwidth}{\textwidth}}
-\input{config/headers/\rpt@opt@header}
+\input{preamble/headers/\rpt@opt@header}
 
 % -----------------------------------------------------------------------------
 %  10. Cover page & member tables
@@ -689,7 +689,7 @@
 \define@key{rpt@wt}{id}{\def\rpt@tbl@hid{#1}}
 \define@key{rpt@wt}{contribution}{\def\rpt@tbl@hcontribution{#1}}
 \kv@set@family@handler{rpt@wt}{%
-  \PackageError{config/report}{%
+  \PackageError{preamble/report}{%
     Unknown key `#1' in \string\printworktable}{%
     The keys are workload, rating, namefont=, name=, id= and\MessageBreak
     contribution=.}}
@@ -764,12 +764,12 @@
       \vfill}}}
 
 % --- The cover ---------------------------------------------------------------
-% The style file (config/covers/<cover option>.tex) defines
+% The style file (preamble/covers/<cover option>.tex) defines
 %   \rpt@cover@setup  run first, inside the group: colours, rows to prepare
 %   \rpt@cover@body   the contents of the title page
 \newcommand*{\rpt@cover@setup}{}
 \newcommand*{\rpt@cover@body}{}
-\input{config/covers/\rpt@opt@cover}
+\input{preamble/covers/\rpt@opt@cover}
 
 \newcommand{\makecover}{%
   \begingroup
@@ -794,8 +794,8 @@
 % -----------------------------------------------------------------------------
 % \printfrontlists prints, each on a new page:
 %   - list of figures and list of tables, with the [lists] option;
-%   - list of abbreviations, when config/abbreviations.tex declares any;
-%   - list of symbols, when config/notation.tex declares any.
+%   - list of abbreviations, when preamble/abbreviations.tex declares any;
+%   - list of symbols, when preamble/notation.tex declares any.
 % All of them also get an entry in the table of contents.
 \newcommand{\printfrontlists}{%
   \begingroup
