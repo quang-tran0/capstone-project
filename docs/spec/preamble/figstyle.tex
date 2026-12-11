@@ -82,8 +82,9 @@
   zoom/.style  ={densely dashed, gray},
 }
 
-% tikz-timing defaults
+% tikz-timing defaults. x = 3.88ex keeps the cycle width of the old 4ex in the roman font:
+% the sans ex is about 3 % larger.
 % White behind the data labels: the dotted cycle lines must not cross them.
-\tikzset{timing/.style={x=4ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
+\tikzset{timing/.style={x=3.88ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
          timing/name/.style={font=\scriptsize\ttfamily},
          timing/d/text/.style={font=\scriptsize, fill=white, inner sep=0.4pt}}
