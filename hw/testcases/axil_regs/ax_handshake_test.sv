@@ -9,6 +9,7 @@ task automatic ax_handshake_test();
     ax_write(AX_DIM_K, 22, 4'hF, 6, 0);      ax_expect(AX_DIM_K, 22, "data first");
     ax_write(AX_DIM_K, 33, 4'hF, 2, 2, 9);   ax_read(AX_DIM_K, d, 7);
     if (d !== 33) tb_error("late bready / rready");
+    ax_reset();                              // the model starts from the reset values
     model = '{0, 0, 0, 0};
     for (int n = 0; n < num_items; n++) begin
         int r = $urandom_range(0, 3);
