@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -95,6 +95,14 @@
 `include "gemm_loader/ld_proto_test.sv"
 `include "gemm_loader/ld_random_test.sv"
 
+// ---- out_packer ----
+`include "out_packer/op_common.sv"
+`include "out_packer/op_reset_test.sv"
+`include "out_packer/op_basic_test.sv"
+`include "out_packer/op_throughput_test.sv"
+`include "out_packer/op_backpressure_test.sv"
+`include "out_packer/op_random_test.sv"
+
 task automatic tb_run_test(input string name);
     case (name)
         "pe_reset_test":        pe_reset_test();
@@ -163,6 +171,12 @@ task automatic tb_run_test(input string name);
         "ld_proto_test":           ld_proto_test();
         "ld_random_test":          ld_random_test();
 
+        "op_reset_test":           op_reset_test();
+        "op_basic_test":           op_basic_test();
+        "op_throughput_test":      op_throughput_test();
+        "op_backpressure_test":    op_backpressure_test();
+        "op_random_test":          op_random_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -187,4 +201,5 @@ task automatic tb_list_tests();
     $display("  ab_reset_test ab_fill_test ab_backpressure_test ab_random_test");
     $display("  bt_reset_test bt_pingpong_test bt_flags_test bt_random_test");
     $display("  ld_basic_test ld_batch_test ld_backpressure_test ld_proto_test ld_random_test");
+    $display("  op_reset_test op_basic_test op_throughput_test op_backpressure_test op_random_test");
 endtask

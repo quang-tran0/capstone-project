@@ -266,6 +266,26 @@ module testbench;
         .row_sel(ld_row_sel), .row_m_row(ld_row_m_row), .row_s_row(ld_row_s_row)
     );
 
+    // ---------------- out_packer ----------------
+    logic               op_rst_n = 0, op_start = 0, op_in_valid = 0, op_in_last = 0, op_tready = 0;
+    logic [3:0]         op_dim_mt = 0, op_dim_batch = 0;
+    logic [6:0]         op_dim_nt = 0;
+    logic signed [31:0] op_in_data [16];
+    logic [15:0]        op_in_overflow = 0;
+    wire                op_busy, op_done, op_overflow, op_in_ready, op_tvalid, op_tlast;
+    wire  [127:0]       op_tdata;
+
+    initial foreach (op_in_data[j]) op_in_data[j] = 0;
+
+    out_packer #(.N(16), .FIFO_ROWS(16)) u_out_packer (
+        .clk(clk), .rst_n(op_rst_n),
+        .start(op_start), .dim_mt(op_dim_mt), .dim_nt(op_dim_nt), .dim_batch(op_dim_batch),
+        .busy(op_busy), .done(op_done), .overflow(op_overflow),
+        .in_valid(op_in_valid), .in_ready(op_in_ready), .in_data(op_in_data),
+        .in_overflow(op_in_overflow), .in_last(op_in_last),
+        .m_tdata(op_tdata), .m_tvalid(op_tvalid), .m_tready(op_tready), .m_tlast(op_tlast)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;

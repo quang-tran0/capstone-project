@@ -46,6 +46,7 @@ flowchart TD
 | `a_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 6 URAM @ 200 MHz, OOC | Whole A of a job, read latency 3 |
 | `b_tile_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 2 URAM @ 200 MHz, OOC | Ping-pong B tiles, read latency 3 |
 | `gemm_loader` | [spec §GEMM Loader](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | AXIS in → A Buffer, Row Table, B Tile Buffer; tlast checks |
+| `out_packer` | [spec §Output Packer](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Rows → Output FIFO (16 rows) → 4 beats → AXIS out; tlast, done |
 | `tpu_top` | ⬜ | 🔄 skeleton | ⬜ | ⬜ | Top level, later connected to the PS over AXI |
 
 ✅ done · 🔄 in progress · ⬜ not started

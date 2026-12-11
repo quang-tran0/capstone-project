@@ -233,19 +233,19 @@ with configurable width and depth, in \file{common/} because it is not tied to M
 after that removal, and updates \sig{level}; \sig{rd_data} always shows the oldest word
 (\emph{show-ahead}, also called first-word fall-through).
 
-\paragraph{Connections.} \Cref{fig:fifo-context} shows the planned use as the Output FIFO in
-\module{tpu_top}. One word is one 128-bit output beat. A result row from the Rescale Units
-(16 \qf{16} values, 512 bits) is written as 4 consecutive beats, byte 0 first
-(\cref{sec:packer}); the writer uses $\neg$\sig{full} as its ready, so a full FIFO stalls the
-rescale and drain pipeline. On the read side \sig{rd_data} is \sig{m_axis_tdata},
-$\neg$\sig{empty} is \sig{m_axis_tvalid} and \sig{m_axis_tready} drives \sig{rd_en}. Since a word is removed only when \sig{rd_en} $\wedge\neg$\sig{empty},
-\sig{rd_en} can be the consumer's ready directly, as in a valid/ready handshake.
-\Cref{tab:fifo-conn} lists the connections.
+\paragraph{Connections.} \Cref{fig:fifo-context} shows its use as the Output FIFO inside the
+Output Packer (\cref{sec:packer}). One word is one result row from the Rescale Units: 16
+\qf{16} values (512 bits) and the \sig{tlast} flag of the row. The row input uses
+$\neg$\sig{full} as its ready, so a full FIFO stalls the rescale and drain pipeline. On the read
+side the beat select of the packer cuts \sig{rd_data} into 4 stream beats; $\neg$\sig{empty} is
+\sig{m_axis_tvalid}, and the row is removed (\sig{rd_en}) with its fourth beat. Since a word is
+removed only when \sig{rd_en} $\wedge\neg$\sig{empty}, \sig{rd_en} can come straight from the
+consumer's ready, as in a valid/ready handshake. \Cref{tab:fifo-conn} lists the connections.
 
 \begin{figure}[H]
   \centering
   \input{figures/fifo_context}
-  \caption{Output FIFO between the Rescale Units and the Output Packer. Thick: data.}
+  \caption{Output FIFO in the Output Packer. Thick: data.}
   \label{fig:fifo-context}
 \end{figure}
 
@@ -281,34 +281,34 @@ $\neg$\sig{empty} is \sig{m_axis_tvalid} and \sig{m_axis_tready} drives \sig{rd_
 
 \begin{table}[H]
   \centering
-  \caption{Output FIFO connections in the TPU top \planned}
+  \caption{Output FIFO connections in the Output Packer}
   \label{tab:fifo-conn}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{Port} & \textbf{Connected to}\\
     \midrule
-    \param{DATA_WIDTH}, \param{DEPTH} & 128, 64 (\cref{tab:buffers})\\
-    \sig{wr_en}, \sig{wr_data} & One 128-bit beat of a result row; 4 beats per row
-      (\cref{sec:packer})\\
+    \param{DATA_WIDTH}, \param{DEPTH} & 513 (a row and its \sig{tlast} flag), 16 rows (\cref{tab:buffers})\\
+    \sig{wr_en}, \sig{wr_data} & A taken result row and its \sig{tlast} flag\\
     \sig{full}     & Inverted: ready to the row writer (back-pressure to rescale and drain)\\
-    \sig{rd_en}    & \sig{m_axis_tready}, through the Output Packer\\
-    \sig{rd_data}  & \sig{m_axis_tdata}, through the Output Packer\\
-    \sig{empty}    & Inverted: \sig{m_axis_tvalid}, through the Output Packer\\
+    \sig{rd_en}    & \sig{m_axis_tready} on the fourth beat of the row\\
+    \sig{rd_data}  & Beat select: one quarter per beat is \sig{m_axis_tdata}\\
+    \sig{empty}    & Inverted: \sig{m_axis_tvalid}\\
     \sig{level}    & Not used; available for debug status\\
-    \sig{clk}, \sig{rst_n} & TPU top clock and reset\\
+    \sig{clk}, \sig{rst_n} & Output Packer clock and reset\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \paragraph{Depth of the Output FIFO.} One tile produces 16 rows of 4 beats, 64 beats in all,
-so $\param{DEPTH} = 64$ holds the whole output of a tile: the drain of one tile never waits for the
-DMA as long as the previous tile has been sent. A deeper FIFO would not raise throughput. Over a
+so $\param{DEPTH} = 16$ rows holds the whole output of a tile: the drain of one tile never waits for
+the DMA as long as the previous tile has been sent. The FIFO stores rows, not beats, so it takes a
+row per cycle and the drain is not slowed to the stream rate of one beat per cycle. A deeper FIFO would not raise throughput. Over a
 layer the output is about $2688\times64 \approx 172$k beats in $1.06$M cycles
 (\cref{tab:tile-cost}), \SI{16}{\percent} of the stream. The worst phase is the score product,
 64 beats every 80 cycles (\SI{80}{\percent}); at a DMA duty of \SI{50}{\percent} it would need about
 19k beats of buffering to avoid every stall, far beyond any on-chip FIFO, so the drain is simply
-back-pressured there. Back-pressure only adds cycles; results are unchanged. With 64 words the
+back-pressured there. Back-pressure only adds cycles; results are unchanged. With 16 words the
 FIFO fits in LUTRAM, needs no block RAM and works with the asynchronous read of FI4.
 
 \paragraph{Structure.} The FIFO is a circular buffer of \param{DEPTH} words with a write pointer, a
@@ -397,9 +397,9 @@ keeps \sig{m_axis_tready} out of the combinational path into the rescale pipelin
 LUTRAM (or flip-flops for very small depths); the pointers, \sig{level} and the flags are a few
 flip-flops and LUTs. An asynchronous read cannot use block RAM, whose read port is registered; a
 deep BRAM FIFO would need a registered-read variant, which this design does not use. For the
-Output FIFO ($128\times64$) one RAM64M8 holds 7 bits of 64 words, so the memory needs
-$\lceil128/7\rceil = 19$ RAM64M8 = 152 LUT, plus about 20 FF for pointers and \sig{level}
-(estimate). Post-route timing and utilization are run with \file{hw/synth/run_ooc.tcl}
+Output FIFO ($16\times513$) one RAM32M16 holds 14 bits of 32 words, so the memory needs
+$\lceil513/14\rceil = 37$ RAM32M16 = 296 LUT, plus about 15 FF for pointers and \sig{level},
+as measured inside \module{out_packer} (\cref{sec:impl-packer}). Post-route timing and utilization are run with \file{hw/synth/run_ooc.tcl}
 (block \texttt{sync\_fifo}, top \module{sync_fifo_ooc}) and are reported in \cref{ch:impl}
 once available.
 
@@ -863,8 +863,8 @@ bias. They run in lockstep: they share \sig{in_valid} and \sig{out_ready}, so th
     \sig{m_row}, \sig{s_row}   & Row Scales table, read at \sig{array_drain.out_row}\\
     \sig{m_col}, \sig{n_col}, \sig{bias} & Column Scales register of column $c$ of the current tile\\
     \sig{in_tag}               & \{\sig{out_row}, \sig{out_last}\} of the drain\\
-    \sig{out_data}             & Word $c$ of the Output FIFO row\\
-    \sig{out_valid}, \sig{out_ready} & Output FIFO write / not full\\
+    \sig{out_data}             & Value $c$ of the row to the Output Packer\\
+    \sig{out_valid}, \sig{out_ready} & Output Packer row handshake\\
     \sig{out_overflow}         & OR of the 16 units, to \reg{STATUS.OVERFLOW}\\
     \bottomrule
   \end{tabularx}
@@ -1217,8 +1217,8 @@ column fields $m^{col}_j$, $n^{col}_j$, $b_j$ of its 16 columns (\cref{tab:job-f
       column scale and bias registers (\cref{tab:buffers})\\
     \sig{in_a}, \sig{in_b} & A Buffer and B Tile Buffer read data\\
     \sig{in_valid}         & GEMM Controller, aligned with the buffer read latency\\
-    \sig{out_*}            & Output FIFO (\sig{out_ready} = not full); \sig{out_overflow} ORed
-      into \reg{STATUS.OVERFLOW}\\
+    \sig{out_*}            & Output Packer row input; the packer turns \sig{out_overflow} into
+      \reg{STATUS.OVERFLOW}\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -1485,12 +1485,114 @@ stay low until the controller releases it; then the second COL packet is taken, 
 BRAM or URAM (\cref{sec:impl-loader}).
 
 % ===================================================================
-\section{Output Packer \planned}
+\section{Output Packer}
 \label{sec:packer}
 
-Takes one 512-bit result row per cycle from the rescale units, stores it in the output
-\module{sync_fifo} ($64\times128$ b, LUTRAM, \cref{sec:fifo}) as 4 beats and drives the AXI4-Stream master.
-Sets \sig{tlast} on the last beat of the job.
+\file{hw/rtl/axi/out_packer.sv}.
+
+\paragraph{What it does.} The Output Packer is the AXI4-Stream master that sends the results of a
+job to the S2MM channel of the DMA. The GEMM Tile delivers one result row per handshake: 16
+\qf{16} values, 512 bits. The stream carries 128 bits per beat, so every row becomes 4 beats; beat
+$b$ holds the values $4b$ to $4b+3$, value $4b$ in bits 31:0. Rows leave in the order they come
+out of the tile, which is the output order of \cref{sec:stream}. The packer also finds the last
+beat of the job for \sig{tlast}, and it tells the controller when that beat has been taken.
+It takes a row per cycle while its FIFO has room, so the GEMM Tile drains a tile in 16 cycles
+and the stream rate never slows the tile down.
+
+\paragraph{Connections.} \Cref{fig:packer-structure} shows the packer between the GEMM Tile and
+the DMA, and \cref{tab:packer-ports} lists its ports. The row input is wired to the \sig{out_*}
+ports of the GEMM Tile. \sig{done} goes to the GEMM Controller and \sig{overflow} to
+\reg{STATUS.OVERFLOW}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/packer_structure}
+  \caption{Output Packer structure. Solid: data; dotted: control.}
+  \label{fig:packer-structure}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Output Packer parameters and ports}
+  \label{tab:packer-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{N}, \param{FIFO_ROWS} & -- & -- & Values per row, 16; Output FIFO depth in rows, 16.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{start} & in & 1 & Start a job; the dimensions are taken here. Ignored while busy.\\
+    \sig{dim_mt}, \sig{dim_nt}, \sig{dim_batch} & in & 4, 7, 4 & Job dimensions.\\
+    \sig{busy} & out & 1 & The last beat of the job has not been taken yet.\\
+    \sig{done} & out & 1 & One cycle: the beat with \sig{m_tlast} is taken.\\
+    \sig{overflow} & out & 1 & One cycle: a row with an overflow bit was taken.\\
+    \sig{in_valid}, \sig{in_ready} & in, out & 1 & Row handshake (GEMM Tile \sig{out_valid},
+      \sig{out_ready}).\\
+    \sig{in_data[j]}, \sig{in_overflow[j]} & in & 32 s, 1 & Value $j$ of the row and its overflow
+      flag.\\
+    \sig{in_last} & in & 1 & Last row of a tile (GEMM Tile \sig{out_last}).\\
+    \sig{m_tdata}, \sig{m_tvalid}, \sig{m_tready}, \sig{m_tlast} & -- & 128, 1, 1, 1 & AXI4-Stream
+      master.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.}
+\begin{description}
+  \item[Output FIFO.] \module{sync_fifo} of 16 words of 513 bits: a row and its \sig{tlast}
+        flag (\cref{sec:fifo}). A row is written in the cycle it is taken; \sig{in_ready} =
+        $\neg$\sig{full}, so a full FIFO stops the GEMM Tile.
+  \item[Beat Select.] A beat counter picks one quarter of the oldest row for \sig{m_tdata};
+        \sig{m_tvalid} = $\neg$\sig{empty}. The counter moves on every taken beat, and the row
+        leaves the FIFO with its fourth beat.
+  \item[Tile Counter.] At \sig{start} the packer stores the number of tiles of the job,
+        $\reg{BATCH}\cdot\reg{NT}\cdot\reg{MT}$ (at most 9\,216), and counts the rows with
+        \sig{in_last} = 1. The row that ends the last tile is stored with the \sig{tlast} flag;
+        \sig{m_tlast} is the flag on its fourth beat.
+\end{description}
+
+\begin{table}[H]
+  \centering
+  \caption{Output Packer behaviour}
+  \label{tab:packer-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    OP1 & \sig{rst_n} = 0: no job, \sig{busy} = 0, the FIFO and the row register are empty
+          (\sig{m_tvalid} = 0, \sig{in_ready} = 1); no beat of an interrupted job comes out.\\
+    OP2 & A taken row becomes 4 beats, beat $b$ = values $4b..4b+3$, value $4b$ in bits 31:0.\\
+    OP3 & Beats leave in row order; none is lost, repeated or reordered under back-pressure on
+          either side.\\
+    OP4 & \sig{m_tlast} = 1 only on the fourth beat of the last row of tile
+          $\reg{BATCH}\cdot\reg{NT}\cdot\reg{MT}$ of the job.\\
+    OP5 & \sig{done} = \sig{m_tvalid} $\wedge$ \sig{m_tready} $\wedge$ \sig{m_tlast}; \sig{busy}
+          falls after it.\\
+    OP6 & \sig{overflow} pulses one cycle after a row with any \sig{in_overflow} bit is taken.\\
+    OP7 & A row per cycle is taken while the FIFO has room (16 rows); with rows stored and
+          \sig{m_tready} = 1, one beat per cycle.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Throughput.} The GEMM Tile drains a tile as 16 rows in 16 cycles, while the stream
+needs 64 cycles for its 64 beats. A FIFO of beats behind a row-to-beat converter would take only
+one row every 4 cycles and stretch the drain by about 48 cycles, so the tile period would grow
+from $K + 49$ to about $K + 70$ (this was measured with a first version: 134 instead of 113
+cycles at $K = 64$). Storing whole rows keeps the drain at 16 cycles; the 64 beats leave while the
+next tile streams, and the tile period stays $K + 49 \ge 81 > 64$ cycles unless the DMA pauses.
+
+\paragraph{Verification.} The tests drive rows with random values, overflow bits and
+\sig{in_valid}, take the stream with random \sig{m_tready}, and check every beat, \sig{m_tlast},
+\sig{done}, \sig{busy} and \sig{overflow} against a model of the rows taken (T15). They cover
+reset in the middle of a job, 16 rows taken in 16 cycles with the stream stopped, a sustained beat
+per cycle, \SI{10}{\percent} \sig{m_tready}, random job sizes back to back, and the largest job of
+9\,216 tiles.
+
+\paragraph{Mapping.} 536 LUT (296 as distributed RAM for the Output FIFO) and 51 FF; no DSP,
+BRAM or URAM (\cref{sec:impl-packer}).
 
 % ===================================================================
 \section{GEMM Controller \planned}

@@ -58,7 +58,7 @@ already exist in RTL; dashed blocks are planned and are specified in \cref{ch:bl
         $B$ tile, in 2 URAM.
   \item[Scale \& Bias] Row scales in a LUTRAM table; column scales and bias of the current tile in
         registers.
-  \item[Output FIFO (\module{sync_fifo})] $64\times128$ bits in LUTRAM; decouples the drain
+  \item[Output FIFO (\module{sync_fifo})] 16 rows of 512 bits in LUTRAM, inside the Output Packer; decouples the drain
         from the DMA.
   \item[GEMM Tile (\module{gemm_tile})] Two Skew Buffers (\module{skew_buffer}, one for $A$, one
         for $B$) delay lane $i$ by $i$ steps; the Systolic Array (\module{systolic_array}) of

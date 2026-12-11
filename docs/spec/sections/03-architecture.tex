@@ -255,7 +255,7 @@ measured on the GEMM Tile RTL (\cref{tab:gemm-tile-phases}).
     \module{b_tile_buffer} & $2\times1536 = 3072\times128$ b    & 2 URAM & Current $B$ tile + prefetched next.\\
     Row scale table        & $8\times512$ b                     & LUTRAM & $m^{row}$, $s^{row}$ per row, in \module{gemm_loader}.\\
     Column scale + bias    & $6\times128$ b per bank            & URAM   & COL header in the B Tile Buffer bank, double-buffered with its tile.\\
-    Output FIFO            & $64\times128$ b                    & LUTRAM   & Decouples drain from the DMA.\\
+    Output FIFO            & $16\times513$ b                    & LUTRAM & Decouples drain from the DMA; one row per word, in \module{out_packer}.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -343,7 +343,7 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
      8 & \module{b_tile_buffer}  & \file{mem/b_tile_buffer.sv}   & \stdone & \stdone & \stdone & Ping-pong $B$ tile, URAM.\\
      9 & \module{gemm_tile}      & \file{gemm/gemm_tile.sv}      & \stdone & \stdone & \stdone & 4 + 2 + 5 + 6 wired.\\
     10 & \module{gemm_loader}    & \file{axi/gemm_loader.sv}     & \stdone & \stdone & \stdone & AXIS in $\to$ buffers, scales.\\
-    11 & \module{out_packer}     & \file{axi/}                   & \stnone & \stnone & \stnone & Rows $\to$ AXIS out, \sig{tlast}.\\
+    11 & \module{out_packer}     & \file{axi/out_packer.sv}      & \stdone & \stdone & \stdone & Rows $\to$ AXIS out, \sig{tlast}.\\
     12 & \module{gemm_ctrl}      & \file{ctrl/}                  & \stnone & \stnone & \stnone & Job FSM, tile loops.\\
     13 & \module{axil_regs}      & \file{axi/}                   & \stnone & \stnone & \stnone & Register map (\cref{ch:registers}).\\
     14 & \module{tpu_top}        & \file{top/tpu_top.sv}         & skeleton & \stnone & \stnone & 7--13 wired.\\

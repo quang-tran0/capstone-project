@@ -81,7 +81,7 @@ PyTorch outputs.
     T12 & \module{rescale_unit} & rescale & RS1--RS7: every shift in $[-16,61]$, rounding ties, field corners, overflow, throughput, back-pressure, random; 3\,880 real elements of all job types from NumPy (\file{check\_gemm\_job.py --export}). & \stdone\\
     T13 & \module{a_buffer}, \module{b_tile_buffer} & ram & BF1--BF9: reset, full-depth fill and read-back, latency 3, back-pressure, random reads and writes; ping-pong with $K$ up to 1536, flags, ignored commit / release / writes, random. & \stdone\\
     T14 & \module{gemm_tile} & tile & GT1--GT8: reset, identity tile, tile period, random tiles with stalls, back-pressure, $K = 1536$; 16 real MiniLM tiles of all job types from NumPy (\file{check\_gemm\_job.py --export-tiles}), bit-exact. & \stdone\\
-    T15 & \module{gemm_loader}, \module{out_packer} & stream & Loader LD1--LD8 done (beat destinations, Row Table, sub-jobs, bank back-pressure, \sig{tlast} errors, random); packer pending. & \stwip\\
+    T15 & \module{gemm_loader}, \module{out_packer} & stream & Loader LD1--LD8 (beat destinations, Row Table, sub-jobs, bank back-pressure, \sig{tlast} errors, random); packer OP1--OP7 (beat order, \sig{tlast}, \sig{done}, overflow, reset, one beat per cycle, back-pressure, random jobs up to 9\,216 tiles). & \stdone\\
     T16 & \module{tpu_top} & job & All six job types incl.\ batched heads and padded edge tiles, through AXI. & \stnone\\
     T17 & board & sentence & 100 reference sentences: bit-exact vs.\ NumPy, cosine $\ge 0.998$ vs.\ PyTorch. & \stnone\\
     \bottomrule
