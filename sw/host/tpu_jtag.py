@@ -23,6 +23,8 @@ XSDB = XILINX_ROOT / "Vivado/bin/xsdb"
 MAILBOX_ADDR = 0x10800000
 JOBS_ADDR = 0x10810000
 MAX_JOBS = 1024
+JOB_DESC_ADDR = JOBS_ADDR + 64 * (MAX_JOBS - 1)   # descriptor of run_one
+JOB_DATA_ADDR = 0x50000000                        # stream and result of run_one
 LOG_ADDR = 0x10C00000
 LOG_SIZE = 0x00100000
 DATA_ADDR = 0x20000000
@@ -184,6 +186,36 @@ class Board:
         mb["upload_s"], mb["download_s"] = t_up, t_down
         mb["upload_bytes"], mb["download_bytes"] = len(blob), len(out_blob)
         return outputs, results, mb
+
+    def run_one(self, dim_k, dim_mt, dim_nt, batch, stream, out_len, w_addr=0, w_len=0,
+                in_addr=JOB_DATA_ADDR, timeout_ms=10000):
+        """One job in one xsdb round trip: write the stream and the descriptor, submit,
+        wait for the runner, read the result. Returns (output bytes, descriptor)."""
+        out_addr = (in_addr + len(stream) + 63) & ~63
+        if out_addr + out_len > DATA_END:
+            raise ValueError("job does not fit the DDR data window")
+        f_in, f_desc, f_out = self.x.tmp / "in.bin", self.x.tmp / "desc.bin", self.x.tmp / "out.bin"
+        f_in.write_bytes(stream)
+        f_desc.write_bytes(struct.pack(JOB_FMT, dim_k, dim_mt, dim_nt, batch, in_addr,
+                                       len(stream), w_addr, w_len, out_addr, out_len,
+                                       0, 0, 0, 0, 0, 0))
+        self.seq = (getattr(self, "seq", None) or self.mailbox()["seq"]) + 1 & 0xFFFFFFFF
+        mb = MAILBOX_ADDR
+        self.x.run(
+            'targets -set -nocase -filter {name =~ "APU*"}; '
+            f"dow -data {{{f_in}}} 0x{in_addr:x}; "
+            f"dow -data {{{f_desc}}} 0x{JOB_DESC_ADDR:x}; "
+            f"mwr 0x{mb + 0x18:x} {{1 0x{JOB_DESC_ADDR:x}}}; "
+            f"mwr 0x{mb + 0x10:x} {self.seq}; "
+            f"set _t 0; while {{[mrd -value 0x{mb + 0x14:x}] != {self.seq}}} {{ "
+            f"after 1; if {{[incr _t] > {timeout_ms}}} {{ error \"runner timeout\" }} }}; "
+            f"mrd -bin -file {{{f_desc}}} 0x{JOB_DESC_ADDR:x} 16; "
+            f"mrd -bin -file {{{f_out}}} 0x{out_addr:x} {(out_len + 3) // 4}",
+            timeout=max(60, timeout_ms / 1000 + 30))
+        desc = struct.unpack(JOB_FMT, f_desc.read_bytes())
+        if desc[12]:
+            raise RuntimeError(f"job failed: {JOB_ERRORS[desc[12]]}, STATUS 0x{desc[10]:x}")
+        return f_out.read_bytes()[:out_len], desc
 
     def close(self):
         self.x.close()
