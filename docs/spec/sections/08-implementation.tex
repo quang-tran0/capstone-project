@@ -270,10 +270,55 @@ LUTs than alone (229 instead of 2\,076: the row multiplexer merges with the PE o
 the array more (2\,110 instead of 143: \sig{acc_out} is now read). The only methodology warning is
 TIMING-18. This is a timing check for the target device, not a test on the board.
 
+\section{\texorpdfstring{\module{a_buffer}}{a\_buffer} and \texorpdfstring{\module{b_tile_buffer}}{b\_tile\_buffer}, 200 MHz}
+\label{sec:impl-buffers}
+
+Tops: \module{a_buffer_ooc} and \module{b_tile_buffer_ooc}, which register every input and every
+output. Clock period \SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{Buffer timing after place and route}
+  \label{tab:impl-buffers-timing}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{Check} & \textbf{\module{a_buffer}} & \textbf{\module{b_tile_buffer}}\\
+    \midrule
+    Setup & WNS \SI{1.625}{\nano\second}, TNS 0 (0 / 1\,274) & WNS \SI{2.892}{\nano\second}, TNS 0 (0 / 609)\\
+    Hold  & WHS \SI{0.011}{\nano\second}, THS 0 & WHS \SI{0.025}{\nano\second}, THS 0\\
+    Pulse width & WPWS \SI{1.700}{\nano\second}, TPWS 0 & WPWS \SI{1.700}{\nano\second}, TPWS 0\\
+    Critical path & URAM $\to$ URAM cascade $\to$ register (2 URAM levels) & URAM output $\to$ register\\
+    Report & \file{hw/synth/reports/a_buffer/} & \file{hw/synth/reports/b_tile_buffer/}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Buffer utilization after place and route}
+  \label{tab:impl-buffers-util}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Block} & \textbf{LUT} & \textbf{FF} & \textbf{URAM} & \textbf{BRAM} & \textbf{DSP}\\
+    \midrule
+    \module{a_buffer}       & 2 & 259 & 6 & 0 & 0\\
+    \module{b_tile_buffer}  & 6 & 135 & 2 & 0 & 0\\
+    XCK26 available         & 117\,120 & 234\,240 & 64 & 144 & 1\,248\\
+    Use (both)              & \SI{0.01}{\percent} & \SI{0.17}{\percent} & \SI{12.5}{\percent} & \SI{0}{\percent} & \SI{0}{\percent}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Reports: \file{timing_target.rpt}, \file{utilization.rpt} and \file{utilization_hier.rpt} in each
+directory. The tools infer exactly the planned 6 and 2 URAM288. The only methodology warning is
+TIMING-18. This is a timing check for the target device, not a test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array}, \module{skew_buffer}, \module{array_drain} and \module{rescale_unit} are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
+\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit} and the two buffers are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -289,17 +334,17 @@ Each row is replaced by post-route numbers when the module is implemented.
     \module{skew_buffer} $\times2$ (measured) & 270 & 328 & 0 & 0 & 0\\
     \module{array_drain} (measured)    & 2\,076 & 564    & 0   & 0 & 0\\
     \module{rescale_unit} $\times16$ (measured) & 10\,336 & 5\,088 & 48 & 0 & 0\\
-    \module{a_buffer}, \module{b_tile_buffer} & 200 & 400 & 0 & 0 & 8\\
+    \module{a_buffer}, \module{b_tile_buffer} (measured) & 8 & 394 & 0 & 0 & 8\\
     \module{gemm_loader}               & 400    & 1\,000 & 0   & 0 & 0\\
     \module{out_packer} with Output FIFO & 460  & 720    & 0   & 0 & 0\\
     \module{gemm_ctrl}, \module{axil_regs}, glue & 800 & 1\,000 & 0 & 0 & 0\\
     \midrule
-    PL core                            & 14\,685 & 12\,908 & 304 & 0 & 8\\
+    PL core                            & 14\,493 & 12\,902 & 304 & 0 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{20\,735} & \textbf{21\,458} & \textbf{304} & \textbf{3} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{20\,543} & \textbf{21\,452} & \textbf{304} & \textbf{3} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{17.7}{\percent} & \SI{9.2}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{17.5}{\percent} & \SI{9.2}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

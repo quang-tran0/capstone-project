@@ -96,3 +96,15 @@ gt_random_test            2
 gt_backpressure_test      2
 gt_kmax_test              1
 gt_vector_test            1
+
+# ---- a_buffer ----
+ab_reset_test             1
+ab_fill_test              1
+ab_backpressure_test      2
+ab_random_test            2
+
+# ---- b_tile_buffer ----
+bt_reset_test             1
+bt_pingpong_test          2
+bt_flags_test             1
+bt_random_test            2

@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -75,6 +75,18 @@
 `include "gemm_tile/gt_kmax_test.sv"
 `include "gemm_tile/gt_vector_test.sv"
 
+// ---- a_buffer, b_tile_buffer ----
+`include "a_buffer/ab_common.sv"
+`include "a_buffer/ab_reset_test.sv"
+`include "a_buffer/ab_fill_test.sv"
+`include "a_buffer/ab_backpressure_test.sv"
+`include "a_buffer/ab_random_test.sv"
+`include "b_tile_buffer/bt_common.sv"
+`include "b_tile_buffer/bt_reset_test.sv"
+`include "b_tile_buffer/bt_pingpong_test.sv"
+`include "b_tile_buffer/bt_flags_test.sv"
+`include "b_tile_buffer/bt_random_test.sv"
+
 task automatic tb_run_test(input string name);
     case (name)
         "pe_reset_test":        pe_reset_test();
@@ -128,6 +140,15 @@ task automatic tb_run_test(input string name);
         "gt_kmax_test":            gt_kmax_test();
         "gt_vector_test":          gt_vector_test();
 
+        "ab_reset_test":           ab_reset_test();
+        "ab_fill_test":            ab_fill_test();
+        "ab_backpressure_test":    ab_backpressure_test();
+        "ab_random_test":          ab_random_test();
+        "bt_reset_test":           bt_reset_test();
+        "bt_pingpong_test":        bt_pingpong_test();
+        "bt_flags_test":           bt_flags_test();
+        "bt_random_test":          bt_random_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -149,4 +170,6 @@ task automatic tb_list_tests();
     $display("  rs_random_test rs_vector_test");
     $display("  gt_reset_test gt_identity_test gt_timing_test gt_random_test");
     $display("  gt_backpressure_test gt_kmax_test gt_vector_test");
+    $display("  ab_reset_test ab_fill_test ab_backpressure_test ab_random_test");
+    $display("  bt_reset_test bt_pingpong_test bt_flags_test bt_random_test");
 endtask

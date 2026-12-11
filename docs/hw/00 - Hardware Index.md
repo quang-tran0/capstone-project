@@ -43,6 +43,8 @@ flowchart TD
 | `array_drain` | [spec §Array Drain](../spec/spec.pdf) | ✅ | ✅ | ✅ 16×16×32 @ 200 MHz, OOC | Reads results one row per cycle, valid/ready |
 | `rescale_unit` | [spec §Rescale Unit](../spec/spec.pdf) | ✅ | ✅ | ✅ 1 unit @ 200 MHz, OOC | Bit-exact with `gemm_job` / `Scale.rescale`; 7-stage pipeline |
 | `gemm_tile` | [spec §GEMM Tile](../spec/spec.pdf) | ✅ | ✅ | ✅ whole tile @ 200 MHz, OOC | Sequencer + skew, array, drain, 16 rescale; bit-exact on real MiniLM tiles |
+| `a_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 6 URAM @ 200 MHz, OOC | Whole A of a job, read latency 3 |
+| `b_tile_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 2 URAM @ 200 MHz, OOC | Ping-pong B tiles, read latency 3 |
 | `tpu_top` | ⬜ | 🔄 skeleton | ⬜ | ⬜ | Top level, later connected to the PS over AXI |
 
 ✅ done · 🔄 in progress · ⬜ not started

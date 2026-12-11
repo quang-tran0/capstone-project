@@ -17,5 +17,9 @@ gemm/array_drain.sv
 gemm/rescale_unit.sv
 gemm/gemm_tile.sv
 
+// ---- memories ----
+mem/a_buffer.sv
+mem/b_tile_buffer.sv
+
 // ---- top ----
 top/tpu_top.sv

@@ -195,6 +195,48 @@ module testbench;
         .busy(gt_busy)
     );
 
+    // ---------------- a_buffer ----------------
+    parameter int AB_DEPTH = 12288;
+    localparam int AB_AW   = $clog2(AB_DEPTH);
+    localparam int BUF_TAG = 8;
+    logic                ab_rst_n = 0, ab_wr_en = 0, ab_req_valid = 0, ab_rd_ready = 0;
+    logic [AB_AW-1:0]    ab_wr_addr = 0, ab_rd_addr = 0;
+    logic [127:0]        ab_wr_data = 0;
+    logic [BUF_TAG-1:0]  ab_tag_in = 0;
+    wire                 ab_req_ready, ab_rd_valid;
+    wire  [127:0]        ab_rd_data;
+    wire  [BUF_TAG-1:0]  ab_rd_tag;
+
+    a_buffer #(.WIDTH(128), .DEPTH(AB_DEPTH), .TAG_WIDTH(BUF_TAG)) u_a_buffer (
+        .clk(clk), .rst_n(ab_rst_n),
+        .wr_en(ab_wr_en), .wr_addr(ab_wr_addr), .wr_data(ab_wr_data),
+        .rd_req_valid(ab_req_valid), .rd_req_ready(ab_req_ready), .rd_addr(ab_rd_addr),
+        .rd_tag_in(ab_tag_in), .rd_valid(ab_rd_valid), .rd_ready(ab_rd_ready),
+        .rd_data(ab_rd_data), .rd_tag(ab_rd_tag)
+    );
+
+    // ---------------- b_tile_buffer ----------------
+    parameter int BT_BANK_DEPTH = 2048;
+    localparam int BT_AW        = $clog2(BT_BANK_DEPTH);
+    logic                bt_rst_n = 0, bt_wr_en = 0, bt_commit = 0, bt_release = 0;
+    logic                bt_req_valid = 0, bt_rd_ready = 0;
+    logic [BT_AW-1:0]    bt_wr_addr = 0, bt_rd_addr = 0;
+    logic [127:0]        bt_wr_data = 0;
+    logic [BUF_TAG-1:0]  bt_tag_in = 0;
+    wire                 bt_bank_ready, bt_tile_valid, bt_req_ready, bt_rd_valid;
+    wire  [127:0]        bt_rd_data;
+    wire  [BUF_TAG-1:0]  bt_rd_tag;
+
+    b_tile_buffer #(.WIDTH(128), .BANK_DEPTH(BT_BANK_DEPTH), .TAG_WIDTH(BUF_TAG)) u_b_tile_buffer (
+        .clk(clk), .rst_n(bt_rst_n),
+        .wr_bank_ready(bt_bank_ready), .wr_en(bt_wr_en), .wr_addr(bt_wr_addr),
+        .wr_data(bt_wr_data), .wr_commit(bt_commit),
+        .rd_tile_valid(bt_tile_valid), .rd_release(bt_release),
+        .rd_req_valid(bt_req_valid), .rd_req_ready(bt_req_ready), .rd_addr(bt_rd_addr),
+        .rd_tag_in(bt_tag_in), .rd_valid(bt_rd_valid), .rd_ready(bt_rd_ready),
+        .rd_data(bt_rd_data), .rd_tag(bt_rd_tag)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;

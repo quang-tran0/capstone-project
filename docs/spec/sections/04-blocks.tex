@@ -986,14 +986,166 @@ $20\times7$ scale product one), 646 LUT and 318 FF; the 72-bit barrel shifter an
 rounding adder take most of the LUTs (\cref{sec:impl-rescale}). The 16 units use 48 DSP.
 
 % ===================================================================
-\section{A Buffer and B Tile Buffer \planned}
+\section{A Buffer and B Tile Buffer}
 \label{sec:buffers}
 
-\module{a_buffer} holds the whole $A$ matrix of a job: 8 row tiles $\times$ 1536 beats of 128 bits in
-6 URAM, written once by \module{gemm_loader} and read by \module{gemm_ctrl} for every column tile.
-\module{b_tile_buffer} holds two $B$ tiles of up to 1536 beats in 2 URAM (ping-pong): the current
-tile is read while the next one is written. Both use the URAM output registers; \module{gemm_ctrl}
-accounts for the read latency \tbd.
+\file{hw/rtl/mem/a_buffer.sv}, \file{hw/rtl/mem/b_tile_buffer.sv}.
+
+\paragraph{Why two kinds of buffer.} The loop order of \cref{sec:tiling} (column tile outer, row
+tile inner) uses the two operands differently:
+\begin{itemize}
+  \item every row tile of $A$ is used again for every column tile, so the \textbf{A Buffer} keeps
+        the \emph{whole} $A$ of a job on chip: up to $L = 128$ rows, i.e.\ 8 row tiles of up to
+        1536 beats, about \SI{192}{\kilo\byte};
+  \item a column tile of $B$ is used for all row tiles once and then never again, so the
+        \textbf{B Tile Buffer} keeps only \emph{one} tile (up to 1536 beats, \SI{24}{\kilo\byte}),
+        plus the next one being loaded (ping-pong). The whole $B$ of a layer (up to
+        $384\times1536$ bytes) would not fit, and need not.
+\end{itemize}
+A beat is 128 bits, 16 INT8 codes, byte 0 = lane 0 (\cref{sec:stream}). Beat $k$ of row tile $rt$
+is at A Buffer address $rt\cdot1536 + k$; beat $k$ of a $B$ tile is at address $k$ of its bank.
+
+\paragraph{Connections.} \Cref{fig:buffers-context} shows both buffers between the GEMM Loader,
+which writes them from the input stream, the GEMM Controller, which reads them, and the GEMM Tile,
+which takes the beats. \Cref{tab:buffers-conn} lists the connections.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_context}
+  \caption{A Buffer and B Tile Buffer in the PL. Solid: data; dotted: control.}
+  \label{fig:buffers-context}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{A Buffer and B Tile Buffer parameters and ports}
+  \label{tab:buffers-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \grouprow{4}{Both buffers}
+    \param{WIDTH}, \param{TAG_WIDTH} & -- & -- & Beat width 128; width of the read tag.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{wr_en}, \sig{wr_addr}, \sig{wr_data} & in & 1, AW, 128 & Write one beat (always taken in
+      the A Buffer).\\
+    \sig{rd_req_valid}, \sig{rd_req_ready} & in, out & 1 & Read request handshake.\\
+    \sig{rd_addr}, \sig{rd_tag_in} & in & AW, \param{TAG_WIDTH} & Address to read; side information.\\
+    \sig{rd_valid}, \sig{rd_ready} & out, in & 1 & Read data handshake.\\
+    \sig{rd_data}, \sig{rd_tag} & out & 128, \param{TAG_WIDTH} & Beat read 3 cycles earlier and its tag.\\
+    \grouprow{4}{A Buffer}
+    \param{DEPTH} & -- & -- & 12\,288 beats ($8\times1536$); AW $= 14$.\\
+    \grouprow{4}{B Tile Buffer}
+    \param{BANK_DEPTH} & -- & -- & 2048 beats per bank; AW $= 11$ (address within a bank).\\
+    \sig{wr_bank_ready} & out & 1 & A bank is free for the loader.\\
+    \sig{wr_commit} & in & 1 & The tile in the write bank is complete.\\
+    \sig{rd_tile_valid} & out & 1 & A complete tile is ready for the controller.\\
+    \sig{rd_release} & in & 1 & The controller is done with the read bank.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{A Buffer and B Tile Buffer connections}
+  \label{tab:buffers-conn}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Port} & \textbf{Connected to}\\
+    \midrule
+    \sig{wr_*}, \sig{wr_commit}, \sig{wr_bank_ready} & GEMM Loader (ROW packets to the A Buffer, COL packets
+      to the B Tile Buffer); \sig{tready} of the stream is low while no bank is free\\
+    \sig{rd_req_*}, \sig{rd_release}, \sig{rd_tile_valid} & GEMM Controller\\
+    \sig{rd_valid}, \sig{rd_data} & GEMM Tile \sig{in_valid}, \sig{in_a} / \sig{in_b}; the controller
+      reads both buffers in the same cycles, so their beats arrive together\\
+    \sig{rd_ready} & GEMM Tile \sig{in_ready}\\
+    \sig{rd_tag} & e.g.\ the last-beat flag of a tile, for the controller\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} Both buffers are UltraRAM (URAM288: 4096 words of 72 bits); a 128-bit beat
+uses two URAMs side by side (\cref{fig:buffers-structure}).
+\begin{description}
+  \item[A Buffer.] 12\,288 beats = 3 URAM deep, \textbf{6 URAM}. The three depths are cascaded:
+        the read data of the addressed depth passes through the URAM cascade to the output.
+  \item[B Tile Buffer.] 2 URAM, each split into bank 0 (addresses 0 to 2047) and bank 1 (2048
+        to 4095). A bank holds a tile of up to 1536 beats; the other 512 words of a bank are free
+        (I10). The bank control keeps the write bank, the read bank and the number of full banks
+        (0, 1 or 2), from which \sig{wr_bank_ready} and \sig{rd_tile_valid} follow.
+  \item[Read pipeline.] The same in both: URAM read, URAM output register, cascade register,
+        so data comes \textbf{3 cycles} after its request (this closes I03). The whole pipeline
+        moves when its output is empty or taken, so it holds under back-pressure, like the
+        Rescale Unit, and its output can feed the GEMM Tile directly.
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_structure}
+  \caption{URAM organisation of the A Buffer and the B Tile Buffer}
+  \label{fig:buffers-structure}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{A Buffer and B Tile Buffer behaviour}
+  \label{tab:buffers-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    BF1 & \sig{rst_n} = 0 empties the read pipeline (\sig{rd_valid} = 0, no request in flight is
+          answered). The A Buffer keeps its contents; the B Tile Buffer has no full bank.\\
+    BF2 & A read returns the word at its address at the edge the request is taken. A read and a
+          write of the same address in the same cycle is not specified.\\
+    BF3 & With \sig{rd_ready} = 1 one beat per cycle; data is valid 3 edges after its request.\\
+    BF4 & While \sig{rd_valid} = 1 and \sig{rd_ready} = 0 the pipeline holds, \sig{rd_req_ready} = 0
+          and the outputs do not change. No beat is lost, repeated or reordered.\\
+    BF5 & \sig{rd_tag} is the \sig{rd_tag_in} of the same request.\\
+    BF6 & B Tile Buffer: \sig{wr_bank_ready} = (full banks $< 2$), \sig{rd_tile_valid} = (full banks
+          $> 0$).\\
+    BF7 & B Tile Buffer: \sig{wr_commit} makes the write bank full and moves the write side to the
+          other bank; \sig{rd_release} frees the read bank and moves the read side. Both in one
+          cycle are allowed.\\
+    BF8 & B Tile Buffer: writes go to the write bank, reads to the read bank of the cycle the
+          request is taken; writing tile $n+1$ never changes tile $n$.\\
+    BF9 & B Tile Buffer: \sig{wr_en} and \sig{wr_commit} are ignored while no bank is free;
+          \sig{rd_release} is ignored while no bank is full.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Read timing example.} \Cref{fig:buffers-wave} shows four requests $a_0$ to $a_3$ taken
+at steps 0 to 3. $D_0$ is valid after step 2, three edges after its request (BF3). In cycle 4
+\sig{rd_ready} = 0: $D_1$ stays on \sig{rd_data}, the pipeline holds and \sig{rd_req_ready} is 0
+for that cycle (BF4). $D_1$ to $D_3$ are then taken at steps 5, 6 and 7.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_wave}
+  \caption{Read port with four requests and one cycle of back-pressure}
+  \label{fig:buffers-wave}
+\end{figure}
+
+\paragraph{Ping-pong example.} \Cref{fig:buffers-pingpong} follows three $B$ tiles. The loader
+writes T0 into bank 0 and commits it; \sig{rd_tile_valid} rises and the controller reads T0 while
+the loader writes T1 into bank 1. After the commit of T1 both banks are full and
+\sig{wr_bank_ready} falls: the loader waits (the input stream is stalled). When the controller
+releases T0, bank 0 is free again, the loader writes T2 into it, and the controller goes on with T1
+from bank 1.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_pingpong}
+  \caption{B Tile Buffer ping-pong over three tiles (not to scale)}
+  \label{fig:buffers-pingpong}
+\end{figure}
+
+\paragraph{Mapping.} \module{a_buffer}: 6 URAM, 2 LUT, 259 FF; \module{b_tile_buffer}: 2 URAM,
+6 LUT, 135 FF; no BRAM or DSP (\cref{sec:impl-buffers}).
 
 % ===================================================================
 \section{GEMM Tile}

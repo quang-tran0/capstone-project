@@ -1,0 +1,31 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Fri Dec 11 13:44:56 2026
+| Host         : gnauq-laptop running 64-bit Arch Linux
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone-project/hw/synth/reports/a_buffer/utilization_hier.rpt
+| Design       : a_buffer_ooc
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------+----------+------------+------------+---------+------+-----+--------+--------+------+------------+
+|     Instance     |  Module  | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++------------------+----------+------------+------------+---------+------+-----+--------+--------+------+------------+
+| a_buffer_ooc     |    (top) |          2 |          1 |       0 |    1 | 551 |      0 |      0 |    6 |          0 |
+|   (a_buffer_ooc) |    (top) |          0 |          0 |       0 |    0 | 292 |      0 |      0 |    0 |          0 |
+|   u_buf          | a_buffer |          2 |          1 |       0 |    1 | 259 |      0 |      0 |    6 |          0 |
++------------------+----------+------------+------------+---------+------+-----+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

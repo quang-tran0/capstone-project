@@ -1,0 +1,27 @@
+% A Buffer and B Tile Buffer between the GEMM Loader, the GEMM Controller and the GEMM Tile.
+% Included by 04-blocks. Solid: data; dotted: control.
+% Grid: columns cA (loader), cB (buffers, controller between them), cC (GEMM Tile);
+% rows rA (A Buffer), rM (controller), rB (B Tile Buffer), rL (loader control route).
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \def\cA{0} \def\cB{58} \def\cC{116}
+  \def\rA{22} \def\rM{0} \def\rB{-22} \def\rL{-36}
+
+  \node[blk, minimum width=26mm, minimum height=56mm] (ld) at (\cA,\rM) {GEMM Loader};
+  \node[mem, minimum width=30mm] (abuf) at (\cB,\rA) {A Buffer};
+  \node[blk, minimum width=30mm] (ctrl) at (\cB,\rM) {GEMM Controller};
+  \node[mem, minimum width=30mm] (bbuf) at (\cB,\rB) {B Tile Buffer};
+  \node[blk, minimum width=26mm, minimum height=56mm] (tile) at (\cC,\rM) {GEMM Tile};
+
+  % data: beats in from the loader, out to the tile
+  \draw[->, thick] (ld.east |- abuf.west) -- node[above, lbl] {A beats} (abuf.west);
+  \draw[->, thick] (ld.east |- bbuf.west) -- node[above, lbl] {B beats} (bbuf.west);
+  \draw[->, thick] (abuf.east) -- node[above, lbl] {A beat} (tile.west |- abuf.east);
+  \draw[->, thick] (bbuf.east) -- node[above, lbl] {B beat} (tile.west |- bbuf.east);
+
+  % control: the controller reads both buffers and releases B tiles
+  \draw[->, densely dotted] (ctrl.north) -- node[right, lbl] {read} (abuf.south);
+  \draw[->, densely dotted] (ctrl.south) -- node[right, lbl] {read, release} (bbuf.north);
+  % control: the loader commits B tiles and waits for a free bank
+  \draw[<->, densely dotted] (bbuf.south) -- (\cB,\rL) -- (\cA,\rL) -- (ld.south);
+  \node[lbl, anchor=north] at ({(\cA+\cB)/2}, \rL) {commit, bank ready};
+\end{tikzpicture}

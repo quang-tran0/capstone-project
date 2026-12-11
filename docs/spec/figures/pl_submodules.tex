@@ -24,8 +24,8 @@
   \node[sub, planned] (packer) at (\cA,\rE) {Output Packer};
 
   % ---------------- buffers column ----------------
-  \node[sub=24mm, mem, planned] (bbuf)  at (\cB,\rA) {B Tile Buffer};
-  \node[sub=24mm, mem, planned] (abuf)  at (\cB,\rB) {A Buffer};
+  \node[sub=24mm, mem]          (bbuf)  at (\cB,\rA) {B Tile Buffer};
+  \node[sub=24mm, mem]          (abuf)  at (\cB,\rB) {A Buffer};
   \node[sub=24mm, mem, planned] (sbuf)  at (\cB,\rC) {Scale \& Bias};
   \node[sub=24mm, mem]          (ofifo) at (\cB,\rE) {Output FIFO};
 
