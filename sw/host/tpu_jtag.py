@@ -187,6 +187,20 @@ class Board:
         mb["upload_bytes"], mb["download_bytes"] = len(blob), len(out_blob)
         return outputs, results, mb
 
+    def command(self, cmd, timeout_ms=60000):
+        """Submits a mailbox command (CMD_SYNC = 1, CMD_EMBED = 2) and waits for it."""
+        self.seq = (getattr(self, "seq", None) or self.mailbox()["seq"]) + 1 & 0xFFFFFFFF
+        mb = MAILBOX_ADDR
+        self.x.run(
+            'targets -set -nocase -filter {name =~ "APU*"}; '
+            f"mwr 0x{mb + 0x3C:x} {cmd}; mwr 0x{mb + 0x10:x} {self.seq}; "
+            f"set _t 0; while {{[mrd -value 0x{mb + 0x14:x}] != {self.seq}}} {{ "
+            f"after 1; if {{[incr _t] > {timeout_ms}}} {{ error \"runner timeout\" }} }}",
+            timeout=max(60, timeout_ms / 1000 + 30))
+        mbox = self.mailbox()
+        self.write32(mb + 0x3C, 0)                      # back to CMD_JOBS
+        return mbox
+
     def run_one(self, dim_k, dim_mt, dim_nt, batch, stream, out_len, w_addr=0, w_len=0,
                 in_addr=JOB_DATA_ADDR, timeout_ms=10000):
         """One job in one xsdb round trip: write the stream and the descriptor, submit,
