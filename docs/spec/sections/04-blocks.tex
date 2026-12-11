@@ -16,7 +16,8 @@ and forwards $A$ to the right and $B$ downwards one step later (\cref{fig:pe}).
 \begin{figure}[H]
   \centering
   \input{figures/pe_internal}
-  \caption{PE internal structure}
+  \caption[PE internal structure]{PE internal structure. Grey boxes with a clock mark are registers; /$n$ is a bus width
+    in bits.}
   \label{fig:pe}
 \end{figure}
 
@@ -881,7 +882,8 @@ at once when its last stage is empty or taken, so \sig{in_ready} = $\neg$\sig{ou
 \begin{figure}[H]
   \centering
   \input{figures/rescale_internal}
-  \caption{Rescale Unit pipeline}
+  \caption[Rescale Unit pipeline]{Rescale Unit pipeline: each stage ends in a register (grey bar). /$n$ is the width of
+    the value on the main path; $m$, $s$, the bias and the valid bit travel alongside.}
   \label{fig:rescale-internal}
 \end{figure}
 

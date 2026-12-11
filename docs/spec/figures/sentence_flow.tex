@@ -1,6 +1,7 @@
 % MVP software flow for one sentence; shaded boxes run in the PL. Details in 06-programming.
+% Edge labels give the tensor shape per sentence (as in ML accelerator papers).
 % The boxes outside the layer loop stand 9 mm off it, so the loop border touches no box.
-\begin{tikzpicture}[node distance=4mm,
+\begin{tikzpicture}[node distance=5mm,
     ps/.style={blk, fill=white, minimum width=48mm, minimum height=7mm},
     pl/.style={blk, minimum width=48mm, minimum height=7mm}]
   \node[ps] (tok) {Tokenize \& Embed};
@@ -19,9 +20,15 @@
   \node[ps, below=of f2]  (ln2) {Residual \& LayerNorm};
   \node[ps, below=9mm of ln2] (pool){Pooling \& Cosine};
 
-  \foreach \src/\dst in {tok/q1, q1/qkv, qkv/qq, qq/sc, sc/sm, sm/cx, cx/q2, q2/ao, ao/ln1, ln1/f1,
-                         f1/g, g/f2, f2/ln2, ln2/pool}
-    \draw[->] (\src) -- (\dst);
+  % every edge carries the shape of the tensor on it (L tokens, 12 heads)
+  \foreach \src/\dst/\shp in {q1/qkv/{L\times384}, qkv/qq/{L\times1152},
+      qq/sc/{L\times1152}, sc/sm/{12\times L\times L}, sm/cx/{12\times L\times L},
+      cx/q2/{L\times384}, q2/ao/{L\times384}, ao/ln1/{L\times384}, ln1/f1/{L\times384},
+      f1/g/{L\times1536}, g/f2/{L\times1536}, f2/ln2/{L\times384}}
+    \draw[->] (\src) -- node[right, lbl, inner sep=1.5pt] {$\shp$} (\dst);
+  % the two edges that cross the loop border: label on the stretch outside it
+  \draw[->] (tok) -- node[pos=0.25, right, lbl, inner sep=1.5pt] {$L\times384$} (q1);
+  \draw[->] (ln2) -- node[pos=0.75, right, lbl, inner sep=1.5pt] {$L\times384$} (pool);
 
   \node[group, fit=(q1)(ln2)] (layer) {};
   \draw[->] (ln2.east) -- ++(9mm,0) |- (q1.east)

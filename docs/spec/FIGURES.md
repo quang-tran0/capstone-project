@@ -98,19 +98,62 @@ A figure is done when every item holds. Go through them one by one on the render
     or two equivalent outputs, draw them mirrored about one centre column, with the arrows out of
     the shared block leaving one edge at symmetric points.
 
+## Datapath notation
+
+Borrowed from the sample report (`docs/sample-report/`, Fig. 3.1 and 4.1-4.5) and from the usual
+schematic conventions: the slash with a count for a multi-bit bus (IEEE Std 315 / IEC 60617), the
+clock triangle for an edge-triggered input (IEEE Std 91 / IEC 60617-12). There is no standard for
+block diagrams as a whole; these marks are the part every hardware reader knows. Use them where
+widths and register boundaries are what the reader needs (RTL internals, system buses), not in
+every figure.
+
+20. **Bus widths**: a multi-bit wire whose width matters carries a slash and its width,
+    `pic{bw=32}` on a horizontal wire (width above), `pic{bwb=..}` when the wire's name is
+    already above it, `pic{bwr=..}` / `pic{bwl=..}` on a vertical wire. Widths come from the RTL
+    or the port table. Single-bit wires get no mark. Place the slash on a free stretch, clear of
+    arrow heads, borders and other labels (rule 15).
+21. **Registers**: a flip-flop register is grey (`regfill`) with a clock triangle on its bottom
+    edge: `reg` for a named register, `ffbar` for an unnamed pipeline register closing a stage.
+    Combinational logic stays blue, memories orange. Do not hang anything on the clock triangle
+    (move feedback wires off the centre of the bottom edge).
+22. **Detail line**: a box may carry one or two short detail lines under its title,
+    `{Title\bdetail{detail}}` (enable/clear of a register, the role of a PS block). Keep them
+    short enough that the box keeps the width of its column.
+23. **Zoom**: when a figure shows one block of an overview in detail inside the same figure, join
+    the block to the detail frame with two `zoom` lines (dashed grey) from its bottom corners to
+    the frame's top corners. Prefer a separate figure when the detail is large.
+
+## Print rules from publishers
+
+From the IEEE author graphics guidelines and the usual practice of IC / FPGA accelerator papers
+(architecture figure first, then microarchitecture, dataflow, timing, results). Figures print at
+100 %, so the sizes below are the real ones.
+
+24. **Font**: figure text is sans-serif (Latin Modern Sans, standing in for the Helvetica/Arial
+    IEEE recommends); signal names stay typewriter, maths stays maths. Set once in
+    `figstyle.tex` (`execute at begin picture={\sffamily}`); a figure never forces `\rmfamily`.
+25. **Sizes**: no text under 7 pt, i.e. `\scriptsize` is the smallest size in a figure (the
+    spec is set in 10 pt, so `\tiny` is 5 pt, below IEEE's 6 pt floor). Lines are at least
+    0.5 pt. When a label no longer fits, make room (rule 15); do not go back to `\tiny`.
+26. **Colour is not the only key**: a figure must still read in greyscale. Where colour tells
+    two things apart (A orange, B teal), a label or the line style says it too.
+27. **Dataflow edges carry shapes**: in a model or software flow, each edge gives the shape of
+    the tensor on it ($L\times384$, $12\times L\times L$), as ML accelerator papers do.
+
 ## Style
 
 - Units: `x=1mm, y=1mm`. Shared colours and styles (`blk`, `mem`, `vc`, `planned`, `sig`, `lbl`,
   tikz-timing settings) are in `preamble/figstyle.tex`; do not redefine them per figure.
 - Boxes carry a short plain title ("GEMM Loader", "A Buffer"), not the RTL module name; details go
   in the text next to the figure (see `README.md`).
-- Fill: `blkblue` logic, `blkorange` memory, `blkgreen` verification. Border: solid when the RTL
+- Fill: `blkblue` logic, `blkorange` memory, `regfill` (grey) flip-flop registers, `blkgreen`
+  verification. Border: solid when the RTL
   exists, dashed (`planned`) when it does not.
 - Arrays and operands: `arraybg`/`arrayedge` for the array container, `pefill`/`peedge` for PE
   cells, `pehot` for a highlighted PE, `aline` (orange) for A, `bline` (teal) for B. All defined
   in `preamble/figstyle.tex`; do not redefine them in a figure.
-- Fonts: `\small` in boxes, `\scriptsize` for group titles and arrow labels, `\tiny` only for port
-  names outside the outline.
+- Fonts: `\small` in boxes, `\scriptsize` for everything else (group titles, arrow labels, port
+  names, bus widths, detail lines). No `\tiny` (rule 25).
 - One comment line at the top of each figure says what it shows and where it is included.
 
 ## Lesson log
@@ -129,3 +172,5 @@ Each entry: date, figure, what was asked, the rule it produced.
 | 2026-12-07 | `pl_submodules` (Fig. 1.2), all array figures | Use the same array colours in Fig. 1.2; the grey container background sank into the page, make it a light blue instead. | 14 |
 | 2026-12-07 | array colours (Fig. 1.2, 4.3, 4.8) | Several palettes were tried (white-cell, coral/teal, petrol); the team kept the light-blue container and indigo cells, only with a slightly lighter cell fill (`pefill` 228,234,252, `pehot` 186,202,248). A container must never take the colour of a data path (a petrol array looked like Skew Buffer B). | 14 |
 | 2026-12-07 | all remaining figures (1.1, 3.1, 4.2, 4.6, 4.7, 4.9, 4.11-4.14, 4.16, 4.17, 6.1, 7.1) | "Fix all remaining figures." Found: two figures wider than the text (4.16, 4.17); cycle lines crossing data labels in every waveform; FIFO internals with jogs, a long detour for `level` and parallel lines; labels touching group borders (1.1, 7.1); the layer-loop border touching boxes (6.1); a DUT drawn as memory and a fan-out without a dot (7.1); the old white/blue PE grid in 3.1, 4.9, 4.12; outputs sharing one arrow and side-by-side control lines (4.13). Fig. 2.1, 4.1, 4.5, 4.10 passed unchanged. | 1, 5, 9, 14, 15, 17-19 |
+| 2026-12-11 | `system_overview` (1.1), `pl_submodules` (1.2), `pe_internal` (4.1), `rescale_internal` | Apply the style of the sample report where it helps. Added bus-width slashes, grey registers with clock marks, detail lines in boxes; kept the team's colours. A pic drawn on a path with `->` inherits the arrow tip: pics use `\draw[-, ...]`. | 20-23 |
+| 2026-12-11 | all figures | Match how IC/FPGA papers and IEEE guidelines present figures. Sans-serif text, `\tiny` (5 pt) raised to `\scriptsize` (7 pt) everywhere, 0.5 pt lines; fixed what the bigger text broke (Rescale pipeline width, labels in the array figure, serif lane names in `skew_lanes`); tensor shapes on the edges of `sentence_flow`. | 24-27 |

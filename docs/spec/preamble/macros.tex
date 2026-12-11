@@ -28,7 +28,7 @@
   \begin{center}
   \begin{tikzpicture}[x=0.48cm, y=1.9cm]
     \foreach \b in {0,...,31}
-      \node[font=\tiny] at ({31-\b+0.5}, 0.12) {\b};
+      \node[font=\scriptsize] at ({31-\b+0.5}, 0.12) {\b};
     \foreach \msb/\lsb/\name/\kind in {#1} {
       \pgfmathsetmacro{\xl}{31-\msb}
       \pgfmathsetmacro{\xr}{32-\lsb}
@@ -48,4 +48,4 @@
   {\bottomrule\endtabularx\par}
 
 % Small grey one-line description under a module name inside a figure box.
-\newcommand{\desctext}[1]{{\tiny\color{black!70}#1}}
+\newcommand{\desctext}[1]{{\scriptsize\color{black!70}#1}}

@@ -7,7 +7,7 @@
     reg/.style={blk, fill=white, minimum width=24mm, minimum height=8mm},
     logic/.style={blk, minimum width=26mm, minimum height=8mm},
     word/.style={draw, fill=white, minimum width=20mm, minimum height=4mm, inner sep=0pt,
-                 font=\tiny}]
+                 font=\scriptsize}]
   % ---------------- grid ----------------
   \def\cW{28} \def\cM{65} \def\cR{102}       % write side, centre, read side
   \def\rM{0}  \def\rP{-27} \def\rC{-42} \def\rL{-60}
@@ -18,7 +18,7 @@
   \node[anchor=north, font=\small] at (mem.north) {Memory};
   \node[word] at (\cM, 3)  {word 0};
   \node[word] at (\cM, -1) {word 1};
-  \node[font=\tiny] at (\cM, -4.8) {$\vdots$};
+  \node[font=\scriptsize] at (\cM, -4.8) {$\vdots$};
   \node[word] at (\cM, -8.5) {word DEPTH$-$1};
 
   % ---------------- registers and logic ----------------

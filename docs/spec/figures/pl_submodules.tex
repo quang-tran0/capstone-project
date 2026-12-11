@@ -1,5 +1,6 @@
 % PL hierarchy: every submodule of tpu_top. Solid = RTL exists, dashed = planned.
 % Box labels are short plain names; module names and details are in 01-introduction.
+% /n marks the width of the outside buses (FIGURES.md, datapath notation).
 % Layout follows FIGURES.md: boxes sit on a grid of 4 columns x 5 rows, so every
 % data path is one straight line or one bend; control is dotted and has its own path.
 \begin{tikzpicture}[x=1mm, y=1mm,
@@ -78,12 +79,12 @@
   \node[lbl, anchor=west] at (78.5,-74) {ctrl};
 
   % ---------------- outside the PL ----------------
-  \draw[<->] (-10,\rA) -- (regs.west);
-  \node[font=\tiny, anchor=south east] at (-1,\rA+0.4) {AXI4-Lite};
-  \draw[->]  (-10,\rB) -- (loader.west);
-  \node[font=\tiny, anchor=south east] at (-1,\rB+0.4) {AXIS in};
-  \draw[->]  (packer.west) -- (-10,\rE);
-  \node[font=\tiny, anchor=south east] at (-1,\rE+0.4) {AXIS out};
+  \draw[<->] (-10,\rA) -- pic[pos=0.3]{bwb=32} (regs.west);
+  \node[font=\scriptsize, anchor=south east] at (-1,\rA+0.4) {AXI4-Lite};
+  \draw[->]  (-10,\rB) -- pic[pos=0.3]{bwb=128} (loader.west);
+  \node[font=\scriptsize, anchor=south east] at (-1,\rB+0.4) {AXIS in};
+  \draw[->]  (packer.west) -- pic[pos=0.7]{bwb=128} (-10,\rE);
+  \node[font=\scriptsize, anchor=south east] at (-1,\rE+0.4) {AXIS out};
   \draw[->]  (regs.north) -- (\cA,4) node[above, lbl] {IRQ};
 
   % ---------------- legend ----------------
