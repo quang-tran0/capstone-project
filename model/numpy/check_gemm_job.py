@@ -103,6 +103,87 @@ class Exporter:
 EXPORT = Exporter()
 
 
+class TileExporter:
+    """Whole N x N output tiles (gemm_tile test vectors, T14): A and B beats, fields, result.
+
+    Rows / columns missing at the edge of a job are padded with zero codes and zero
+    fields, as on the PL (spec, Padding); the expected result of the padded tile is
+    recomputed with gemm_job.
+    """
+
+    def __init__(self, tiles_per_kind=0, n=16, seed=11):
+        self.tiles_per_kind = tiles_per_kind
+        self.n = n
+        self.rng = np.random.default_rng(seed)
+        self.tiles = defaultdict(list)
+
+    def add(self, kind, a, b, fields):
+        if len(self.tiles[kind]) >= self.tiles_per_kind:
+            return
+        if self.rng.random() > 0.3 and self.tiles[kind]:      # spread over layers / heads
+            return
+        n = self.n
+        a = np.asarray(a, dtype=np.int64)
+        b = np.asarray(b, dtype=np.int64)
+        rt = self.rng.integers(-(-a.shape[0] // n))
+        ct = self.rng.integers(-(-b.shape[1] // n))
+        rows = slice(rt * n, min((rt + 1) * n, a.shape[0]))
+        cols = slice(ct * n, min((ct + 1) * n, b.shape[1]))
+        m, c = rows.stop - rows.start, cols.stop - cols.start
+
+        def pad(v, length, axis_len):
+            out = np.zeros(axis_len, dtype=np.int64)
+            out[:length] = v
+            return out
+
+        ta = np.zeros((n, a.shape[1]), dtype=np.int64); ta[:m] = a[rows]
+        tb = np.zeros((b.shape[0], n), dtype=np.int64); tb[:, :c] = b[:, cols]
+        bias = None if fields["bias"] is None else np.asarray(fields["bias"])[cols]
+        tile = dict(
+            kind=kind, k=a.shape[1],
+            m_row=pad(np.asarray(fields["m_row"])[rows], m, n),
+            s_row=pad(np.asarray(fields["s_row"])[rows], m, n),
+            m_col=pad(np.asarray(fields["m_col"])[cols], c, n),
+            n_col=pad(np.asarray(fields["n_col"])[cols], c, n),
+            bias=pad(0 if bias is None else bias, c, n), a=ta, b=tb, rows=m, cols=c)
+        tile["c"], tile["overflow"] = gemm_job(ta, tb, tile["m_row"], tile["s_row"],
+                                               tile["m_col"], tile["n_col"], tile["bias"])
+        self.tiles[kind].append(tile)
+
+    def write(self, path):
+        lines = ["// gemm_tile vectors (check_gemm_job.py --export-tiles). Per tile:",
+                 "//   TILE <kind> <K> <rows> <cols>     rows/cols: real size before padding",
+                 "//   R <m_row> <s_row>                 x N   (hex, s_row 7-bit two's complement)",
+                 "//   C <m_col> <n_col> <bias>          x N   (bias 32-bit two's complement)",
+                 "//   A <lane 0> .. <lane N-1>          x K   beat k = A[0..N-1][k], 8-bit hex",
+                 "//   B <lane 0> .. <lane N-1>          x K   beat k = B[k][0..N-1]",
+                 "//   E <C[i][0]> .. <C[i][N-1]> <ovf>  x N   result row i, overflow mask (bit j)"]
+        count = 0
+        for kind, tiles in self.tiles.items():
+            for t in tiles:
+                lines.append(f"TILE {kind} {t['k']} {t['rows']} {t['cols']}")
+                for i in range(self.n):
+                    lines.append(f"R {t['m_row'][i]:05x} {t['s_row'][i] & 0x7f:02x}")
+                for j in range(self.n):
+                    lines.append(f"C {t['m_col'][j]:02x} {t['n_col'][j]:02x} "
+                                 f"{t['bias'][j] & 0xffffffff:08x}")
+                for k in range(t["k"]):
+                    lines.append("A " + " ".join(f"{v & 0xff:02x}" for v in t["a"][:, k]))
+                for k in range(t["k"]):
+                    lines.append("B " + " ".join(f"{v & 0xff:02x}" for v in t["b"][k, :]))
+                for i in range(self.n):
+                    mask = sum(1 << j for j in range(self.n) if t["overflow"][i, j])
+                    lines.append("E " + " ".join(f"{v & 0xffffffff:08x}" for v in t["c"][i])
+                                 + f" {mask:04x}")
+                count += 1
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text("\n".join(lines) + "\n")
+        print(f"exported {count} tiles to {path}")
+
+
+TILES = TileExporter()
+
+
 LINEAR_KINDS = {"attention.self.query": "query", "attention.self.key": "key",
                 "attention.self.value": "value", "attention.output.dense": "attn_out",
                 "intermediate.dense": "ffn1", "output.dense": "ffn2"}
@@ -125,6 +206,7 @@ def install_checks():
         STATS.record(_kind(self.name), c, overflow, output.raw.reshape(c.shape), fields)
         EXPORT.add(_kind(self.name), x.codes.raw.reshape(-1, k), self.weight.codes.raw, fields,
                    c, overflow)
+        TILES.add(_kind(self.name), x.codes.raw.reshape(-1, k), self.weight.codes.raw, fields)
         return output
 
     linear_module.Linear.forward_quantized = checked_forward
@@ -178,6 +260,7 @@ def install_checks():
                 c, overflow = gemm_job(q.codes.raw[b, h], k.codes.raw[b, h].T, **fields)
                 STATS.record("score", c, overflow, scores[b, h], fields)
                 EXPORT.add("score", q.codes.raw[b, h], k.codes.raw[b, h].T, fields, c, overflow)
+                TILES.add("score", q.codes.raw[b, h], k.codes.raw[b, h].T, fields)
 
                 fields = {n: (np.asarray(val)[b, h].reshape(-1) if val is not None else None)
                           for n, val in cf.items()}
@@ -185,6 +268,7 @@ def install_checks():
                 STATS.record("context", c, overflow, expected_context[b, h], fields)
                 EXPORT.add("context", probabilities.raw[b, h], v.codes.raw[b, h], fields, c,
                            overflow)
+                TILES.add("context", probabilities.raw[b, h], v.codes.raw[b, h], fields)
         return context
 
     attention_module.SelfAttention.__call__ = checked_call
@@ -232,9 +316,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--export", help="write rescale_unit test vectors to this file")
     parser.add_argument("--per-kind", type=int, default=500, help="vectors per job type")
+    parser.add_argument("--export-tiles", help="write gemm_tile test vectors to this file")
+    parser.add_argument("--tiles-per-kind", type=int, default=2, help="tiles per job type")
     args = parser.parse_args()
     if args.export:
         EXPORT.per_kind = args.per_kind
+    if args.export_tiles:
+        TILES.tiles_per_kind = args.tiles_per_kind
 
     synthetic_failures = synthetic_check()
     install_checks()
@@ -254,6 +342,8 @@ def main():
     failed = sum(STATS.mismatches.values()) + synthetic_failures
     if args.export and failed == 0:
         EXPORT.write(args.export)
+    if args.export_tiles and failed == 0:
+        TILES.write(args.export_tiles)
     print("\nRESULT:", "PASS, bit exact" if failed == 0 else f"FAIL, {failed} mismatches")
     return 1 if failed else 0
 

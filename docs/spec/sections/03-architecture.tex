@@ -217,7 +217,8 @@ for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
 DDR exactly once per job (21.48~MB per sentence, independent of $L$). The opposite order would
 re-read the weights once per row tile and need 3.2~GB/s of weights, the whole HP-port bandwidth.
 
-\paragraph{Cost of one tile.} One output tile takes $K + 48$ cycles (\cref{tab:tile-cycles}).
+\paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles (\cref{tab:tile-cycles}),
+measured on the GEMM Tile RTL (\cref{tab:gemm-tile-phases}).
 
 \begin{table}[H]
   \centering
@@ -231,9 +232,10 @@ re-read the weights once per row tile and need 3.2~GB/s of weights, the whole HP
     Stream     & $K$ & One $A$ beat and one $B$ beat per step.\\
     Flush      & 30  & Lane 15 enters 15 steps late, then needs 15 hops to PE $(15,15)$.\\
     Drain      & 16  & \module{array_drain} reads one accumulator row per cycle.\\
-    Overhead   & 2   & \sig{acc_clear} and the handshake to the drain.\\
+    Overhead   & 3   & \sig{acc_clear}, the drain start and the next command; one of them is the
+                         beat register before the skew buffers.\\
     \midrule
-    \textbf{Total} & $\mathbf{K+48}$ & \\
+    \textbf{Total} & $\mathbf{K+49}$ & \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -261,7 +263,7 @@ re-read the weights once per row tile and need 3.2~GB/s of weights, the whole HP
 \section{Performance Budget}
 \label{sec:budget-perf}
 
-\Cref{tab:tile-cost} applies the $K + 48$ cost of \cref{tab:tile-cycles} to one encoder layer at
+\Cref{tab:tile-cost} applies the $K + 49$ cost of \cref{tab:tile-cycles} to one encoder layer at
 $L = 128$.
 
 \begin{table}[H]
@@ -273,14 +275,14 @@ $L = 128$.
     \toprule
     \textbf{Product} & $M$ & $K$ & $N$ & \textbf{MT $\times$ NT} & \textbf{Tiles} & \textbf{Cycles / tile} & \textbf{Cycles}\\
     \midrule
-    QKV                       & 128 & 384  & 1152 & $8\times72$ & 576 & 432  & 248\,832\\
-    Score, $\times12$ heads   & 128 & 32   & 128  & $8\times8$  & 768 & 80   & 61\,440\\
-    Context, $\times12$ heads & 128 & 128  & 32   & $8\times2$  & 192 & 176  & 33\,792\\
-    Attention dense           & 128 & 384  & 384  & $8\times24$ & 192 & 432  & 82\,944\\
-    FFN1                      & 128 & 384  & 1536 & $8\times96$ & 768 & 432  & 331\,776\\
-    FFN2                      & 128 & 1536 & 384  & $8\times24$ & 192 & 1584 & 304\,128\\
+    QKV                       & 128 & 384  & 1152 & $8\times72$ & 576 & 433  & 249\,408\\
+    Score, $\times12$ heads   & 128 & 32   & 128  & $8\times8$  & 768 & 81   & 62\,208\\
+    Context, $\times12$ heads & 128 & 128  & 32   & $8\times2$  & 192 & 177  & 33\,984\\
+    Attention dense           & 128 & 384  & 384  & $8\times24$ & 192 & 433  & 83\,136\\
+    FFN1                      & 128 & 384  & 1536 & $8\times96$ & 768 & 433  & 332\,544\\
+    FFN2                      & 128 & 1536 & 384  & $8\times24$ & 192 & 1585 & 304\,320\\
     \midrule
-    \textbf{Layer}            &     &      &      &             &     &      & \textbf{1\,062\,912}\\
+    \textbf{Layer}            &     &      &      &             &     &      & \textbf{1\,065\,600}\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -294,8 +296,8 @@ $L = 128$.
     \toprule
     \textbf{Item} & \textbf{Latency} & \textbf{Note}\\
     \midrule
-    One layer, compute      & \SI{5.315}{\milli\second} & \num{1062912} cycles at \SI{200}{\mega\hertz}.\\
-    12 layers, compute      & \SI{63.8}{\milli\second}  & \SI{87.9}{\percent} array utilization.\\
+    One layer, compute      & \SI{5.328}{\milli\second} & \num{1065600} cycles at \SI{200}{\mega\hertz}.\\
+    12 layers, compute      & \SI{63.9}{\milli\second}  & \SI{87.6}{\percent} array utilization.\\
     PL engine with DMA      & \SI{71.1}{\milli\second}  & Assumes a beat on \SI{50}{\percent} of cycles; target $\le$ \SI{100}{\milli\second}.\\
     End to end, PS in C     & $\approx$\SI{402}{\milli\second} & \\
     End to end, PS in NumPy & $\approx$\SI{1.9}{\second} & \\
@@ -339,7 +341,7 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
      6 & \module{rescale_unit}   & \file{gemm/rescale_unit.sv}   & \stdone & \stdone & \stdone & Rescale to \qf{16} ($\times16$).\\
      7 & \module{a_buffer}       & \file{mem/}                   & \stnone & \stnone & \stnone & Whole $A$ of a job, URAM.\\
      8 & \module{b_tile_buffer}  & \file{mem/}                   & \stnone & \stnone & \stnone & Ping-pong $B$ tile, URAM.\\
-     9 & \module{gemm_tile}      & \file{gemm/}                  & \stnone & \stnone & \stnone & 4 + 2 + 5 + 6 wired.\\
+     9 & \module{gemm_tile}      & \file{gemm/gemm_tile.sv}      & \stdone & \stdone & \stdone & 4 + 2 + 5 + 6 wired.\\
     10 & \module{gemm_loader}    & \file{axi/}                   & \stnone & \stnone & \stnone & AXIS in $\to$ buffers, scales.\\
     11 & \module{out_packer}     & \file{axi/}                   & \stnone & \stnone & \stnone & Rows $\to$ AXIS out, \sig{tlast}.\\
     12 & \module{gemm_ctrl}      & \file{ctrl/}                  & \stnone & \stnone & \stnone & Job FSM, tile loops.\\

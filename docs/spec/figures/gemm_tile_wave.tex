@@ -1,0 +1,21 @@
+% GEMM Tile phases of one tile and the command of the next, no stalls. Included by 04-blocks.
+% Time is not to scale: each phase carries its cycle count. Ports not drawn: cmd_k and the
+% command fields (taken with cmd_valid), in_a / in_b (shown as one row), out_data and
+% out_overflow (with out_row), rst_n held at 1. out_last rises with row 15, after the
+% drawn window (16 + 7 cycles after the drain start).
+\begin{tikztimingtable}
+  phase        & 2D{idle} 2D{clear} 6D{stream, $K$} 4D{flush, 30} 2D{start} 5D{drain, 16} 2D{clear} \\
+  cmd\_valid   & 1L 1H 14L 5H 2L \\
+  cmd\_ready   & 2H 18L 1H 2L \\
+  in\_valid    & 4L 6H 13L \\
+  in\_ready    & 4L 6H 13L \\
+  in\_a, in\_b & 4U 6D{$K$ beats} 13U \\
+  busy         & 2L 21H \\
+  out\_valid   & 19L 4H \\
+  out\_row     & 19U 4D{0, 1, 2 \dots} \\
+  out\_last    & 23L \\
+\extracode
+  \begin{scope}[on background layer={semithick, dotted, gray}]
+    \vertlines{2,4,10,14,16,21}
+  \end{scope}
+\end{tikztimingtable}

@@ -571,7 +571,8 @@ register: the URAM output register of \module{a_buffer} and \module{b_tile_buffe
 for the PE, the source must hold the beat during a stall, because lane 0 passes it through. After
 the last beat ($k = K-1$) lane 15 needs 15 more steps; these are part of the 30 flush steps of
 \cref{sec:tiling}, during which \module{gemm_ctrl} drives \sig{in_valid} = 0. The skew buffer adds
-no latency beyond the skew itself, so a tile still costs $K + 48$ cycles.
+no latency beyond the skew itself; the tile period of $K + 49$ cycles
+(\cref{tab:gemm-tile-phases}) counts one register before it.
 
 \paragraph{Mapping.} Lane $i$ is $i$ stages of \param{WIDTH} data bits and $i$ valid bits. The data
 stages use the attribute \texttt{srl\_style = "srl\_reg"}: an SRL16E chain with a flip-flop at its
@@ -711,7 +712,7 @@ $R_i$ is row $i$ of the accumulators:
 
 \paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} Without back-pressure a tile
 drains in 16 cycles after the start edge: the Drain row (16) and, with the start cycle, part of
-the Overhead row of \cref{tab:tile-cycles} ($K + 48$ cycles per tile). The array is stalled during the
+the Overhead row of \cref{tab:tile-cycles} ($K + 49$ cycles per tile). The array is stalled during the
 drain (I06 in \cref{app:open} discusses overlapping it with the next tile).
 
 \paragraph{Mapping.} For $16\times16\times32$ bits the multiplexer maps to LUTs plus F7/F8 muxes:
@@ -978,7 +979,7 @@ In cycle 8 \sig{out_ready} = 0: the pipeline holds, $C_1$ stays on \sig{out_data
 \paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} The units follow the drain
 without slowing it: one row per cycle in, one row per cycle out, 7 cycles later. Their latency
 overlaps the drain of the next rows and the array computation of the next tile, so it does not
-add to the $K + 48$ cycles per tile of \cref{tab:tile-cycles}.
+add to the $K + 49$ cycles per tile of \cref{tab:tile-cycles}.
 
 \paragraph{Mapping.} One unit uses 3 DSP48E2 (the $26\times27$ product needs two, the
 $20\times7$ scale product one), 646 LUT and 318 FF; the 72-bit barrel shifter and the 64-bit
@@ -995,13 +996,198 @@ tile is read while the next one is written. Both use the URAM output registers; 
 accounts for the read latency \tbd.
 
 % ===================================================================
-\section{GEMM Tile \planned}
+\section{GEMM Tile}
 \label{sec:gemm-tile}
 
-Wires the two \module{skew_buffer}s, \module{systolic_array}, \module{array_drain} and 16
-\module{rescale_unit}s. For one output tile it consumes $K$ operand steps and produces 16 rows of
-16 \qf{16} values on a valid/ready interface, in $K + 48$ cycles (\cref{sec:tiling}). Verified with
-a real MiniLM tile exported from the NumPy model.
+\file{hw/rtl/gemm/gemm_tile.sv}.
+
+\paragraph{What it does.} The GEMM Tile computes one $16\times16$ output tile of a job
+(\cref{eq:job}): from $K$ beats of $A$ (beat $k$ = column $k$ of a row tile, $A_{0..15,k}$) and $K$
+beats of $B$ (beat $k$ = row $k$ of a column tile, $B_{k,0..15}$) it returns 16 rows of 16 \qf{16}
+values $C_{ij}$. It wires the blocks of \cref{sec:skew,sec:array,sec:drain,sec:rescale} together
+and adds the small sequencer that runs them: clear the accumulators, take $K$ beats, flush the
+skew, drain the array and hand the rows to the 16 Rescale Units. The GEMM Controller only issues
+one command per tile and offers the beats; it never drives \sig{step_en} or \sig{acc_clear}.
+
+\paragraph{Connections.} \Cref{fig:gemm-tile-context} shows the tile in the PL and
+\cref{tab:gemm-tile-conn} lists every connection. A tile command carries $K$ and the fields of
+the tile: the row fields $m^{row}_i$, $s^{row}_i$ of its 16 rows (from the row scale table) and the
+column fields $m^{col}_j$, $n^{col}_j$, $b_j$ of its 16 columns (\cref{tab:job-fields}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/gemm_tile_context}
+  \caption{GEMM Tile in the PL. Solid: data; dotted: control.}
+  \label{fig:gemm-tile-context}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Tile parameters and ports}
+  \label{tab:gemm-tile-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{N} & -- & -- & Array size: 16.\\
+    \param{K_MAX} & -- & -- & Largest $K$: 1536 (FFN2); \sig{cmd_k} is $\lceil\log_2(\param{K_MAX}+1)\rceil = 11$ bits.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{cmd_valid}, \sig{cmd_ready} & in, out & 1 & Tile command handshake.\\
+    \sig{cmd_k} & in & 11 & Number of beats $K$, 0 to \param{K_MAX}. $K = 0$ gives $C_{ij} = b_j$.\\
+    \sig{cmd_m_row[i]}, \sig{cmd_s_row[i]} & in & 20, 7 s & Row fields of row $i$ of the tile.\\
+    \sig{cmd_m_col[j]}, \sig{cmd_n_col[j]} & in & 7, 5 & Column fields of column $j$.\\
+    \sig{cmd_bias[j]} & in & 32 s & Bias of column $j$, \qf{16}.\\
+    \sig{in_valid}, \sig{in_ready} & in, out & 1 & Beat handshake; \sig{in_ready} = 1 while the tile
+      takes beats.\\
+    \sig{in_a[i]}, \sig{in_b[j]} & in & 8 s & One $A$ beat and one $B$ beat, taken together.\\
+    \sig{out_valid}, \sig{out_ready} & out, in & 1 & Result row handshake.\\
+    \sig{out_data[j]} & out & 32 s & $C_{ij}$ of the current row $i$, \qf{16}.\\
+    \sig{out_overflow[j]} & out & 1 & Rescale overflow of $C_{ij}$ (RS6).\\
+    \sig{out_row}, \sig{out_last} & out & 4, 1 & Row index $i$; 1 on row 15.\\
+    \sig{busy} & out & 1 & A tile is in the array or being drained.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Tile connections in the PL}
+  \label{tab:gemm-tile-conn}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Port} & \textbf{Connected to}\\
+    \midrule
+    \sig{cmd_*}, \sig{busy} & GEMM Controller; the fields come from the row scale table and the
+      column scale and bias registers (\cref{tab:buffers})\\
+    \sig{in_a}, \sig{in_b} & A Buffer and B Tile Buffer read data\\
+    \sig{in_valid}         & GEMM Controller, aligned with the buffer read latency\\
+    \sig{out_*}            & Output FIFO (\sig{out_ready} = not full); \sig{out_overflow} ORed
+      into \reg{STATUS.OVERFLOW}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} \Cref{fig:gemm-tile-internal} shows the inside of the tile.
+
+\begin{description}
+  \item[Beat registers.] A taken beat is first stored in a register. Lane 0 of each Skew Buffer is
+        a wire (SK5), so row 0 and column 0 of the array are fed from this register, and
+        \sig{step_en} is registered in the same cycle: the array steps one cycle after the beat
+        is taken, from flip-flops only.
+  \item[Sequencer.] Runs the phases of \cref{tab:gemm-tile-phases} and drives \sig{step_en},
+        \sig{acc_clear} and the drain \sig{start} from registers. \sig{step_en} and
+        \sig{acc_clear} are replicated by the tool (\texttt{max\_fanout = 32}) for the 256 PEs
+        and the two Skew Buffers.
+  \item[Skew Buffers, Systolic Array, Array Drain.] As in
+        \cref{sec:skew,sec:array,sec:drain}; $A$ from the left, $B$ from the top.
+  \item[Field registers.] Two copies of the tile fields. The \emph{command copy} is written with
+        the command. The \emph{drain copy} is written from it when the drain of the tile starts and
+        feeds the Rescale Units: the row fields of the row that leaves the drain, selected by
+        \sig{out_row}, and the column fields of each column. The next tile may already stream
+        while its predecessor is drained; the drain of a tile only starts when the drain output
+        register is empty, so a row waiting for its rescale never sees the fields of the next
+        tile.
+  \item[Rescale Units.] 16 units, one per column, in lockstep (\cref{sec:rescale}); the tag carries
+        $\{$\sig{out_row}, \sig{out_last}$\}$.
+\end{description}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/gemm_tile_internal}
+  \caption{GEMM Tile structure. Solid: data; dotted: control; ``start, busy'' is one connection
+           between the sequencer and the drain.}
+  \label{fig:gemm-tile-internal}
+\end{figure}
+
+\paragraph{Sequencer phases.} Without stalls one tile takes the cycles of
+\cref{tab:gemm-tile-phases}. The next command is taken in the last cycle of the drain, so tiles
+follow each other every $K + 49$ cycles. The first result row leaves the tile $K + 41$ cycles after
+its command (2 cycles into the drain plus the 7 rescale stages), the last one 15 cycles later,
+while the next tile already streams.
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Tile sequencer phases, no stalls}
+  \label{tab:gemm-tile-phases}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+    \toprule
+    \textbf{Phase} & \textbf{Cycles} & \textbf{What happens}\\
+    \midrule
+    Clear  & 1   & \sig{acc_clear} to all PEs.\\
+    Stream & $K$ & One $A$ beat and one $B$ beat taken per cycle (\sig{in_ready} = 1); the array
+                   steps one cycle later.\\
+    Flush  & 30  & $2(N-1)$ steps with invalid beats, until PE $(15,15)$ has its last term.\\
+    Start  & 1   & Drain started once its output register is empty; drain copy of the fields
+                   written.\\
+    Drain  & 16  & The drain reads rows 0 to 15; the array holds.\\
+    Accept & 1   & \sig{busy} of the drain fell: the next command is taken.\\
+    \midrule
+    \textbf{Tile period} & $\mathbf{K + 49}$ & One cycle more than the $K + 48$ first estimated: the
+                   beat register before the Skew Buffers.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Tile behaviour}
+  \label{tab:gemm-tile-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    GT1 & \sig{rst_n} = 0 returns to idle: \sig{cmd_ready} = 1, \sig{busy} = 0, \sig{out_valid} = 0;
+          no row of an interrupted tile comes out.\\
+    GT2 & The rows of a tile are \cref{eq:job} for its beats and fields, bit for bit (elements with
+          \sig{out_overflow} = 1 excepted), in order 0 to 15, \sig{out_last} on row 15.\\
+    GT3 & A command is taken when idle or in the last drain cycle; the tile then runs clear, $K$
+          beats, 30 flush steps and the drain.\\
+    GT4 & Without stalls the tile period is $K + 49$ cycles and the first row is valid $K + 41$
+          cycles after the command.\\
+    GT5 & \sig{in_valid} = 0 stalls the array (no step) without changing any result.\\
+    GT6 & \sig{out_ready} = 0 stops the rescale units and the drain; a following tile still
+          streams and flushes, and waits before its drain.\\
+    GT7 & Every row is rescaled with the fields of its own tile, even when the next command has
+          already been taken.\\
+    GT8 & $K$ from 0 to 1536 with any INT8 codes, including $|\mathrm{acc}|$ up to
+          $1536\cdot128^2$.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Timing example.} \Cref{fig:gemm-tile-wave} shows one tile and the command of the next,
+without stalls. Time is not to scale; each phase carries its cycle count. The command is taken
+in the idle cycle, \sig{busy} rises, and after the clear cycle the $K$ beats are taken back to
+back. During the flush and the drain no beat is taken. The second command waits from the drain
+start and is taken in its last cycle, when \sig{cmd_ready} rises for one cycle. Result rows start
+in the drain, 9 cycles after its start, and continue while the next tile streams.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/gemm_tile_wave}
+  \caption{GEMM Tile phases of one tile and the command of the next (not to scale)}
+  \label{fig:gemm-tile-wave}
+\end{figure}
+
+\paragraph{Use in a job.} For the loop order of \cref{sec:tiling} the GEMM Controller issues one
+command per (column tile, row tile) pair: the row fields of row tile $rt$, the column fields of
+column tile $ct$ and the $K$ beats from the A Buffer and the B Tile Buffer. Rows and columns
+missing at the edge of a job are padded with zero codes and zero fields (\cref{sec:stream}); the
+PS drops their results. For example a QKV tile at layer 0 has $K = 384$: it is taken every 433
+cycles, and its 16 rows come out from cycle 425 after its command.
+
+\paragraph{Verification.} Besides random tiles against \cref{eq:job}, \texttt{gt\_vector\_test}
+runs 16 real MiniLM tiles of every job type (Q, K, V, score, context, attention dense, FFN1,
+FFN2; $K$ from 14 to 1536; 14 of 16 rows real, 2 padded), exported by
+\file{model/numpy/check\_gemm\_job.py --export-tiles}: all 256 result rows equal the golden model
+bit for bit (T14).
+
+\paragraph{Mapping.} 304 DSP48E2 (256 PEs and 16 Rescale Units with 3 each), 12\,777 LUT and
+11\,234 FF, no BRAM or URAM (\cref{sec:impl-gemm-tile}).
 
 % ===================================================================
 \section{GEMM Loader \planned}

@@ -213,10 +213,67 @@ GEMM Tile has 16 units: 10\,336 LUT, 5\,088 FF and 48 DSP, more LUTs than the 4\
 before, mostly for the barrel shifter. The only methodology warning is TIMING-18. This is a timing
 check for the target device, not a test on the board.
 
+\section{\texorpdfstring{\module{gemm_tile}}{gemm\_tile}, whole tile, 200 MHz}
+\label{sec:impl-gemm-tile}
+
+Top: \module{gemm_tile_ooc}, which registers every input (as the buffer output registers and the
+GEMM Controller will) and every output. All blocks of \cref{sec:gemm-tile} are placed and routed
+together. Clock period \SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{gemm_tile} timing after place and route}
+  \label{tab:impl-gemm-tile-timing}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{0.343}{\nano\second}, TNS \SI{0.000}{\nano\second} (0 / 55\,848 endpoints failing)\\
+    Hold        & WHS \SI{0.010}{\nano\second}, THS \SI{0.000}{\nano\second} (0 / 55\,848 endpoints failing)\\
+    Pulse width & WPWS \SI{1.738}{\nano\second}, TPWS \SI{0.000}{\nano\second}\\
+    Critical path & drain \sig{out_row} register (fan-out 109) $\to$ 16:1 row-field mux (LUT6, F7, F8)
+                    $\to$ fan-out 16 to the DSP $A$ inputs of the rescale stage 1 ($m^{row}m^{col}$);
+                    \SI{4.536}{\nano\second}, \SI{51}{\percent} logic. Thin margin: I09.\\
+    \sig{step_en}  & Registered, replicated (\texttt{max\_fanout = 32}); not critical (I02 closed).\\
+    Report      & \file{hw/synth/reports/gemm_tile/timing_target.rpt}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{\module{gemm_tile} utilization after place and route}
+  \label{tab:impl-gemm-tile-util}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Instance} & \textbf{LUT} & \textbf{SRL} & \textbf{FF} & \textbf{DSP} & \textbf{BRAM / URAM}\\
+    \midrule
+    \module{systolic_array}            & 2\,110 & 0   & 3\,372 & 256 & 0\\
+    \module{skew_buffer} A, B          & 233    & 224 & 255    & 0   & 0\\
+    \module{array_drain}               & 229    & 0   & 162    & 0   & 0\\
+    \module{rescale_unit} $\times16$   & 10\,037 & 405 & 5\,090 & 48 & 0\\
+    sequencer, beat and field registers & 171   & 0   & 2\,355 & 0   & 0\\
+    \midrule
+    \textbf{\module{gemm_tile}}        & \textbf{12\,777} & \textbf{629} & \textbf{11\,234} & \textbf{304} & \textbf{0}\\
+    OOC top (with I/O registers)       & 12\,777 & 629 & 13\,178 & 304 & 0\\
+    XCK26 available                    & 117\,120 & & 234\,240 & 1\,248 & 144 / 64\\
+    Top use                            & \SI{10.91}{\percent} & & \SI{5.63}{\percent} & \SI{24.36}{\percent} & \SI{0}{\percent}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Reports: \file{hw/synth/reports/gemm_tile/utilization.rpt} and \file{utilization_hier.rpt}. The
+tile also uses 320 CARRY8, 1\,078 F7 and 539 F8 muxes. Placed together, the drain needs far fewer
+LUTs than alone (229 instead of 2\,076: the row multiplexer merges with the PE output logic) and
+the array more (2\,110 instead of 143: \sig{acc_out} is now read). The only methodology warning is
+TIMING-18. This is a timing check for the target device, not a test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array}, \module{skew_buffer}, \module{array_drain} and \module{rescale_unit} are measured; the other rows are estimates.
+\module{systolic_array}, \module{skew_buffer}, \module{array_drain} and \module{rescale_unit} are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]

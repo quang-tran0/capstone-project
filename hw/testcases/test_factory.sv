@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -65,6 +65,16 @@
 `include "rescale_unit/rs_random_test.sv"
 `include "rescale_unit/rs_vector_test.sv"
 
+// ---- gemm_tile ----
+`include "gemm_tile/gt_common.sv"
+`include "gemm_tile/gt_reset_test.sv"
+`include "gemm_tile/gt_identity_test.sv"
+`include "gemm_tile/gt_timing_test.sv"
+`include "gemm_tile/gt_random_test.sv"
+`include "gemm_tile/gt_backpressure_test.sv"
+`include "gemm_tile/gt_kmax_test.sv"
+`include "gemm_tile/gt_vector_test.sv"
+
 task automatic tb_run_test(input string name);
     case (name)
         "pe_reset_test":        pe_reset_test();
@@ -110,6 +120,14 @@ task automatic tb_run_test(input string name);
         "rs_random_test":          rs_random_test();
         "rs_vector_test":          rs_vector_test();
 
+        "gt_reset_test":           gt_reset_test();
+        "gt_identity_test":        gt_identity_test();
+        "gt_timing_test":          gt_timing_test();
+        "gt_random_test":          gt_random_test();
+        "gt_backpressure_test":    gt_backpressure_test();
+        "gt_kmax_test":            gt_kmax_test();
+        "gt_vector_test":          gt_vector_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -129,4 +147,6 @@ task automatic tb_list_tests();
     $display("  drain_start_busy_test drain_random_test");
     $display("  rs_reset_test rs_corner_test rs_throughput_test rs_backpressure_test");
     $display("  rs_random_test rs_vector_test");
+    $display("  gt_reset_test gt_identity_test gt_timing_test gt_random_test");
+    $display("  gt_backpressure_test gt_kmax_test gt_vector_test");
 endtask

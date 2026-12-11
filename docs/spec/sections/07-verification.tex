@@ -80,7 +80,7 @@ PyTorch outputs.
     T11 & \module{array_drain} & drain & DR1--DR7: reset, row order and timing, back-pressure, sampling and back-to-back tiles, start while busy, random; $1\times1$ to $16\times16$. & \stdone\\
     T12 & \module{rescale_unit} & rescale & RS1--RS7: every shift in $[-16,61]$, rounding ties, field corners, overflow, throughput, back-pressure, random; 3\,880 real elements of all job types from NumPy (\file{check\_gemm\_job.py --export}). & \stdone\\
     T13 & \module{a_buffer}, \module{b_tile_buffer} & ram & URAM read latency, ping-pong switch. & \stnone\\
-    T14 & \module{gemm_tile} & tile & Real MiniLM tile (layer 0, QKV) from NumPy vectors. & \stnone\\
+    T14 & \module{gemm_tile} & tile & GT1--GT8: reset, identity tile, tile period, random tiles with stalls, back-pressure, $K = 1536$; 16 real MiniLM tiles of all job types from NumPy (\file{check\_gemm\_job.py --export-tiles}), bit-exact. & \stdone\\
     T15 & \module{gemm_loader}, \module{out_packer} & stream & Packet parsing, \sig{tlast} check (\reg{PROTO_ERR}), back-pressure. & \stnone\\
     T16 & \module{tpu_top} & job & All six job types incl.\ batched heads and padded edge tiles, through AXI. & \stnone\\
     T17 & board & sentence & 100 reference sentences: bit-exact vs.\ NumPy, cosine $\ge 0.998$ vs.\ PyTorch. & \stnone\\

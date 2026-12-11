@@ -32,6 +32,11 @@
     0.6 & 2026-12-07 & \module{rescale_unit} implemented: ports, connections, requirements
                        RS1--RS7, pipeline and waveform, tests T12 against NumPy vectors,
                        post-route results at \SI{200}{\mega\hertz}; resource budget updated.\\
+    0.7 & 2026-12-11 & \module{gemm_tile} implemented: sequencer, field registers, ports,
+                       connections, requirements GT1--GT8, phases and waveform, tests T14 with
+                       real MiniLM tiles, post-route results at \SI{200}{\mega\hertz}. Tile
+                       period $K + 49$ (was $K + 48$), performance budget updated; I02 closed,
+                       I09 opened.\\
     \bottomrule
   \end{tabularx}
 \end{table}

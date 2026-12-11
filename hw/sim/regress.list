@@ -87,3 +87,12 @@ rs_throughput_test        1
 rs_backpressure_test      2
 rs_random_test            3
 rs_vector_test            1
+
+# ---- gemm_tile ----
+gt_reset_test             1
+gt_identity_test          1
+gt_timing_test            1
+gt_random_test            2
+gt_backpressure_test      2
+gt_kmax_test              1
+gt_vector_test            1

@@ -158,6 +158,43 @@ module testbench;
         .out_overflow(rs_out_overflow), .out_tag(rs_out_tag)
     );
 
+    // ---------------- gemm_tile ----------------
+    localparam int GT_N     = 16;
+    localparam int GT_K_MAX = 1536;
+    localparam int GT_K_W   = $clog2(GT_K_MAX + 1);
+    localparam int GT_ROW_W = $clog2(GT_N);
+    logic                    gt_rst_n = 0, gt_cmd_valid = 0, gt_in_valid = 0, gt_out_ready = 0;
+    logic [GT_K_W-1:0]       gt_cmd_k = 0;
+    logic        [19:0]      gt_cmd_m_row [GT_N];
+    logic signed [6:0]       gt_cmd_s_row [GT_N];
+    logic        [6:0]       gt_cmd_m_col [GT_N];
+    logic        [4:0]       gt_cmd_n_col [GT_N];
+    logic signed [31:0]      gt_cmd_bias  [GT_N];
+    logic signed [7:0]       gt_in_a [GT_N];
+    logic signed [7:0]       gt_in_b [GT_N];
+    wire                     gt_cmd_ready, gt_in_ready, gt_out_valid, gt_out_last, gt_busy;
+    wire  signed [31:0]      gt_out_data [GT_N];
+    wire  [GT_N-1:0]         gt_out_overflow;
+    wire  [GT_ROW_W-1:0]     gt_out_row;
+
+    initial for (int i = 0; i < GT_N; i++) begin
+        gt_cmd_m_row[i] = 0; gt_cmd_s_row[i] = 0; gt_cmd_m_col[i] = 0;
+        gt_cmd_n_col[i] = 0; gt_cmd_bias[i] = 0; gt_in_a[i] = 0; gt_in_b[i] = 0;
+    end
+
+    gemm_tile #(
+        .N(GT_N), .K_MAX(GT_K_MAX)
+    ) u_gemm_tile (
+        .clk(clk), .rst_n(gt_rst_n),
+        .cmd_valid(gt_cmd_valid), .cmd_ready(gt_cmd_ready), .cmd_k(gt_cmd_k),
+        .cmd_m_row(gt_cmd_m_row), .cmd_s_row(gt_cmd_s_row), .cmd_m_col(gt_cmd_m_col),
+        .cmd_n_col(gt_cmd_n_col), .cmd_bias(gt_cmd_bias),
+        .in_valid(gt_in_valid), .in_ready(gt_in_ready), .in_a(gt_in_a), .in_b(gt_in_b),
+        .out_valid(gt_out_valid), .out_ready(gt_out_ready), .out_data(gt_out_data),
+        .out_overflow(gt_out_overflow), .out_row(gt_out_row), .out_last(gt_out_last),
+        .busy(gt_busy)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;
