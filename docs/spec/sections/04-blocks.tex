@@ -1717,8 +1717,82 @@ or the tag from \sig{in_valid}), because the loader's stream order and the tile'
 (\cref{sec:impl-ctrl}).
 
 % ===================================================================
-\section{AXI4-Lite Registers \planned}
+\section{AXI4-Lite Registers}
 \label{sec:axil}
 
-AXI4-Lite slave with 6-bit address implementing the register map of \cref{ch:registers}; drives
-the job fields of \module{gemm_ctrl} and \module{gemm_loader} and the \sig{irq} output.
+\file{hw/rtl/axi/axil_regs.sv}.
+
+\paragraph{What it does.} The AXI4-Lite slave of \module{tpu_top}. It holds the registers of
+\cref{ch:registers}, gives the job dimensions and the one-cycle \sig{start} and
+\sig{soft_reset} pulses to the datapath, collects the status events, counts \reg{CYCLES} and
+drives \sig{irq}.
+
+\begin{table}[H]
+  \centering
+  \caption{AXI4-Lite Registers ports}
+  \label{tab:axil-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \param{VERSION} & -- & 32 & Value of \reg{VERSION}.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{s_axil_*} & -- & -- & AXI4-Lite slave, 6-bit address, 32-bit data (\cref{tab:ports}).\\
+    \sig{start}, \sig{soft_reset} & out & 1 & One cycle after \reg{CTRL.START} /
+      \reg{CTRL.SOFT_RESET} is written.\\
+    \sig{dim_k}, \sig{dim_mt}, \sig{dim_nt}, \sig{dim_batch} & out & 11, 4, 7, 4 & Job dimensions.\\
+    \sig{busy} & in & 1 & GEMM Controller \sig{busy}, read as \reg{STATUS.BUSY}.\\
+    \sig{done}, \sig{overflow} & in & 1 & One-cycle events: GEMM Controller \sig{done}, Output
+      Packer \sig{overflow}.\\
+    \sig{proto_err} & in & 1 & GEMM Loader \sig{proto_err} (a level until the next start).\\
+    \sig{irq} & out & 1 & \reg{STATUS.DONE} $\wedge$ \reg{CTRL.IRQ_EN}.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} One write and one read at a time. The write address and the write data
+are held in two registers, each taken whenever it is empty, so they may arrive in either order;
+the write is carried out in the cycle both are present and the response follows one cycle later.
+A read address is taken while no read response is pending, and the data are registered from it.
+\sig{wstrb} selects the bytes written into a field; \reg{START} and \reg{SOFT_RESET} act when
+byte 0 is written. \reg{STATUS.PROTO_ERR} is set on the rising edge of \sig{proto_err}, so a flag
+cleared by the PS stays clear while the loader still holds its error. A flag set in the cycle it
+is cleared stays set. \reg{CYCLES} is set to 1 with the \sig{start} pulse and counts while
+\sig{busy} = 1, so it holds the length of the last job from \reg{CTRL.START} to the last result
+beat.
+
+\begin{table}[H]
+  \centering
+  \caption{AXI4-Lite Registers behaviour}
+  \label{tab:axil-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    AX1 & \sig{rst_n} = 0: all registers at their reset values, no response pending, no pulse.\\
+    AX2 & Dimension registers keep their field; reserved bits read 0; \sig{wstrb} selects the
+          bytes; unmapped addresses read 0 and ignore writes; RO registers ignore writes.\\
+    AX3 & Dimension registers are not written while \sig{busy} = 1.\\
+    AX4 & \reg{START} and \reg{SOFT_RESET} give one-cycle pulses and read 0; \reg{START} is
+          ignored while \sig{busy} = 1.\\
+    AX5 & \sig{irq} = \reg{STATUS.DONE} $\wedge$ \reg{CTRL.IRQ_EN}.\\
+    AX6 & \reg{DONE}, \reg{OVERFLOW} set by their pulses, \reg{PROTO_ERR} by a rising edge of
+          \sig{proto_err}; writing 1 clears, writing 0 keeps; set wins over clear.\\
+    AX7 & \reg{CYCLES} counts the cycles from the \sig{start} pulse to the end of \sig{busy}
+          and then holds.\\
+    AX8 & Address and data in either order, any delay on \sig{bready} and \sig{rready}; every
+          response OKAY.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Verification.} Tests in \file{hw/testcases/axil_regs/} cover AX1--AX8 with an
+AXI4-Lite master that varies the order and delay of every channel, and a random sequence of
+writes and reads checked against a register model (T19). All 10 injected bugs (START while busy,
+dimension write while busy, clear winning over set, level-set PROTO\_ERR, irq without IRQ\_EN,
+\sig{wstrb} ignored, a narrow field, a response before the data, \reg{CYCLES} off by one, a
+held soft reset) are caught.
+
+\paragraph{Mapping.} 75 LUT and 118 FF; no DSP, BRAM or URAM (\cref{sec:impl-axil}).

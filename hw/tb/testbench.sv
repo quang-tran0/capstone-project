@@ -397,6 +397,34 @@ module testbench;
         .m_tdata(gc_m_tdata), .m_tvalid(gc_m_tvalid), .m_tready(gc_tready_out), .m_tlast(gc_m_tlast)
     );
 
+    // ---------------- axil_regs ----------------
+    localparam logic [31:0] AX_VERSION = 32'h5EED_0042;
+    logic         ax_rst_n = 0, ax_awvalid = 0, ax_wvalid = 0, ax_bready = 0, ax_arvalid = 0;
+    logic         ax_rready = 0, ax_busy = 0, ax_done = 0, ax_overflow = 0, ax_proto_err = 0;
+    logic [5:0]   ax_awaddr = 0, ax_araddr = 0;
+    logic [31:0]  ax_wdata = 0;
+    logic [3:0]   ax_wstrb = 0;
+    wire          ax_awready, ax_wready, ax_bvalid, ax_arready, ax_rvalid;
+    wire  [1:0]   ax_bresp, ax_rresp;
+    wire  [31:0]  ax_rdata;
+    wire          ax_start, ax_soft_reset, ax_irq;
+    wire  [10:0]  ax_dim_k;
+    wire  [3:0]   ax_dim_mt, ax_dim_batch;
+    wire  [6:0]   ax_dim_nt;
+
+    axil_regs #(.VERSION(AX_VERSION)) u_axil_regs (
+        .clk(clk), .rst_n(ax_rst_n),
+        .s_axil_awaddr(ax_awaddr), .s_axil_awvalid(ax_awvalid), .s_axil_awready(ax_awready),
+        .s_axil_wdata(ax_wdata), .s_axil_wstrb(ax_wstrb), .s_axil_wvalid(ax_wvalid),
+        .s_axil_wready(ax_wready), .s_axil_bresp(ax_bresp), .s_axil_bvalid(ax_bvalid),
+        .s_axil_bready(ax_bready), .s_axil_araddr(ax_araddr), .s_axil_arvalid(ax_arvalid),
+        .s_axil_arready(ax_arready), .s_axil_rdata(ax_rdata), .s_axil_rresp(ax_rresp),
+        .s_axil_rvalid(ax_rvalid), .s_axil_rready(ax_rready),
+        .start(ax_start), .soft_reset(ax_soft_reset), .dim_k(ax_dim_k), .dim_mt(ax_dim_mt),
+        .dim_nt(ax_dim_nt), .dim_batch(ax_dim_batch), .busy(ax_busy), .done(ax_done),
+        .overflow(ax_overflow), .proto_err(ax_proto_err), .irq(ax_irq)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;

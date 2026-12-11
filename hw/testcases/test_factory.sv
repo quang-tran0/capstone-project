@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_, gc_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_, gc_, ax_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -103,6 +103,14 @@
 `include "out_packer/op_backpressure_test.sv"
 `include "out_packer/op_random_test.sv"
 
+// ---- axil_regs ----
+`include "axil_regs/ax_common.sv"
+`include "axil_regs/ax_reset_test.sv"
+`include "axil_regs/ax_rw_test.sv"
+`include "axil_regs/ax_ctrl_test.sv"
+`include "axil_regs/ax_status_test.sv"
+`include "axil_regs/ax_handshake_test.sv"
+
 // ---- gemm_ctrl (in a harness of the real blocks) ----
 `include "gemm_ctrl/gc_common.sv"
 `include "gemm_ctrl/gc_reset_test.sv"
@@ -187,6 +195,12 @@ task automatic tb_run_test(input string name);
         "op_backpressure_test":    op_backpressure_test();
         "op_random_test":          op_random_test();
 
+        "ax_reset_test":           ax_reset_test();
+        "ax_rw_test":              ax_rw_test();
+        "ax_ctrl_test":            ax_ctrl_test();
+        "ax_status_test":          ax_status_test();
+        "ax_handshake_test":       ax_handshake_test();
+
         "gc_reset_test":           gc_reset_test();
         "gc_basic_test":           gc_basic_test();
         "gc_batch_test":           gc_batch_test();
@@ -220,6 +234,7 @@ task automatic tb_list_tests();
     $display("  bt_reset_test bt_pingpong_test bt_flags_test bt_random_test");
     $display("  ld_basic_test ld_batch_test ld_backpressure_test ld_proto_test ld_random_test");
     $display("  op_reset_test op_basic_test op_throughput_test op_backpressure_test op_random_test");
+    $display("  ax_reset_test ax_rw_test ax_ctrl_test ax_status_test ax_handshake_test");
     $display("  gc_reset_test gc_basic_test gc_batch_test gc_backpressure_test gc_timing_test");
     $display("  gc_kmax_test gc_random_test");
 endtask

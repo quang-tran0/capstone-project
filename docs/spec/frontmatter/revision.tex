@@ -2,12 +2,14 @@
 \chapter*{Revision History}
 \addcontentsline{toc}{chapter}{Revision History}
 
-\begin{table}[H]
-  \centering
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+% longtable: the history runs over more than one page.
+\begin{longtable}{@{}l l p{\dimexpr\linewidth-2\tabcolsep-4.4em-5.6em\relax}@{}}
     \toprule
     \textbf{Rev.} & \textbf{Date} & \textbf{Description}\\
     \midrule
+  \endhead
+    \bottomrule
+  \endfoot
     0.1 & 2026-12-04 & First draft: system partition, top-level interface, GEMM datapath
                        (\module{pe}, \module{systolic_array}, \module{sync_fifo}) and planned blocks,
                        preliminary register map, programming flow, verification plan, synthesis
@@ -54,6 +56,8 @@
                        A, requirements GC1--GC8, tests T18 in a harness of the real blocks,
                        post-route results at \SI{200}{\mega\hertz}. Stale references to the
                        controller driving \sig{step_en} corrected (the GEMM Tile sequencer does).\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+    0.12 & 2026-12-11 & \module{axil_regs} implemented: write and read channels, register
+                       behaviour AX1--AX8 (PROTO\_ERR on the rising edge, set wins over clear,
+                       \reg{CYCLES}), \reg{VERSION} from a parameter, tests T19, post-route results
+                       at \SI{200}{\mega\hertz}. Register chapter no longer planned.\\
+\end{longtable}

@@ -402,10 +402,39 @@ Top: \module{gemm_ctrl_ooc}, which registers every input and every output. Clock
 The only methodology warning is TIMING-18. This is a timing check for the target device, not a
 test on the board.
 
+\section{\texorpdfstring{\module{axil_regs}}{axil\_regs}, 200 MHz}
+\label{sec:impl-axil}
+
+Top: \module{axil_regs_ooc}, which registers every input and every output. Clock period
+\SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{axil_regs} timing and utilization after place and route}
+  \label{tab:impl-axil}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{3.056}{\nano\second}, TNS 0 (0 / 408 endpoints failing)\\
+    Hold        & WHS \SI{0.017}{\nano\second}, THS 0\\
+    Pulse width & WPWS \SI{2.225}{\nano\second}, TPWS 0\\
+    Critical path & reset register $\to$ reset of the \reg{CYCLES} counter\\
+    Utilization & 75 LUT, 118 FF in \module{axil_regs}; OOC top 75 LUT (\SI{0.06}{\percent}),
+                  215 FF (\SI{0.09}{\percent}); no DSP, BRAM, URAM\\
+    Report      & \file{hw/synth/reports/axil_regs/}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The only methodology warning is TIMING-18. This is a timing check for the target device, not a
+test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit}, the two buffers, \module{gemm_loader}, \module{out_packer} and \module{gemm_ctrl} are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
+\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit}, the two buffers, \module{gemm_loader}, \module{out_packer}, \module{gemm_ctrl} and \module{axil_regs} are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -425,14 +454,14 @@ Each row is replaced by post-route numbers when the module is implemented.
     \module{gemm_loader} (measured)    & 466    & 444    & 0   & 0 & 0\\
     \module{out_packer} (measured)     & 536    & 51     & 0   & 0 & 0\\
     \module{gemm_ctrl} (measured)      & 135    & 816    & 0   & 0 & 0\\
-    \module{axil_regs}, glue           & 400    & 500    & 0   & 0 & 0\\
+    \module{axil_regs} (measured)      & 75     & 118    & 0   & 0 & 0\\
     \midrule
-    PL core                            & 14\,370 & 11\,993 & 304 & 0 & 8\\
+    PL core                            & 14\,045 & 11\,611 & 304 & 0 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{20\,420} & \textbf{20\,543} & \textbf{304} & \textbf{3} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{20\,095} & \textbf{20\,161} & \textbf{304} & \textbf{3} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{17.4}{\percent} & \SI{8.8}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{17.2}{\percent} & \SI{8.6}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

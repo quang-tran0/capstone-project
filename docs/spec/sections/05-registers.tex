@@ -1,4 +1,4 @@
-\chapter{Register Description \planned}
+\chapter{Register Description}
 \label{ch:registers}
 
 The registers are accessed through the AXI4-Lite slave of \module{tpu_top} at base address
@@ -30,7 +30,9 @@ registers of \module{tpu_top}: the PS programs them into \texttt{axi\_dma}.
   \end{tabularx}
 \end{table}
 
-Dimension registers are writable only while \reg{STATUS.BUSY} = 0.
+Dimension registers are writable only while \reg{STATUS.BUSY} = 0. Every access gets an OKAY
+response; unmapped addresses read 0 and ignore writes. The registers are implemented by
+\module{axil_regs} (\cref{sec:axil}).
 
 \section{CTRL -- Control Register (\hex{00})}
 \label{sec:reg-ctrl}
@@ -84,5 +86,5 @@ All other bits of these registers are reserved.
 \label{sec:reg-cycles}
 
 \reg{CYCLES} counts \sig{clk} cycles from \reg{CTRL.START} to \reg{STATUS.DONE} of the last job
-and holds its value until the next start. \reg{VERSION} is a build identifier set when the
-bitstream is generated \tbd[format].
+and holds its value until the next start. \reg{VERSION} is the \param{VERSION} parameter of
+\module{tpu_top}, set when the bitstream is built; \hex{0001_0000} by default \tbd[format].

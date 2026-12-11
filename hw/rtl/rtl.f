@@ -24,6 +24,7 @@ mem/b_tile_buffer.sv
 // ---- AXI side ----
 axi/gemm_loader.sv
 axi/out_packer.sv
+axi/axil_regs.sv
 
 // ---- control ----
 ctrl/gemm_ctrl.sv

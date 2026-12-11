@@ -123,6 +123,13 @@ op_throughput_test        1
 op_backpressure_test      2
 op_random_test            2
 
+# ---- axil_regs ----
+ax_reset_test             1
+ax_rw_test                1
+ax_ctrl_test              1
+ax_status_test            1
+ax_handshake_test         2
+
 # ---- gemm_ctrl (harness of the real blocks) ----
 gc_reset_test             1
 gc_basic_test             1
