@@ -2,7 +2,8 @@
 //
 // Reference model: the contents of both banks, the write bank, the read bank and the
 // number of full banks, updated with the rules of the spec (commit only with a free
-// bank, release only with a full bank, writes ignored without a free bank). A read
+// bank, release only with a full bank, writes ignored without a free bank; the memory
+// itself is not reset, so a write in the reset cycle lands). A read
 // request taken at an edge is queued with the model word of the read bank at that
 // edge; data handshakes pop and compare. Flags are compared after every edge.
 // Inputs change on the falling edge; outputs are sampled 1 ns after it.
@@ -45,6 +46,9 @@ task automatic bt_cycle(input bit wr, input int wr_addr, input logic [127:0] dat
 
     @(posedge clk);
     if (!reset_n) begin
+        // The memory has no reset: a write in the reset cycle still lands, in the write
+        // bank of before the reset.
+        if (wr && bt_m_full != 2) bt_model[bt_m_wptr][wr_addr] = data;
         bt_expect.delete();
         bt_m_wptr = 0; bt_m_rptr = 0; bt_m_full = 0;
     end

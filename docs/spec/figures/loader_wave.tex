@@ -1,0 +1,19 @@
+% GEMM Loader phases, one sub-job with MT = 1, NT = 2, a weight job (tlast after the ROW
+% section and at the end). Included by 04-blocks. Time is not to scale. Ports not drawn:
+% s_tdata, the write addresses and data (follow the phase), row_sel / row fields (read by the
+% controller), start and the dimensions (before the window), rst_n held at 1.
+\begin{tikztimingtable}
+  phase           & 3D{ROW hdr} 4D{A, $K$} 3D{COL hdr} 4D{B, $K$} 2D{wait} 3D{COL hdr} 3D{B, $K$} \\
+  s\_tvalid       & 22H \\
+  s\_tready       & 14H 2L 6H \\
+  s\_tlast        & 6L 1H 14L 1H \\
+  b\_bank\_ready  & 14H 2L 6H \\
+  a\_wr\_en       & 3L 4H 15L \\
+  b\_wr\_en       & 7L 7H 2L 6H \\
+  b\_commit       & 13L 1H 7L 1H \\
+  a\_ready        & 7L 15H \\
+\extracode
+  \begin{scope}[on background layer={semithick, dotted, gray}]
+    \vertlines{3,7,10,14,16,19}
+  \end{scope}
+\end{tikztimingtable}

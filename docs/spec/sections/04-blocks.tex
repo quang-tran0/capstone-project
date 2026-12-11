@@ -1074,8 +1074,8 @@ uses two URAMs side by side (\cref{fig:buffers-structure}).
   \item[A Buffer.] 12\,288 beats = 3 URAM deep, \textbf{6 URAM}. The three depths are cascaded:
         the read data of the addressed depth passes through the URAM cascade to the output.
   \item[B Tile Buffer.] 2 URAM, each split into bank 0 (addresses 0 to 2047) and bank 1 (2048
-        to 4095). A bank holds a tile of up to 1536 beats; the other 512 words of a bank are free
-        (I10). The bank control keeps the write bank, the read bank and the number of full banks
+        to 4095). A bank holds a tile of up to 1536 beats; words 1536 to 1541 hold the 6 header
+        beats of its COL packet (column fields and bias, \cref{sec:loader}), the rest is free. The bank control keeps the write bank, the read bank and the number of full banks
         (0, 1 or 2), from which \sig{wr_bank_ready} and \sig{rd_tile_valid} follow.
   \item[Read pipeline.] The same in both: URAM read, URAM output register, cascade register,
         so data comes \textbf{3 cycles} after its request (this closes I03). The whole pipeline
@@ -1100,7 +1100,7 @@ uses two URAMs side by side (\cref{fig:buffers-structure}).
     \textbf{ID} & \textbf{Requirement}\\
     \midrule
     BF1 & \sig{rst_n} = 0 empties the read pipeline (\sig{rd_valid} = 0, no request in flight is
-          answered). The A Buffer keeps its contents; the B Tile Buffer has no full bank.\\
+          answered). The memories are not reset: they keep their contents, and a write in the reset cycle still lands. The B Tile Buffer has no full bank.\\
     BF2 & A read returns the word at its address at the edge the request is taken. A read and a
           write of the same address in the same cycle is not specified.\\
     BF3 & With \sig{rd_ready} = 1 one beat per cycle; data is valid 3 edges after its request.\\
@@ -1344,14 +1344,145 @@ bit for bit (T14).
 11\,234 FF, no BRAM or URAM (\cref{sec:impl-gemm-tile}).
 
 % ===================================================================
-\section{GEMM Loader \planned}
+\section{GEMM Loader}
 \label{sec:loader}
 
-AXI4-Stream slave. Parses the input stream of \cref{tab:stream-in}: ROW packets into
-\module{a_buffer} and the row scale table, COL packets into \module{b_tile_buffer} and the column
-scale and bias registers. Raises tile-ready flags for \module{gemm_ctrl} and back-pressures the
-stream with \sig{tready} while the target buffer half is busy. Checks that \sig{tlast} arrives
-exactly where the job dimensions put it; otherwise sets \reg{STATUS.PROTO_ERR}.
+\file{hw/rtl/axi/gemm_loader.sv}.
+
+\paragraph{What it does.} The GEMM Loader is the AXI4-Stream slave that takes the input stream of
+a job (\cref{tab:stream-in}) and puts every beat where the rest of the PL expects it. It counts
+beats with the job dimensions (\reg{DIM_K}, \reg{DIM_MT}, \reg{DIM_NT}, \reg{BATCH}); the stream
+itself carries no packet headers or lengths. \Cref{tab:loader-map} gives the destination of every
+beat.
+
+\begin{table}[H]
+  \centering
+  \caption{Where the GEMM Loader writes each beat}
+  \label{tab:loader-map}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Beats} & \textbf{Count} & \textbf{Destination}\\
+    \midrule
+    ROW $rt$, header & 4   & Row Table entry $rt$: 16 words \{5'b0, $s^{row}$, $m^{row}$\}\\
+    ROW $rt$, $A$     & $K$ & A Buffer, address $rt\cdot1536 + k$\\
+    COL $ct$, header & 6   & B Tile Buffer write bank, addresses 1536 to 1541 (column fields
+                             and bias, read later by the GEMM Controller)\\
+    COL $ct$, $B$     & $K$ & B Tile Buffer write bank, address $k$; commit after the last beat\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Keeping the 6 COL header beats in the free words of the bank (I10) double-buffers the column
+fields together with their tile: while the controller computes tile $ct$ with the fields of one
+bank, the loader may already receive COL packet $ct+1$ into the other.
+
+\paragraph{Connections.} \Cref{fig:loader-context} shows the loader and \cref{tab:loader-ports}
+its ports. The Row Table is inside the loader: 8 entries (one per row tile) of 16 row fields, in
+distributed RAM, read by the GEMM Controller through \sig{row_sel}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/loader_context}
+  \caption{GEMM Loader and its neighbours. Solid: data; dotted: control.}
+  \label{fig:loader-context}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Loader ports}
+  \label{tab:loader-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{start} & in & 1 & Start a job (from \reg{CTRL.START}); the dimensions are taken here.\\
+    \sig{dim_k}, \sig{dim_mt}, \sig{dim_nt}, \sig{dim_batch} & in & 11, 4, 7, 4 & Job dimensions.\\
+    \sig{busy} & out & 1 & Beats of the job still to come.\\
+    \sig{proto_err} & out & 1 & \sig{s_tlast} at a wrong place or missing (LD7); to \reg{STATUS.PROTO_ERR}.\\
+    \sig{s_tdata}, \sig{s_tvalid}, \sig{s_tready}, \sig{s_tlast} & -- & 128, 1, 1, 1 & AXI4-Stream slave.\\
+    \sig{a_wr_en}, \sig{a_wr_addr}, \sig{a_wr_data} & out & 1, 14, 128 & A Buffer write port.\\
+    \sig{b_wr_en}, \sig{b_wr_addr}, \sig{b_wr_data}, \sig{b_commit} & out & 1, 11, 128, 1 & B Tile Buffer write side.\\
+    \sig{b_bank_ready} & in & 1 & A bank is free.\\
+    \sig{a_ready} & out & 1 & The ROW section of the current sub-job is loaded.\\
+    \sig{a_release} & in & 1 & The controller is done with that A and its row fields.\\
+    \sig{row_sel} & in & 3 & Row tile to read from the Row Table.\\
+    \sig{row_m_row[i]}, \sig{row_s_row[i]} & out & 20, 7 s & Row fields of row $i$ of tile \sig{row_sel}.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} A parser state machine (\cref{fig:loader-fsm}) walks the stream in the order
+of \cref{tab:stream-in}, with counters for the header beat, $k$, the row tile, the column tile and
+the sub-job. The write ports are driven combinationally from the beat taken in the same cycle. The
+four ROW header beats are collected into one 512-bit word and written to the Row Table with the
+fourth. \sig{s_tready} is 1 in the ROW section, follows \sig{b_bank_ready} in the COL section and
+is 0 when idle or while waiting for \sig{a_release}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/loader_fsm}
+  \caption{GEMM Loader state machine}
+  \label{fig:loader-fsm}
+\end{figure}
+
+\paragraph{Sub-jobs.} With $\reg{BATCH} > 1$ the A Buffer and the Row Table are reused by every
+sub-job. After the ROW section of a sub-job the loader raises \sig{a_ready}; the controller
+releases it (\sig{a_release}) once it has issued the last $A$ read and the last tile command of that
+sub-job. The loader receives the COL packets of the sub-job meanwhile, but stalls the stream before
+the next ROW section until the release.
+
+\paragraph{tlast.} The PS sends a weight job as two MM2S transfers (\texttt{in}, then the weight
+blob slice) and a batched job as one; every transfer ends with \sig{s_tlast}. The loader therefore
+requires \sig{s_tlast} on the last beat of the job, allows it on the last beat of a ROW section, and
+flags it anywhere else. Errors never change the number of beats taken.
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Loader behaviour}
+  \label{tab:loader-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    LD1 & \sig{rst_n} = 0: idle, \sig{s_tready} = 0, \sig{a_ready} = 0, \sig{proto_err} = 0.\\
+    LD2 & \sig{start} takes the dimensions; the job is exactly
+          $\reg{BATCH}\cdot(\reg{MT}\cdot(4+K) + \reg{NT}\cdot(6+K))$ beats, after which
+          \sig{busy} falls.\\
+    LD3 & ROW packet $rt$: header to Row Table entry $rt$, beat $k$ to A Buffer address
+          $rt\cdot1536 + k$.\\
+    LD4 & COL packet: header to bank addresses 1536 to 1541, beat $k$ to address $k$, commit with the
+          last beat.\\
+    LD5 & \sig{a_ready} = 1 from the end of a ROW section until \sig{a_release}; the next ROW section
+          is not taken before the release.\\
+    LD6 & COL beats are taken only while \sig{b_bank_ready} = 1.\\
+    LD7 & \sig{s_tlast} missing on the last beat of the job, or present anywhere except there and on
+          the last beat of a ROW section, sets \sig{proto_err} until the next \sig{start}.\\
+    LD8 & Every beat is written once, in stream order; nothing is written without a taken beat.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Timing example.} \Cref{fig:loader-wave} shows one sub-job of a weight job with
+$\reg{MT} = 1$ and $\reg{NT} = 2$. The 4 header beats and $K$ $A$ beats of the ROW packet come
+first; \sig{a_ready} rises after the last $A$ beat, which also carries \sig{s_tlast} (end of
+\texttt{in}). The first COL packet follows and is committed with its last beat. In this example the other bank still
+holds a tile the controller is reading, so no bank is free: \sig{b_bank_ready} and \sig{s_tready}
+stay low until the controller releases it; then the second COL packet is taken, its last beat with
+\sig{s_tlast}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/loader_wave}
+  \caption{GEMM Loader phases of one weight job (not to scale)}
+  \label{fig:loader-wave}
+\end{figure}
+
+\paragraph{Mapping.} 466 LUT (292 as distributed RAM for the Row Table) and 444 FF; no DSP,
+BRAM or URAM (\cref{sec:impl-loader}).
 
 % ===================================================================
 \section{Output Packer \planned}

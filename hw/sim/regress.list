@@ -108,3 +108,10 @@ bt_reset_test             1
 bt_pingpong_test          2
 bt_flags_test             1
 bt_random_test            2
+
+# ---- gemm_loader ----
+ld_basic_test             1
+ld_batch_test             1
+ld_backpressure_test      2
+ld_proto_test             1
+ld_random_test            2

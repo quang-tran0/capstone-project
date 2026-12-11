@@ -253,8 +253,8 @@ measured on the GEMM Tile RTL (\cref{tab:gemm-tile-phases}).
     \midrule
     \module{a_buffer}      & $8\times1536 = 12\,288\times128$ b & 6 URAM & Whole $A$ of a job.\\
     \module{b_tile_buffer} & $2\times1536 = 3072\times128$ b    & 2 URAM & Current $B$ tile + prefetched next.\\
-    Row scale table        & $128\times27$ b                    & LUTRAM & $m^{row}$, $s^{row}$ per row.\\
-    Column scale + bias    & $16\times(12+32)$ b                & 704 FF & Current column tile; the next one must be held too (I10).\\
+    Row scale table        & $8\times512$ b                     & LUTRAM & $m^{row}$, $s^{row}$ per row, in \module{gemm_loader}.\\
+    Column scale + bias    & $6\times128$ b per bank            & URAM   & COL header in the B Tile Buffer bank, double-buffered with its tile.\\
     Output FIFO            & $64\times128$ b                    & LUTRAM   & Decouples drain from the DMA.\\
     \bottomrule
   \end{tabularx}
@@ -342,7 +342,7 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
      7 & \module{a_buffer}       & \file{mem/a_buffer.sv}        & \stdone & \stdone & \stdone & Whole $A$ of a job, URAM.\\
      8 & \module{b_tile_buffer}  & \file{mem/b_tile_buffer.sv}   & \stdone & \stdone & \stdone & Ping-pong $B$ tile, URAM.\\
      9 & \module{gemm_tile}      & \file{gemm/gemm_tile.sv}      & \stdone & \stdone & \stdone & 4 + 2 + 5 + 6 wired.\\
-    10 & \module{gemm_loader}    & \file{axi/}                   & \stnone & \stnone & \stnone & AXIS in $\to$ buffers, scales.\\
+    10 & \module{gemm_loader}    & \file{axi/gemm_loader.sv}     & \stdone & \stdone & \stdone & AXIS in $\to$ buffers, scales.\\
     11 & \module{out_packer}     & \file{axi/}                   & \stnone & \stnone & \stnone & Rows $\to$ AXIS out, \sig{tlast}.\\
     12 & \module{gemm_ctrl}      & \file{ctrl/}                  & \stnone & \stnone & \stnone & Job FSM, tile loops.\\
     13 & \module{axil_regs}      & \file{axi/}                   & \stnone & \stnone & \stnone & Register map (\cref{ch:registers}).\\

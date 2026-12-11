@@ -45,6 +45,7 @@ flowchart TD
 | `gemm_tile` | [spec §GEMM Tile](../spec/spec.pdf) | ✅ | ✅ | ✅ whole tile @ 200 MHz, OOC | Sequencer + skew, array, drain, 16 rescale; bit-exact on real MiniLM tiles |
 | `a_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 6 URAM @ 200 MHz, OOC | Whole A of a job, read latency 3 |
 | `b_tile_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 2 URAM @ 200 MHz, OOC | Ping-pong B tiles, read latency 3 |
+| `gemm_loader` | [spec §GEMM Loader](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | AXIS in → A Buffer, Row Table, B Tile Buffer; tlast checks |
 | `tpu_top` | ⬜ | 🔄 skeleton | ⬜ | ⬜ | Top level, later connected to the PS over AXI |
 
 ✅ done · 🔄 in progress · ⬜ not started

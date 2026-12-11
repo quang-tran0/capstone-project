@@ -21,5 +21,8 @@ gemm/gemm_tile.sv
 mem/a_buffer.sv
 mem/b_tile_buffer.sv
 
+// ---- AXI side ----
+axi/gemm_loader.sv
+
 // ---- top ----
 top/tpu_top.sv

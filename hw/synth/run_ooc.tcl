@@ -2,7 +2,7 @@
 #
 #   vivado -mode batch -source hw/synth/run_ooc.tcl -tclargs <block> [clock_mhz]
 #
-# <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer (more blocks are added to the table below).
+# <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer, gemm_loader (more blocks are added to the table below).
 # Checkpoints/logs go to hw/synth/build/<block>/ (ignored by git); the reports
 # required by AGENTS.md go to hw/synth/reports/<block>/:
 #   timing_target.rpt   report_timing_summary (setup, hold, pulse width)
@@ -52,6 +52,10 @@ set blocks [dict create \
         [list $hw_dir/rtl/mem/b_tile_buffer.sv \
               $script_dir/wrappers/b_tile_buffer_ooc.sv] \
         [list $script_dir/constraints/b_tile_buffer_ooc.xdc]] \
+    gemm_loader [list gemm_loader_ooc \
+        [list $hw_dir/rtl/axi/gemm_loader.sv \
+              $script_dir/wrappers/gemm_loader_ooc.sv] \
+        [list $script_dir/constraints/gemm_loader_ooc.xdc]] \
     sync_fifo [list sync_fifo_ooc \
         [list $hw_dir/rtl/common/sync_fifo.sv \
               $script_dir/wrappers/sync_fifo_ooc.sv] \

@@ -315,10 +315,39 @@ Reports: \file{timing_target.rpt}, \file{utilization.rpt} and \file{utilization_
 directory. The tools infer exactly the planned 6 and 2 URAM288. The only methodology warning is
 TIMING-18. This is a timing check for the target device, not a test on the board.
 
+\section{\texorpdfstring{\module{gemm_loader}}{gemm\_loader}, 200 MHz}
+\label{sec:impl-loader}
+
+Top: \module{gemm_loader_ooc}, which registers every input and every output. Clock period
+\SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{gemm_loader} timing and utilization after place and route}
+  \label{tab:impl-loader}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{0.999}{\nano\second}, TNS 0 (0 / 4\,389 endpoints failing)\\
+    Hold        & WHS \SI{0.010}{\nano\second}, THS 0\\
+    Pulse width & WPWS \SI{1.738}{\nano\second}, TPWS 0\\
+    Critical path & \sig{row_sel} $\to$ Row Table (distributed RAM) $\to$ row field output\\
+    Utilization & 466 LUT (292 distributed RAM), 444 FF in \module{gemm_loader}; OOC top
+                  466 LUT (\SI{0.40}{\percent}), 1\,199 FF (\SI{0.51}{\percent}); no DSP, BRAM, URAM\\
+    Report      & \file{hw/synth/reports/gemm_loader/}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The only methodology warning is TIMING-18. This is a timing check for the target device, not a
+test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit} and the two buffers are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
+\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit}, the two buffers and \module{gemm_loader} are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -335,16 +364,16 @@ Each row is replaced by post-route numbers when the module is implemented.
     \module{array_drain} (measured)    & 2\,076 & 564    & 0   & 0 & 0\\
     \module{rescale_unit} $\times16$ (measured) & 10\,336 & 5\,088 & 48 & 0 & 0\\
     \module{a_buffer}, \module{b_tile_buffer} (measured) & 8 & 394 & 0 & 0 & 8\\
-    \module{gemm_loader}               & 400    & 1\,000 & 0   & 0 & 0\\
+    \module{gemm_loader} (measured)    & 466    & 444    & 0   & 0 & 0\\
     \module{out_packer} with Output FIFO & 460  & 720    & 0   & 0 & 0\\
     \module{gemm_ctrl}, \module{axil_regs}, glue & 800 & 1\,000 & 0 & 0 & 0\\
     \midrule
-    PL core                            & 14\,493 & 12\,902 & 304 & 0 & 8\\
+    PL core                            & 14\,559 & 12\,346 & 304 & 0 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{20\,543} & \textbf{21\,452} & \textbf{304} & \textbf{3} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{20\,609} & \textbf{20\,896} & \textbf{304} & \textbf{3} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{17.5}{\percent} & \SI{9.2}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{17.6}{\percent} & \SI{8.9}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

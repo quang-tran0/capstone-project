@@ -237,6 +237,35 @@ module testbench;
         .rd_data(bt_rd_data), .rd_tag(bt_rd_tag)
     );
 
+    // ---------------- gemm_loader ----------------
+    localparam int LD_K_MAX = 1536;
+    localparam int LD_MT_MAX = 8;
+    logic          ld_rst_n = 0, ld_start = 0, ld_tvalid = 0, ld_tlast = 0;
+    logic          ld_bank_ready = 1, ld_a_release = 0;
+    logic [10:0]   ld_dim_k = 0;
+    logic [3:0]    ld_dim_mt = 0, ld_dim_batch = 0;
+    logic [6:0]    ld_dim_nt = 0;
+    logic [127:0]  ld_tdata = 0;
+    logic [2:0]    ld_row_sel = 0;
+    wire           ld_busy, ld_proto_err, ld_tready, ld_a_wr_en, ld_b_wr_en, ld_b_commit, ld_a_ready;
+    wire  [13:0]   ld_a_wr_addr;
+    wire  [10:0]   ld_b_wr_addr;
+    wire  [127:0]  ld_a_wr_data, ld_b_wr_data;
+    wire  [19:0]   ld_row_m_row [16];
+    wire  signed [6:0] ld_row_s_row [16];
+
+    gemm_loader #(.K_MAX(LD_K_MAX), .MT_MAX(LD_MT_MAX)) u_gemm_loader (
+        .clk(clk), .rst_n(ld_rst_n),
+        .start(ld_start), .dim_k(ld_dim_k), .dim_mt(ld_dim_mt), .dim_nt(ld_dim_nt),
+        .dim_batch(ld_dim_batch), .busy(ld_busy), .proto_err(ld_proto_err),
+        .s_tdata(ld_tdata), .s_tvalid(ld_tvalid), .s_tready(ld_tready), .s_tlast(ld_tlast),
+        .a_wr_en(ld_a_wr_en), .a_wr_addr(ld_a_wr_addr), .a_wr_data(ld_a_wr_data),
+        .b_bank_ready(ld_bank_ready), .b_wr_en(ld_b_wr_en), .b_wr_addr(ld_b_wr_addr),
+        .b_wr_data(ld_b_wr_data), .b_commit(ld_b_commit),
+        .a_ready(ld_a_ready), .a_release(ld_a_release),
+        .row_sel(ld_row_sel), .row_m_row(ld_row_m_row), .row_s_row(ld_row_s_row)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;
