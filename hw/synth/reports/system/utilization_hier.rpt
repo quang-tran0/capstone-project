@@ -1,0 +1,38 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Fri Dec 11 16:17:31 2026
+| Host         : gnauq-laptop running 64-bit Arch Linux
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone-project/hw/synth/reports/system/utilization_hier.rpt
+| Design       : system_wrapper
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++----------------+--------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+|    Instance    |          Module          | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | URAM | DSP Blocks |
++----------------+--------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+| system_wrapper |                    (top) |      19024 |      17044 |    1194 |  786 | 21183 |      4 |      2 |    8 |        304 |
+|   system_i     |                   system |      19024 |      17044 |    1194 |  786 | 21183 |      4 |      2 |    8 |        304 |
+|     tpu        |             system_tpu_0 |      13985 |      12771 |     588 |  626 | 13068 |      0 |      0 |    8 |        304 |
+|       inst     |  system_tpu_0_tpu_top_bd |      13985 |      12771 |     588 |  626 | 13068 |      0 |      0 |    8 |        304 |
+|     ctrl_ic    |         system_ctrl_ic_0 |        684 |        683 |       0 |    1 |   802 |      0 |      0 |    0 |          0 |
+|       inst     | system_ctrl_ic_0_bd_45c4 |        684 |        683 |       0 |    1 |   802 |      0 |      0 |    0 |          0 |
+|     data_ic    |         system_data_ic_0 |       2180 |       1564 |     582 |   34 |  3968 |      0 |      0 |    0 |          0 |
+|       inst     | system_data_ic_0_bd_5b44 |       2180 |       1564 |     582 |   34 |  3968 |      0 |      0 |    0 |          0 |
+|     dma        |             system_dma_0 |       2162 |       2014 |      24 |  124 |  3308 |      4 |      2 |    0 |          0 |
+|       U0       |     system_dma_0_axi_dma |       2162 |       2014 |      24 |  124 |  3308 |      4 |      2 |    0 |          0 |
++----------------+--------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

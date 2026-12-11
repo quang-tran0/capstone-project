@@ -30,3 +30,8 @@ vivado*.log
 vivado_pid*
 webtalk*
 usage_statistics_webtalk.*
+
+# KV260 system build (hw/bd/build_system.tcl)
+bd/build/
+bd/out/
+bd/.Xil/
