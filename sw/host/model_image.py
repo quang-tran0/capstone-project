@@ -1,0 +1,148 @@
+"""Model image of the bare-metal MiniLM (sw/src/minilm.c): everything the PS and the PL read
+from DDR, built from the NumPy golden model so the constants are the same bits.
+
+    0x1F00_0000  struct model_desc (sw/include/minilm.h)
+    0x1F00_1000  image header: "IMG1", byte count, sha1 of all segments
+    0x2000_0000  weight COL packets per layer: [Wq|Wk|Wv], Wo, W1, W2 (streamed by the DMA)
+    0x2200_0000  embedding tables: INT8 codes, scale m and n per row
+    0x2800_0000  LayerNorm gamma / beta (int32), LUTs (uint32)
+"""
+
+import hashlib
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from model.numpy.layers.linear import Linear  # noqa: E402
+from model.numpy.utils.gelu import prepare_phi_lut  # noqa: E402
+from model.numpy.utils.int_quantize import reciprocal_m_lut  # noqa: E402
+from model.numpy.utils.reciprocal import prepare_reciprocal_lut  # noqa: E402
+from model.numpy.utils.rsqrt import prepare_rsqrt_lut  # noqa: E402
+from model.numpy.utils.softmax import prepare_exp2_lut  # noqa: E402
+from sw.host.tpu_stream import SubJob, _col_packets, tiles  # noqa: E402
+
+MODEL_DESC_ADDR = 0x1F000000
+IMAGE_HEADER_ADDR = 0x1F001000
+IMAGE_MAGIC = 0x31474D49            # "IMG1"
+MODEL_MAGIC = 0x314C444D            # "MDL1"
+WEIGHT_ADDR = 0x20000000
+EMBED_ADDR = 0x22000000
+PARAM_ADDR = 0x28000000
+LAYERS, NUM_LN = 12, 25
+DESC_WORDS = 2 + 4 + 9 + 5 + 2 * NUM_LN + 8 * LAYERS
+
+
+class Image:
+    def __init__(self):
+        self.segments = []          # (addr, bytes)
+
+    def place(self, addr, data):
+        data = bytes(data)
+        self.segments.append((addr, data))
+        return addr + ((len(data) + 63) & ~63)
+
+    def digest(self):
+        h = hashlib.sha1()
+        for addr, data in self.segments:
+            h.update(struct.pack("<II", addr, len(data)))
+            h.update(data)
+        return h.digest()
+
+    def size(self):
+        return sum(len(d) for _, d in self.segments)
+
+
+def _weight_packets(lin: Linear):
+    w = lin.weight
+    sub = SubJob(np.zeros((1, w.codes.shape[0]), np.int64), w.codes.raw, np.zeros(1),
+                 np.zeros(1), np.asarray(w.scale.m.raw).reshape(-1),
+                 np.asarray(w.scale.n.raw).reshape(-1), lin.bias.raw)
+    return b"".join(_col_packets(sub, tiles(w.codes.shape[1])))
+
+
+def _u32(values):
+    return np.asarray(values, dtype=np.int64).astype("<u4").tobytes()
+
+
+def _i32(values):
+    return (np.asarray(values, dtype=np.int64) & 0xFFFFFFFF).astype("<u4").tobytes()
+
+
+def build(model):
+    """model: model.numpy.model.SentenceEmbeddingModel. Returns an Image (desc included)."""
+    img = Image()
+
+    # weights: [Wq | Wk | Wv] back to back is one job of N = 1152
+    layers, addr = [], WEIGHT_ADDR
+    for layer in model.layers:
+        sa, ao, ff = layer.self_attention, layer.attention_output, layer.feed_forward
+        entry = []
+        for parts in ([sa.query, sa.key, sa.value], [ao.dense], [ff.dense1], [ff.dense2]):
+            data = b"".join(_weight_packets(lin) for lin in parts)
+            entry += [addr, len(data)]
+            addr = img.place(addr, data)
+        layers.append(entry)
+
+    # embedding tables: codes, m, n per row
+    emb, addr = [], EMBED_ADDR
+    for name in ("word_embeddings", "position_embeddings", "token_type_embeddings"):
+        table = model.bert_embeddings.tables[name]
+        fields = []
+        for data in (table.codes.raw.astype(np.int8).tobytes(),
+                     np.asarray(table.scale.m.raw).reshape(-1).astype(np.uint8).tobytes(),
+                     np.asarray(table.scale.n.raw).reshape(-1).astype(np.uint8).tobytes()):
+            fields.append(addr)
+            addr = img.place(addr, data)
+        emb.append((fields, table.codes.shape[0]))
+
+    # LayerNorm constants: embeddings, then attention / output LayerNorm of every layer
+    norms = [model.bert_embeddings.layer_norm]
+    for layer in model.layers:
+        norms += [layer.attention_output.layer_norm, layer.feed_forward.layer_norm]
+    gammas, betas, addr = [], [], PARAM_ADDR
+    for ln in norms:
+        gammas.append(addr)
+        addr = img.place(addr, _i32(ln.gamma.raw))
+        betas.append(addr)
+        addr = img.place(addr, _i32(ln.beta.raw))
+
+    luts = []
+    for table in (prepare_rsqrt_lut(), prepare_reciprocal_lut(), prepare_exp2_lut(),
+                  prepare_phi_lut(), reciprocal_m_lut()):
+        luts.append(addr)
+        addr = img.place(addr, _u32(table.raw))
+
+    (word, vocab), (pos, max_pos), (typ, type_vocab) = emb
+    desc = ([MODEL_MAGIC, 4 * DESC_WORDS, vocab, max_pos, type_vocab, 0] + word + pos + typ
+            + luts + gammas + betas + [v for entry in layers for v in entry])
+    assert len(desc) == DESC_WORDS, len(desc)
+    img.place(MODEL_DESC_ADDR, _u32(desc))
+    return img
+
+
+def upload(board, img, force=False):
+    """Writes the image unless the board already holds it; then CMD_SYNC is needed."""
+    digest = img.digest()
+    header = board.read(IMAGE_HEADER_ADDR, 28)
+    magic, size = struct.unpack("<II", header[:8])
+    if not force and magic == IMAGE_MAGIC and size == img.size() and header[8:] == digest:
+        return False
+    board.write32(IMAGE_HEADER_ADDR, 0)
+    for addr, data in sorted(img.segments, key=lambda s: -len(s[1])):
+        board.write(addr, data)
+    board.write(IMAGE_HEADER_ADDR, struct.pack("<II", IMAGE_MAGIC, img.size()) + digest)
+    return True
+
+
+def write_file(img, path, base):
+    """Flat file of [base, end) for the host test (sw/host/minilm_host.c)."""
+    end = max(a + len(d) for a, d in img.segments)
+    buf = bytearray(end - base)
+    for addr, data in img.segments:
+        buf[addr - base:addr - base + len(data)] = data
+    Path(path).write_bytes(buf)
