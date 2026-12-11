@@ -2,7 +2,7 @@
 #
 #   vivado -mode batch -source hw/synth/run_ooc.tcl -tclargs <block> [clock_mhz]
 #
-# <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer, gemm_loader, out_packer, gemm_ctrl, axil_regs (more blocks are added to the table below).
+# <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer, gemm_loader, out_packer, gemm_ctrl, axil_regs, tpu_top (more blocks are added to the table below).
 # Checkpoints/logs go to hw/synth/build/<block>/ (ignored by git); the reports
 # required by AGENTS.md go to hw/synth/reports/<block>/:
 #   timing_target.rpt   report_timing_summary (setup, hold, pulse width)
@@ -15,6 +15,20 @@ set part       xck26-sfvc784-2LV-c
 set block [lindex $argv 0]
 set mhz   [expr {[llength $argv] > 1 ? [lindex $argv 1] : 200.0}]
 set ::CLK_PERIOD_NS [format %.3f [expr {1000.0 / $mhz}]]
+
+# Source files of rtl.f (comments and blank lines skipped), with their full paths.
+proc read_filelist {f} {
+    set dir [file dirname $f]
+    set files {}
+    set fh [open $f r]
+    foreach line [split [read $fh] "\n"] {
+        set line [string trim $line]
+        if {$line eq "" || [string match "//*" $line]} continue
+        lappend files [file normalize "$dir/$line"]
+    }
+    close $fh
+    return $files
+}
 
 # block -> {top sources constraints}
 set blocks [dict create \
@@ -69,6 +83,10 @@ set blocks [dict create \
         [list $hw_dir/rtl/axi/axil_regs.sv \
               $script_dir/wrappers/axil_regs_ooc.sv] \
         [list $script_dir/constraints/axil_regs_ooc.xdc]] \
+    tpu_top [list tpu_top_ooc \
+        [concat [read_filelist $hw_dir/rtl/rtl.f] \
+              [list $script_dir/wrappers/tpu_top_ooc.sv]] \
+        [list $script_dir/constraints/tpu_top_ooc.xdc]] \
     sync_fifo [list sync_fifo_ooc \
         [list $hw_dir/rtl/common/sync_fifo.sv \
               $script_dir/wrappers/sync_fifo_ooc.sv] \

@@ -431,10 +431,64 @@ Top: \module{axil_regs_ooc}, which registers every input and every output. Clock
 The only methodology warning is TIMING-18. This is a timing check for the target device, not a
 test on the board.
 
+\section{\texorpdfstring{\module{tpu_top}}{tpu\_top}, 200 MHz}
+\label{sec:impl-top}
+
+The whole PL core placed and routed as one block. Top: \module{tpu_top_ooc}, which registers
+every input and every output of \module{tpu_top}, as the SmartConnect and the DMA would on their
+side. Clock period \SI{5.000}{\nano\second}.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{tpu_top} timing and utilization after place and route}
+  \label{tab:impl-top}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Check} & \textbf{Result}\\
+    \midrule
+    Setup       & WNS \SI{0.490}{\nano\second}, TNS 0 (0 / 66\,634 endpoints failing)\\
+    Hold        & WHS \SI{0.010}{\nano\second}, THS 0\\
+    Pulse width & WPWS \SI{1.700}{\nano\second}, TPWS 0\\
+    Critical path & GEMM Tile drain copy of $m^{row}$ $\to$ row-field mux $\to$ DSP of rescale stage 1
+                    (the path of I09, now with more slack than in \module{gemm_tile} alone)\\
+    Report      & \file{hw/synth/reports/tpu_top/}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{\module{tpu_top} utilization by block (OOC top: 14\,011 LUT \SI{11.96}{\percent},
+           13\,387 FF \SI{5.72}{\percent}, 304 DSP \SI{24.36}{\percent}, 8 URAM \SI{12.5}{\percent},
+           0 BRAM, LUTRAM 1\,214 \SI{2.11}{\percent})}
+  \label{tab:impl-top-util}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Block} & \textbf{LUT} & \textbf{of which LUTRAM} & \textbf{FF} & \textbf{DSP} & \textbf{URAM}\\
+    \midrule
+    \module{gemm_tile}     & 12\,781 & 0   & 11\,230 & 304 & 0\\
+    \module{gemm_loader}   & 472     & 292 & 444     & 0   & 0\\
+    \module{out_packer}    & 481     & 296 & 52      & 0   & 0\\
+    \module{axil_regs}     & 148     & 0   & 118     & 0   & 0\\
+    \module{gemm_ctrl}     & 127     & 0   & 820     & 0   & 0\\
+    \module{a_buffer}      & 0       & 0   & 259     & 0   & 6\\
+    \module{b_tile_buffer} & 5       & 0   & 136     & 0   & 2\\
+    \midrule
+    \module{tpu_top}       & 14\,011 & 588 & 13\,060 & 304 & 8\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+LUTRAM counts the distributed RAM cells (RAM32M16 / RAM64M8); the 626 SRLs are counted in the LUT
+column as well. The only methodology warning is TIMING-18. This is a timing check for the target
+device, not a test on the board.
+
 \section{Resource Budget}
 \label{sec:budget}
 
-\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit}, the two buffers, \module{gemm_loader}, \module{out_packer}, \module{gemm_ctrl} and \module{axil_regs} are measured alone; the other rows are estimates. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
+\module{systolic_array}, \module{skew_buffer}, \module{array_drain}, \module{rescale_unit}, the two buffers, \module{gemm_loader}, \module{out_packer}, \module{gemm_ctrl} and \module{axil_regs} are measured alone; the PL core row is the whole \module{tpu_top} after place and route (\cref{sec:impl-top}); the block design IP is an estimate. Placed together as \module{gemm_tile} these four blocks use 12\,777 LUT, 11\,234 FF and 304 DSP (\cref{tab:impl-gemm-tile-util}).
 Each row is replaced by post-route numbers when the module is implemented.
 
 \begin{table}[H]
@@ -456,12 +510,12 @@ Each row is replaced by post-route numbers when the module is implemented.
     \module{gemm_ctrl} (measured)      & 135    & 816    & 0   & 0 & 0\\
     \module{axil_regs} (measured)      & 75     & 118    & 0   & 0 & 0\\
     \midrule
-    PL core                            & 14\,045 & 11\,611 & 304 & 0 & 8\\
+    PL core, \module{tpu_top} (measured) & 14\,011 & 13\,060 & 304 & 0 & 8\\
     Block design IP (DMA, SmartConnect, reset) & 6\,050 & 8\,550 & 0 & 3 & 0\\
     \midrule
-    \textbf{Total}                     & \textbf{20\,095} & \textbf{20\,161} & \textbf{304} & \textbf{3} & \textbf{8}\\
+    \textbf{Total}                     & \textbf{20\,061} & \textbf{21\,610} & \textbf{304} & \textbf{3} & \textbf{8}\\
     XCK26 available                    & 117\,120 & 234\,240 & 1\,248 & 144 & 64\\
-    Use                                & \SI{17.2}{\percent} & \SI{8.6}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
+    Use                                & \SI{17.1}{\percent} & \SI{9.2}{\percent} & \SI{24.4}{\percent} & \SI{2.1}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}

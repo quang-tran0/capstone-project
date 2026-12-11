@@ -139,3 +139,9 @@ gc_timing_test            1
 gc_kmax_test              1
 gc_random_test            2
 
+# ---- tpu_top ----
+top_reset_test            1
+top_job_test              2
+top_vector_test           1
+top_proto_test            1
+top_soft_reset_test       1

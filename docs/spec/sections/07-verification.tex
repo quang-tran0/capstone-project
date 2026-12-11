@@ -58,15 +58,21 @@ PyTorch outputs.
 \section{Test Plan}
 \label{sec:testplan}
 
-\begin{table}[H]
-  \centering
+% longtable: the plan runs over more than one page.
+{\small
+\begin{longtable}{@{}l p{0.19\linewidth} l p{0.47\linewidth} c@{}}
   \caption{Test plan}
-  \label{tab:testplan}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l l l X c@{}}
+  \label{tab:testplan}\\
     \toprule
     \textbf{ID} & \textbf{Block} & \textbf{Test} & \textbf{Description} & \textbf{Status}\\
     \midrule
+  \endfirsthead
+    \toprule
+    \textbf{ID} & \textbf{Block} & \textbf{Test} & \textbf{Description} & \textbf{Status}\\
+    \midrule
+  \endhead
+    \bottomrule
+  \endfoot
     T01 & \module{pe} & reset        & R1, R7: reset during accumulate and clear. & \stwip\\
     T02 & \module{pe} & mac          & R2, R8: directed MACs, extreme pairs $-128$, $127$. & \stwip\\
     T03 & \module{pe} & stall        & R3--R5: hold on \sig{step_en} = 0 and on invalid operands. & \stwip\\
@@ -82,13 +88,12 @@ PyTorch outputs.
     T13 & \module{a_buffer}, \module{b_tile_buffer} & ram & BF1--BF9: reset, full-depth fill and read-back, latency 3, back-pressure, random reads and writes; ping-pong with $K$ up to 1536, flags, ignored commit / release / writes, random. & \stdone\\
     T14 & \module{gemm_tile} & tile & GT1--GT8: reset, identity tile, tile period, random tiles with stalls, back-pressure, $K = 1536$; 16 real MiniLM tiles of all job types from NumPy (\file{check\_gemm\_job.py --export-tiles}), bit-exact. & \stdone\\
     T15 & \module{gemm_loader}, \module{out_packer} & stream & Loader LD1--LD8 (beat destinations, Row Table, sub-jobs, bank back-pressure, \sig{tlast} errors, random); packer OP1--OP7 (beat order, \sig{tlast}, \sig{done}, overflow, reset, one beat per cycle, back-pressure, random jobs up to 9\,216 tiles). & \stdone\\
-    T16 & \module{tpu_top} & job & All six job types incl.\ batched heads and padded edge tiles, through AXI. & \stnone\\
+    T16 & \module{tpu_top} & job & Through AXI4-Lite and AXI4-Stream as the PS runs it: random jobs of every shape, weight job as two transfers, $\reg{BATCH} = 12$, overflow, \reg{PROTO_ERR}, soft reset; 16 real MiniLM tiles of all job types as jobs, bit-exact vs.\ NumPy. & \stdone\\
     T17 & board & sentence & 100 reference sentences: bit-exact vs.\ NumPy, cosine $\ge 0.998$ vs.\ PyTorch. & \stnone\\
     T18 & \module{gemm_ctrl} & ctrl & GC1--GC8 in a harness of the real loader, buffers, tile and packer: random jobs vs.\ \cref{eq:job}, \reg{BATCH} up to 12, back-pressure, reset, $K = 1536$, tile period $K + 49$; 8 of 11 injected bugs caught, 3 equivalent. & \stdone\\
     T19 & \module{axil_regs} & regs & AX1--AX8: reset values, fields, reserved bits, \sig{wstrb}, writes while busy, START / SOFT\_RESET pulses, irq, W1C flags, \reg{CYCLES}, channel order and delays, random accesses vs.\ a model; 10 of 10 injected bugs caught. & \stdone\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\end{longtable}
+}
 
 \section{Sign-off Criteria}
 \label{sec:signoff}

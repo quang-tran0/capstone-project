@@ -1,20 +1,24 @@
 // axil_regs helpers. Requirements AX1-AX8: docs/spec, section "AXI4-Lite Registers".
 //
-// AXI4-Lite master tasks on the ax_* signals of axil_regs.
-// Inputs change on the falling edge; outputs are sampled 1 ns after it.
+// AXI4-Lite master tasks. The request signals ax_aw*, ax_w*, ax_ar*, ax_bready, ax_rready
+// drive both axil_regs (block tests) and tpu_top (top tests); ax_target selects whose
+// responses the tasks look at (0: axil_regs, 1: tpu_top). Only the block under test is
+// out of reset. Inputs change on the falling edge; outputs are sampled 1 ns after it.
+
+bit ax_target = 0;
 
 localparam logic [5:0] AX_CTRL = 6'h00, AX_STATUS = 6'h04, AX_DIM_K = 6'h08, AX_DIM_MT = 6'h0C,
                        AX_DIM_NT = 6'h10, AX_BATCH = 6'h14, AX_CYCLES = 6'h18, AX_VERSION_A = 6'h1C;
 
-function automatic bit ax_awready_o(); return ax_awready; endfunction
-function automatic bit ax_wready_o();  return ax_wready;  endfunction
-function automatic bit ax_bvalid_o();  return ax_bvalid;  endfunction
-function automatic bit ax_arready_o(); return ax_arready; endfunction
-function automatic bit ax_rvalid_o();  return ax_rvalid;  endfunction
-function automatic logic [31:0] ax_rdata_o(); return ax_rdata; endfunction
+function automatic bit ax_awready_o(); return ax_target ? top_awready : ax_awready; endfunction
+function automatic bit ax_wready_o();  return ax_target ? top_wready  : ax_wready;  endfunction
+function automatic bit ax_bvalid_o();  return ax_target ? top_bvalid  : ax_bvalid;  endfunction
+function automatic bit ax_arready_o(); return ax_target ? top_arready : ax_arready; endfunction
+function automatic bit ax_rvalid_o();  return ax_target ? top_rvalid  : ax_rvalid;  endfunction
+function automatic logic [31:0] ax_rdata_o(); return ax_target ? top_rdata : ax_rdata; endfunction
 function automatic logic [1:0]  ax_resp_o(input bit read);
-    if (read) return ax_rresp;
-    return ax_bresp;
+    if (read) return ax_target ? top_rresp : ax_rresp;
+    return ax_target ? top_bresp : ax_bresp;
 endfunction
 
 // Write. aw_delay / w_delay: cycles before the address / data are offered; b_delay:
@@ -72,6 +76,7 @@ task automatic ax_expect(input logic [5:0] addr, input logic [31:0] exp, input s
 endtask
 
 task automatic ax_reset();
+    ax_target = 0;
     @(negedge clk);
     ax_rst_n = 0; ax_awvalid = 0; ax_wvalid = 0; ax_arvalid = 0; ax_bready = 0; ax_rready = 0;
     ax_busy = 0; ax_done = 0; ax_overflow = 0; ax_proto_err = 0;

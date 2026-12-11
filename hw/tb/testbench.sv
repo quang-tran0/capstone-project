@@ -425,6 +425,31 @@ module testbench;
         .overflow(ax_overflow), .proto_err(ax_proto_err), .irq(ax_irq)
     );
 
+    // ---------------- tpu_top ----------------
+    // AXI4-Lite requests come from the ax_* signals above (ax_common.sv, ax_target = 1).
+    localparam logic [31:0] TOP_VERSION = 32'h0001_0000;
+    logic          top_rst_n = 0, top_tvalid = 0, top_tlast = 0, top_m_tready = 0;
+    logic [127:0]  top_tdata = 0;
+    wire           top_awready, top_wready, top_bvalid, top_arready, top_rvalid;
+    wire  [1:0]    top_bresp, top_rresp;
+    wire  [31:0]   top_rdata;
+    wire           top_tready, top_m_tvalid, top_m_tlast, top_irq;
+    wire  [127:0]  top_m_tdata;
+
+    tpu_top #(.VERSION(TOP_VERSION)) u_tpu_top (
+        .clk(clk), .rst_n(top_rst_n),
+        .s_axil_awaddr(ax_awaddr), .s_axil_awvalid(ax_awvalid), .s_axil_awready(top_awready),
+        .s_axil_wdata(ax_wdata), .s_axil_wstrb(ax_wstrb), .s_axil_wvalid(ax_wvalid),
+        .s_axil_wready(top_wready), .s_axil_bresp(top_bresp), .s_axil_bvalid(top_bvalid),
+        .s_axil_bready(ax_bready), .s_axil_araddr(ax_araddr), .s_axil_arvalid(ax_arvalid),
+        .s_axil_arready(top_arready), .s_axil_rdata(top_rdata), .s_axil_rresp(top_rresp),
+        .s_axil_rvalid(top_rvalid), .s_axil_rready(ax_rready),
+        .s_axis_tdata(top_tdata), .s_axis_tvalid(top_tvalid), .s_axis_tready(top_tready),
+        .s_axis_tlast(top_tlast),
+        .m_axis_tdata(top_m_tdata), .m_axis_tvalid(top_m_tvalid), .m_axis_tready(top_m_tready),
+        .m_axis_tlast(top_m_tlast), .irq(top_irq)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;

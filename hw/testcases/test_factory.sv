@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_, gc_, ax_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_, gc_, ax_, top_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -120,6 +120,13 @@
 `include "gemm_ctrl/gc_timing_test.sv"
 `include "gemm_ctrl/gc_kmax_test.sv"
 `include "gemm_ctrl/gc_random_test.sv"
+// ---- tpu_top ----
+`include "tpu_top/top_common.sv"
+`include "tpu_top/top_reset_test.sv"
+`include "tpu_top/top_job_test.sv"
+`include "tpu_top/top_vector_test.sv"
+`include "tpu_top/top_proto_test.sv"
+`include "tpu_top/top_soft_reset_test.sv"
 
 task automatic tb_run_test(input string name);
     case (name)
@@ -209,6 +216,12 @@ task automatic tb_run_test(input string name);
         "gc_kmax_test":            gc_kmax_test();
         "gc_random_test":          gc_random_test();
 
+        "top_reset_test":          top_reset_test();
+        "top_job_test":            top_job_test();
+        "top_vector_test":         top_vector_test();
+        "top_proto_test":          top_proto_test();
+        "top_soft_reset_test":     top_soft_reset_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -237,4 +250,5 @@ task automatic tb_list_tests();
     $display("  ax_reset_test ax_rw_test ax_ctrl_test ax_status_test ax_handshake_test");
     $display("  gc_reset_test gc_basic_test gc_batch_test gc_backpressure_test gc_timing_test");
     $display("  gc_kmax_test gc_random_test");
+    $display("  top_reset_test top_job_test top_vector_test top_proto_test top_soft_reset_test");
 endtask

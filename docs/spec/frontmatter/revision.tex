@@ -60,4 +60,9 @@
                        behaviour AX1--AX8 (PROTO\_ERR on the rising edge, set wins over clear,
                        \reg{CYCLES}), \reg{VERSION} from a parameter, tests T19, post-route results
                        at \SI{200}{\mega\hertz}. Register chapter no longer planned.\\
+    0.13 & 2026-12-11 & \module{tpu_top} implemented: all blocks wired, datapath soft reset,
+                       interface no longer planned, top-level structure section, tests T16
+                       (random jobs and 16 real MiniLM tiles bit-exact through AXI), whole PL core
+                       placed and routed at \SI{200}{\mega\hertz}; resource budget from the
+                       measured top; I09 closed.\\
 \end{longtable}

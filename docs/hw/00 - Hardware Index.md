@@ -49,7 +49,7 @@ flowchart TD
 | `out_packer` | [spec §Output Packer](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Rows → Output FIFO (16 rows) → 4 beats → AXIS out; tlast, done |
 | `gemm_ctrl` | [spec §GEMM Controller](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Tile loops, buffer reads, tile commands, B / A release |
 | `axil_regs` | [spec §AXI4-Lite Registers](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Register map, START / SOFT_RESET pulses, STATUS, CYCLES, irq |
-| `tpu_top` | ⬜ | 🔄 skeleton | ⬜ | ⬜ | Top level, later connected to the PS over AXI |
+| `tpu_top` | [spec §Interface](../spec/spec.pdf) | ✅ | ✅ | ✅ whole PL core @ 200 MHz, OOC | All blocks wired, AXI4-Lite + AXIS, soft reset; real MiniLM tiles bit-exact |
 
 ✅ done · 🔄 in progress · ⬜ not started
 

@@ -1,11 +1,11 @@
 \chapter{Interface}
 \label{ch:interface}
 
+\file{hw/rtl/top/tpu_top.sv}.
+
 This chapter describes the top level \module{tpu_top} as it is integrated in the KV260 block
-design. In revision~\docrev{} the RTL of \module{tpu_top} is only a skeleton with \sig{clk} and
-\sig{rst_n}; the ports below are the \emph{target} interface and are marked \planned{} until
-implemented. The interfaces of the internal blocks are given with each block in
-\cref{ch:blocks}.
+design. The interfaces of the internal blocks are given with each
+block in \cref{ch:blocks}; how they are wired is described in \cref{sec:top-structure}.
 
 \begin{figure}[H]
   \centering
@@ -62,20 +62,20 @@ signals the design uses are listed.
     \grouprow{4}{Clock and reset}
     \sig{clk}   & in & 1 & \sig{pl_clk0}, \SI{200}{\mega\hertz}; also clocks the DMA and interconnect.\\
     \sig{rst_n} & in & 1 & \sig{peripheral_aresetn} of \texttt{proc\_sys\_reset}; synchronous, active low.\\
-    \grouprow{4}{AXI4-Lite slave, job registers \planned}
+    \grouprow{4}{AXI4-Lite slave, job registers}
     \sig{s_axil_aw*}, \sig{s_axil_w*}, \sig{s_axil_b*} & -- & -- & Write address, data, response.\\
     \sig{s_axil_ar*}, \sig{s_axil_r*} & -- & -- & Read address, data.\\
     \sig{s_axil_awaddr}, \sig{s_axil_araddr} & in & 6 & Byte address; bits [1:0] ignored.\\
     \sig{s_axil_wdata}, \sig{s_axil_rdata}   & in / out & 32 & Write / read data.\\
-    \grouprow{4}{AXI4-Stream slave, operands \planned}
+    \grouprow{4}{AXI4-Stream slave, operands}
     \sig{s_axis_tdata}  & in  & 128 & ROW and COL packets (\cref{sec:stream}); byte 0 = lane 0.\\
     \sig{s_axis_tvalid}, \sig{s_axis_tready} & in / out & 1 & Handshake.\\
     \sig{s_axis_tlast}  & in  & 1 & End of the MM2S transfer; checked against the job dimensions.\\
-    \grouprow{4}{AXI4-Stream master, results \planned}
+    \grouprow{4}{AXI4-Stream master, results}
     \sig{m_axis_tdata}  & out & 128 & Four int32 \qf{16} results per beat.\\
     \sig{m_axis_tvalid}, \sig{m_axis_tready} & out / in & 1 & Handshake.\\
     \sig{m_axis_tlast}  & out & 1 & Last beat of the job.\\
-    \grouprow{4}{Interrupt \planned}
+    \grouprow{4}{Interrupt}
     \sig{irq} & out & 1 & Job done, active high, level sensitive; to \sig{pl_ps_irq0[2]}.\\
     \bottomrule
   \end{tabularx}
@@ -101,3 +101,56 @@ signals the design uses are listed.
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\section{Top-level Structure}
+\label{sec:top-structure}
+
+\module{tpu_top} instantiates the blocks of \cref{fig:pl-submodules} and wires them as in
+\cref{tab:top-wiring}. It adds no logic of its own except the datapath reset.
+
+\begin{table}[H]
+  \centering
+  \caption{\module{tpu_top} wiring}
+  \label{tab:top-wiring}
+  \small
+  \begin{tabularx}{\linewidth}{@{}p{0.36\linewidth} X@{}}
+    \toprule
+    \textbf{From} & \textbf{To}\\
+    \midrule
+    \sig{s_axil_*}, \sig{irq} & \module{axil_regs} (\cref{sec:axil})\\
+    \sig{start}, \sig{dim_*} of \module{axil_regs} & \module{gemm_loader}, \module{gemm_ctrl},
+      \module{out_packer}, in the same cycle\\
+    \sig{s_axis_*} & \module{gemm_loader}; its write ports to \module{a_buffer} and
+      \module{b_tile_buffer}, \sig{a_ready} / \sig{a_release} and the Row Table to
+      \module{gemm_ctrl}\\
+    Read ports of both buffers & Requests from \module{gemm_ctrl} (one \sig{rd_req_valid}, one
+      \sig{rd_ready}, tag width 1); read data to \module{gemm_tile} \sig{in_a} / \sig{in_b}\\
+    \module{gemm_ctrl} \sig{cmd_*}, \sig{in_valid} & \module{gemm_tile}\\
+    \module{gemm_tile} \sig{out_*} & \module{out_packer}; its stream is \sig{m_axis_*}\\
+    \module{gemm_ctrl} \sig{busy}, \sig{done} & \module{axil_regs}: \reg{STATUS.BUSY},
+      \reg{STATUS.DONE}\\
+    \module{out_packer} \sig{overflow} & \module{axil_regs}: \reg{STATUS.OVERFLOW}\\
+    \module{gemm_loader} \sig{proto_err} & \module{axil_regs}: \reg{STATUS.PROTO_ERR}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Reset.} \sig{rst_n} resets everything. \reg{CTRL.SOFT_RESET} resets only the datapath
+(loader, read pipelines and bank state of the buffers, controller, tile, packer): the registers,
+including the dimensions and \reg{IRQ_EN}, keep their values, and \reg{STATUS.BUSY} falls. The
+datapath reset is $\sig{rst_n} \wedge \neg\sig{soft_reset}$ through one register, so it reaches
+the datapath one cycle after either source and drives its large fan-out from a flip-flop.
+
+\paragraph{Verification.} The tests in \file{hw/testcases/tpu_top/} drive \module{tpu_top} the
+way the PS does (\cref{sec:prog-job}): the job registers through AXI4-Lite, then the input
+stream, then \reg{STATUS} and \reg{CYCLES} after \sig{irq} (T16). They run random jobs of every
+shape, including a weight job sent as two transfers, batched heads with $\reg{BATCH} = 12$ and
+overflowing fields; the 16 real MiniLM tiles of \cref{sec:gemm-tile} as jobs, bit-exact against
+NumPy; \sig{tlast} errors (\reg{PROTO_ERR} set, results still complete); and a soft reset in the
+middle of a job. Wiring bugs injected into \module{tpu_top} (soft reset not connected,
+overflow or \sig{proto_err} left open, lanes reversed) are all caught.
+
+\paragraph{Mapping.} The whole \module{tpu_top} placed and routed alone meets
+\SI{200}{\mega\hertz}: 14\,011 LUT, 13\,060 FF, 304 DSP, 8 URAM, no BRAM
+(\cref{sec:impl-top}).
+

@@ -23,11 +23,6 @@ model. When an item is resolved, update the affected chapter, move the row to
           drain from a shadow register, so tiles overlap.\\
     I07 & Block descriptions exist both here and in \file{docs/hw/}. &
           This document is the reference; \file{docs/hw/} to be reduced to notes.\\
-    I09 & The GEMM Tile meets \SI{200}{\mega\hertz} with only \SI{0.343}{\nano\second} slack: drain
-          \sig{out_row} $\to$ 16:1 row-field mux $\to$ 16 DSP inputs of the rescale stage 1
-          (\cref{sec:impl-gemm-tile}). &
-          If it fails in the full design: carry the row fields with the row through the drain output
-          register, so the DSP input comes from a register.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -41,6 +36,9 @@ model. When an item is resolved, update the affected chapter, move the row to
     \toprule
     \textbf{Rev.} & \textbf{Issue} & \textbf{Resolution}\\
     \midrule
+    0.13 & I09: the GEMM Tile met \SI{200}{\mega\hertz} with only \SI{0.343}{\nano\second} slack on
+          the row-field path. & The whole \module{tpu_top} meets \SI{200}{\mega\hertz} with
+          \SI{0.490}{\nano\second} on the same path (\cref{sec:impl-top}); no change needed.\\
     0.9 & I10: the column fields of a tile must stay valid while the next COL packet arrives. &
           The 6 COL header beats are stored in words 1536 to 1541 of the B Tile Buffer bank,
           double-buffered with the tile (\cref{sec:loader}).\\
