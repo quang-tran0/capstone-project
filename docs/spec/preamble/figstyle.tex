@@ -21,7 +21,10 @@
 \colorlet{aline}{orange!75!black}          % A operand and its valid
 \colorlet{bline}{teal!80!black}            % B operand and its valid
 
+% Every figure: sans-serif text (Latin Modern Sans, like the Helvetica/Arial of IEEE figures),
+% lines of at least 0.5 pt, no text under 7 pt (\scriptsize). Signal names stay \ttfamily.
 \tikzset{
+  every picture/.append style={line width=0.5pt, execute at begin picture={\sffamily}},
   >={Stealth[length=2mm]},
   blk/.style   ={draw, rounded corners=2pt, fill=blkblue, align=center,
                  minimum height=9mm, minimum width=20mm, font=\small},
@@ -38,11 +41,50 @@
   fld box/.style ={draw, fill=white},
   fld text/.style={font=\scriptsize},
   fldv box/.style={draw, fill=white},
-  fldv text/.style={font=\tiny, rotate=90},
+  fldv text/.style={font=\scriptsize, rotate=90},
 }
 
-% tikz-timing defaults
+% ---------------- RTL datapath notation (FIGURES.md, "Datapath notation") ----------------
+% Registers are grey with a clock triangle on the bottom edge (the dynamic-input mark of
+% IEEE Std 91 / IEC 60617-12); logic stays blue, memories orange.
+\definecolor{regfill}{gray}{0.86}          % flip-flop registers
+\newcommand*{\bdetail}[1]{\\[-0.4ex]{\scriptsize\color{black!65}#1}}  % second, detail line of a box
+\tikzset{
+  % clock triangle centred on the bottom edge of the node it is used in
+  clk mark/.style={path picture={
+      \draw[sharp corners] ([xshift=-1.3mm]path picture bounding box.south)
+         -- ++(1.3mm,1.8mm) -- ++(1.3mm,-1.8mm);}},
+  % named register: a box with title (and optional \bdetail line)
+  reg/.style   ={blk, fill=regfill, clk mark},
+  % unnamed pipeline register: thin bar, as tall as the stage it closes
+  ffbar/.style ={draw, fill=regfill, minimum width=2.6mm, minimum height=#1, inner sep=0pt,
+                 clk mark},
+  ffbar/.default=11mm,
+  % bus width mark on a wire: \draw (a) -- pic[pos=.5]{bw=32} (b);
+  % slash across a horizontal wire, width above it
+  pics/bw/.style={code={
+      \draw[-, semithick] (-0.8,-1.3) -- (0.8,1.3);
+      \node[font=\scriptsize, anchor=south west, inner sep=0.3pt] at (0.6,0.9) {#1};}},
+  % horizontal wire whose name already sits above it: width below the slash
+  pics/bwb/.style={code={
+      \draw[-, semithick] (-0.8,-1.3) -- (0.8,1.3);
+      \node[font=\scriptsize, anchor=north west, inner sep=0.3pt] at (0.6,-0.9) {#1};}},
+  % the same on a vertical wire, width to the right (bwr) or to the left (bwl) of the slash
+  pics/bwr/.style={code={
+      \draw[-, semithick] (-1.3,-0.8) -- (1.3,0.8);
+      \node[font=\scriptsize, anchor=west, inner sep=0.3pt] at (1.5,0) {#1};}},
+  pics/bwl/.style={code={
+      \draw[-, semithick] (-1.3,-0.8) -- (1.3,0.8);
+      \node[font=\scriptsize, anchor=east, inner sep=0.3pt] at (-1.5,0) {#1};}},
+  % operator in a circle (+, x, compare)
+  op/.style    ={draw, circle, fill=white, inner sep=0.8pt, minimum size=5mm},
+  % hierarchical zoom: dashed lines from a block to its detail frame
+  zoom/.style  ={densely dashed, gray},
+}
+
+% tikz-timing defaults. x = 3.88ex keeps the cycle width of the old 4ex in the roman font:
+% the sans ex is about 3 % larger.
 % White behind the data labels: the dotted cycle lines must not cross them.
-\tikzset{timing/.style={x=4ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
+\tikzset{timing/.style={x=3.88ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
          timing/name/.style={font=\scriptsize\ttfamily},
-         timing/d/text/.style={font=\tiny, fill=white, inner sep=0.4pt}}
+         timing/d/text/.style={font=\scriptsize, fill=white, inner sep=0.4pt}}

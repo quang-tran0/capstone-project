@@ -12,7 +12,7 @@
     wA/.style   ={->, aline, semithick},
     wB/.style   ={->, bline, semithick},
     link/.style ={->, gray!70!black},
-    port/.style ={font=\tiny\ttfamily, inner sep=1pt},
+    port/.style ={font=\scriptsize\ttfamily, inner sep=1pt},
     title/.style={font=\small\bfseries},
   }
   \def\p{15}   % PE pitch; PE(i,j) at (p*j, -p*i)
@@ -45,7 +45,7 @@
   % ---------------- Skew Buffer A: lane i, i stages ----------------
   \foreach \i in {0,...,3} {
     \node[port, anchor=east, align=right] (la\i) at ({-8-\g-28}, {-\p*\i})
-         {\scriptsize\rmfamily lane \i\\in\_data[\i]};
+         {\scriptsize\sffamily lane \i\\\ttfamily in\_data[\i]};
     \ifnum\i=0
       \draw[wA] (la\i.east) -- (pe\i0.west);
     \else
@@ -64,7 +64,7 @@
   % ---------------- Skew Buffer B: lane j, j stages ----------------
   \foreach \j in {0,...,3} {
     \node[port, anchor=south, align=center] (lb\j) at ({\p*\j}, {8+\g+28})
-         {\scriptsize\rmfamily lane \j\\in\_data[\j]};
+         {\scriptsize\sffamily lane \j\\\ttfamily in\_data[\j]};
     \ifnum\j=0
       \draw[wB] (lb\j.south) -- (pe0\j.north);
     \else

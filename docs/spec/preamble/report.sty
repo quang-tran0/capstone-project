@@ -13,7 +13,7 @@
 %    english       (default) English headings, captions and labels
 %    vietnamese    Vietnamese headings, captions, labels and \cref names
 %    final         (default) version to submit
-%    draft         show \todo / \note margin notes and a DRAFT watermark
+%    draft         show \todo / \note margin notes
 %    print         black links without frames, for printing on paper
 %    lists         \printfrontlists also prints a list of figures and tables
 %    cover=<name>  cover page style: modern (default), classic
@@ -140,7 +140,7 @@
 \RequirePackage{graphicx}
 \graphicspath{{figures/}}                   % \includegraphics{foo} -> figures/foo
 \RequirePackage[table]{xcolor}             % also loads colortbl (\rowcolor)
-\RequirePackage{eso-pic}                   % cover background, draft watermark
+\RequirePackage{eso-pic}                   % cover background
 \RequirePackage{tikz}
 \usetikzlibrary{arrows.meta, positioning, calc}
 
@@ -255,9 +255,6 @@
   \ifrpt@vietnamese
     \renewcommand{\@todonotes@todolistname}{Danh sách ghi chú}
   \fi
-  \AddToShipoutPictureBG{\AtPageCenter{%
-    \rotatebox{45}{\makebox[0pt]{%
-      \fontsize{110}{110}\selectfont\bfseries\color{gray!12}DRAFT}}}}
 \else
   \RequirePackage[disable]{todonotes}
 \fi
