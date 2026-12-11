@@ -2,7 +2,8 @@
  *
  *   1. Self-test: random GEMM jobs of several shapes, packed and checked against the C
  *      reference of the job (bit exact), result on the UART (/dev/ttyUSB1, 115200).
- *   2. Mailbox loop: runs the jobs the host submits over JTAG (sw/include/mailbox.h).
+ *   2. Mailbox loop: runs the jobs the host submits over JTAG (sw/include/mailbox.h), or
+ *      embeds whole sentences: integer operators on the PS, GEMM jobs on the PL (minilm.c).
  *
  * Build: make -C sw. Load and run: sw/scripts/run_jtag.tcl.
  */
@@ -10,8 +11,10 @@
 
 #include "axi_dma.h"
 #include "board.h"
+#include "cache.h"
 #include "gemm_job.h"
 #include "mailbox.h"
+#include "minilm.h"
 #include "tpu.h"
 #include "uart.h"
 
@@ -162,7 +165,47 @@ static uint32_t selftest(void) {
     return failed;
 }
 
+/* ---------------- platform hooks of minilm.c ---------------- */
+
+uint64_t plat_ticks(void) {
+    return timer_ticks();
+}
+
+void *plat_ptr(uint32_t addr) {
+    return (void *)(uintptr_t)addr;
+}
+
+uint32_t plat_addr(const void *ptr) {
+    return (uint32_t)(uintptr_t)ptr;
+}
+
+enum job_err plat_gemm(struct job_desc *job) {
+    return job_run(job);
+}
+
 /* ---------------- mailbox ---------------- */
+
+static int model_ready;
+
+static void do_sync(volatile struct mailbox *mb) {
+    dcache_flush_all();
+    int r       = ml_init((const struct model_desc *)MODEL_DESC_ADDR);
+    model_ready = r == 0;
+    mb->done    = (uint32_t)r;
+    uart_puts(model_ready ? "Model ready\n" : "Model description not valid\n");
+}
+
+static void do_embed(volatile struct mailbox *mb) {
+    struct embed_result *res = (struct embed_result *)RESULT_ADDR;
+    if (!model_ready) {
+        res->status = 102;
+    }
+    else {
+        ml_embed((const struct embed_cmd *)CMD_ADDR, res);
+    }
+    res->timer_hz = (uint32_t)timer_freq();
+    mb->failed    = res->status;
+}
 
 static void serve(volatile struct mailbox *mb) {
     uart_puts("Waiting for jobs at mailbox ");
@@ -172,6 +215,16 @@ static void serve(volatile struct mailbox *mb) {
         uint32_t seq = mb->seq;
         if (seq == mb->ack) {
             mb->heartbeat = mb->heartbeat + 1;
+            continue;
+        }
+        if (mb->cmd == CMD_SYNC || mb->cmd == CMD_EMBED) {
+            if (mb->cmd == CMD_SYNC) {
+                do_sync(mb);
+            }
+            else {
+                do_embed(mb);
+            }
+            mb->ack = seq;
             continue;
         }
         uint32_t         n      = mb->njobs;
@@ -220,8 +273,10 @@ int main(void) {
     mb->magic                   = 0;
 
     timer_init();
+    int el = mmu_init();
     uart_init();
     uart_puts("\n==== KV260 TPU runner ====\n");
+    uart_puts(el == 3 ? "EL3, MMU and caches on\n" : "not at EL3: MMU and caches off\n");
     uint32_t version = tpu_version();
     uart_puts("tpu VERSION ");
     uart_puthex(version, 8);
@@ -238,6 +293,7 @@ int main(void) {
     mb->selftest   = failed;
     mb->timer_freq = (uint32_t)timer_freq();
     mb->ack        = mb->seq;
+    mb->cmd        = CMD_JOBS;
     mb->magic      = MAILBOX_MAGIC;
     serve(mb);
     return 0;

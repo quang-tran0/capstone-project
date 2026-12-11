@@ -18,7 +18,7 @@ struct job_desc {
     uint32_t err;                          /* enum job_err */
     uint32_t received;                     /* bytes written by S2MM */
     uint32_t ticks;                        /* generic timer ticks of the whole job */
-    uint32_t rsvd;
+    uint32_t rsvd;                         /* generic timer ticks of cache maintenance */
 };
 
 enum job_err {

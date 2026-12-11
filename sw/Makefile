@@ -16,11 +16,12 @@ SIZE        := $(CROSS)size
 BUILD := build
 TARGET := $(BUILD)/tpu_runner.elf
 
-SRCS := src/startup.S src/main.c src/gemm_job.c src/libc.c \
+SRCS := src/startup.S src/main.c src/gemm_job.c src/libc.c src/mmu.c src/ops.c src/minilm.c \
         drivers/tpu.c drivers/axi_dma.c drivers/uart.c
 OBJS := $(patsubst %,$(BUILD)/%.o,$(basename $(SRCS)))
 
-# MMU off: every access is Device memory and must be aligned (-mstrict-align).
+# -mgeneral-regs-only: integer code only. -mstrict-align: the boot code runs
+# before the MMU is on, when every access is Device memory and must be aligned.
 CFLAGS := -O2 -g -std=c11 -Wall -Wextra -Werror -ffreestanding -fno-builtin \
           -mcpu=cortex-a53 -mgeneral-regs-only -mstrict-align -Iinclude
 LDFLAGS := -nostdlib -nostartfiles -T src/link.ld -Wl,--gc-sections -Wl,-Map=$(BUILD)/tpu_runner.map

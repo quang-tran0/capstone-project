@@ -1,6 +1,7 @@
 #include "gemm_job.h"
 #include "axi_dma.h"
 #include "board.h"
+#include "cache.h"
 #include "tpu.h"
 
 /* ---------------- runner ---------------- */
@@ -28,6 +29,12 @@ enum job_err job_run(struct job_desc *job) {
         return JOB_ERR_ARGS;
     }
 
+    /* The DMA does not snoop the caches: write the input back, drop the result lines. */
+    uint64_t tc = timer_ticks();
+    dcache_clean_range((const void *)(uintptr_t)job->in_addr, job->in_len);
+    dcache_flush_range((const void *)(uintptr_t)job->out_addr, job->out_len);
+    uint64_t cache_ticks = timer_ticks() - tc;
+
     tpu_clear_status();
     tpu_start(job->dim_k, job->dim_mt, job->dim_nt, job->batch);
     dma_start(DMA_S2MM, job->out_addr, job->out_len);
@@ -54,8 +61,12 @@ enum job_err job_run(struct job_desc *job) {
     job->status   = tpu_status();
     job->cycles   = tpu_cycles();
     job->received = dma_s2mm_received();
-    job->ticks    = (uint32_t)(timer_ticks() - t0);
     tpu_clear_status();
+    tc = timer_ticks();
+    dcache_inval_range((const void *)(uintptr_t)job->out_addr, job->out_len);
+    cache_ticks += timer_ticks() - tc;
+    job->ticks = (uint32_t)(timer_ticks() - t0);
+    job->rsvd  = (uint32_t)cache_ticks;
 
     if (job->status & TPU_STATUS_PROTO_ERR) {
         job->err = JOB_ERR_PROTO;

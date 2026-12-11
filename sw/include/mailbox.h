@@ -4,6 +4,7 @@
  * seq != ack. The host writes the job descriptors (struct job_desc) and their data into
  * DDR, then njobs and jobs_addr, and increments seq last. The runner runs the jobs in
  * order, stops at the first failing one, fills done/failed/cycles and sets ack = seq.
+ * CMD_SYNC answers in done (0 = model usable); CMD_EMBED in failed (result status).
  *
  * Offsets are fixed: sw/host/tpu_jtag.py uses the same layout.
  */
@@ -13,6 +14,12 @@
 #include <stdint.h>
 
 #define MAILBOX_MAGIC 0x31555054u /* "TPU1" */
+
+enum mailbox_cmd {
+    CMD_JOBS  = 0, /* run njobs job descriptors at jobs_addr */
+    CMD_SYNC  = 1, /* the host wrote the model: flush the caches, check the description */
+    CMD_EMBED = 2, /* embed the sentence at CMD_ADDR (sw/include/minilm.h) */
+};
 
 struct mailbox {
     uint32_t magic;      /* 0x00  runner: MAILBOX_MAGIC when ready */
@@ -30,7 +37,7 @@ struct mailbox {
     uint32_t ticks_lo;   /* 0x30  runner: generic timer ticks of the batch */
     uint32_t ticks_hi;   /* 0x34 */
     uint32_t timer_freq; /* 0x38  runner: generic timer frequency (Hz) */
-    uint32_t rsvd;       /* 0x3C */
+    uint32_t cmd;        /* 0x3C  host: enum mailbox_cmd of this submission */
 };
 
 #endif
