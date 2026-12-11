@@ -118,7 +118,7 @@ task automatic ld_run(input int valid_pct = 100, input int bank_pct = 100,
         if (ld_a_ready && !a_ready_q) begin
             ld_check_rows(bt_loaded);
             bt_loaded++;
-            release_in = release_delay;
+            release_in = release_delay + 1;   // a_release of this cycle is already applied
         end
         a_ready_q = ld_a_ready;
         take = ld_tvalid && ld_tready;
