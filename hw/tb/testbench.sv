@@ -286,6 +286,117 @@ module testbench;
         .m_tdata(op_tdata), .m_tvalid(op_tvalid), .m_tready(op_tready), .m_tlast(op_tlast)
     );
 
+    // ---------------- gemm_ctrl, with the blocks it drives ----------------
+    // The controller only makes sense with its neighbours, so it is tested in this
+    // harness of real blocks: loader, A Buffer, B Tile Buffer, GEMM Tile, Output Packer.
+    // The test drives the job, the input stream and m_tready (spec, Stream Format).
+    logic          gc_rst_n = 0, gc_start = 0, gc_tvalid = 0, gc_tlast = 0, gc_tready_out = 0;
+    logic [10:0]   gc_dim_k = 0;
+    logic [3:0]    gc_dim_mt = 0, gc_dim_batch = 0;
+    logic [6:0]    gc_dim_nt = 0;
+    logic [127:0]  gc_tdata = 0;
+    wire           gc_tready, gc_busy, gc_done, gc_proto_err, gc_overflow;
+    wire  [127:0]  gc_m_tdata;
+    wire           gc_m_tvalid, gc_m_tlast;
+    wire           gc_ld_busy, gc_op_busy, gc_op_done;
+    // loader <-> buffers / controller
+    wire           gc_a_wr_en, gc_b_wr_en, gc_b_commit, gc_bank_ready, gc_a_ready, gc_a_release;
+    wire  [13:0]   gc_a_wr_addr, gc_a_rd_addr;
+    wire  [10:0]   gc_b_wr_addr, gc_b_rd_addr;
+    wire  [127:0]  gc_a_wr_data, gc_b_wr_data, gc_a_rd_data, gc_b_rd_data;
+    wire  [2:0]    gc_row_sel;
+    wire  [19:0]   gc_row_m [16];
+    wire  signed [6:0] gc_row_s [16];
+    // controller <-> buffers
+    wire           gc_req_valid, gc_a_req_ready, gc_b_req_ready, gc_tag_hdr, gc_rd_ready;
+    wire           gc_a_rd_valid, gc_b_rd_valid, gc_a_rd_tag, gc_b_rd_tag, gc_tile_valid, gc_b_release;
+    // controller <-> tile
+    wire           gc_cmd_valid, gc_cmd_ready, gc_in_valid, gc_in_ready;
+    wire  [10:0]   gc_cmd_k;
+    wire  [19:0]   gc_cmd_m_row [16];
+    wire  signed [6:0]  gc_cmd_s_row [16];
+    wire  [6:0]    gc_cmd_m_col [16];
+    wire  [4:0]    gc_cmd_n_col [16];
+    wire  signed [31:0] gc_cmd_bias [16];
+    wire  signed [7:0]  gc_in_a [16], gc_in_b [16];
+    // tile <-> packer
+    wire           gc_out_valid, gc_out_ready, gc_out_last, gc_tile_busy;
+    wire  signed [31:0] gc_out_data [16];
+    wire  [15:0]   gc_out_ovf;
+    wire  [3:0]    gc_out_row;
+
+    for (genvar i = 0; i < 16; i++) begin : gc_lanes
+        assign gc_in_a[i] = gc_a_rd_data[8*i +: 8];
+        assign gc_in_b[i] = gc_b_rd_data[8*i +: 8];
+    end
+
+    gemm_loader #(.K_MAX(1536), .MT_MAX(8)) u_gc_loader (
+        .clk(clk), .rst_n(gc_rst_n),
+        .start(gc_start), .dim_k(gc_dim_k), .dim_mt(gc_dim_mt), .dim_nt(gc_dim_nt),
+        .dim_batch(gc_dim_batch), .busy(gc_ld_busy), .proto_err(gc_proto_err),
+        .s_tdata(gc_tdata), .s_tvalid(gc_tvalid), .s_tready(gc_tready), .s_tlast(gc_tlast),
+        .a_wr_en(gc_a_wr_en), .a_wr_addr(gc_a_wr_addr), .a_wr_data(gc_a_wr_data),
+        .b_bank_ready(gc_bank_ready), .b_wr_en(gc_b_wr_en), .b_wr_addr(gc_b_wr_addr),
+        .b_wr_data(gc_b_wr_data), .b_commit(gc_b_commit),
+        .a_ready(gc_a_ready), .a_release(gc_a_release),
+        .row_sel(gc_row_sel), .row_m_row(gc_row_m), .row_s_row(gc_row_s)
+    );
+
+    a_buffer #(.WIDTH(128), .DEPTH(12288), .TAG_WIDTH(1)) u_gc_abuf (
+        .clk(clk), .rst_n(gc_rst_n),
+        .wr_en(gc_a_wr_en), .wr_addr(gc_a_wr_addr), .wr_data(gc_a_wr_data),
+        .rd_req_valid(gc_req_valid), .rd_req_ready(gc_a_req_ready), .rd_addr(gc_a_rd_addr),
+        .rd_tag_in(gc_tag_hdr), .rd_valid(gc_a_rd_valid), .rd_ready(gc_rd_ready),
+        .rd_data(gc_a_rd_data), .rd_tag(gc_a_rd_tag)
+    );
+
+    b_tile_buffer #(.WIDTH(128), .BANK_DEPTH(2048), .TAG_WIDTH(1)) u_gc_bbuf (
+        .clk(clk), .rst_n(gc_rst_n),
+        .wr_bank_ready(gc_bank_ready), .wr_en(gc_b_wr_en), .wr_addr(gc_b_wr_addr),
+        .wr_data(gc_b_wr_data), .wr_commit(gc_b_commit),
+        .rd_tile_valid(gc_tile_valid), .rd_release(gc_b_release),
+        .rd_req_valid(gc_req_valid), .rd_req_ready(gc_b_req_ready), .rd_addr(gc_b_rd_addr),
+        .rd_tag_in(gc_tag_hdr), .rd_valid(gc_b_rd_valid), .rd_ready(gc_rd_ready),
+        .rd_data(gc_b_rd_data), .rd_tag(gc_b_rd_tag)
+    );
+
+    gemm_ctrl #(.K_MAX(1536), .MT_MAX(8)) u_gemm_ctrl (
+        .clk(clk), .rst_n(gc_rst_n),
+        .start(gc_start), .dim_k(gc_dim_k), .dim_mt(gc_dim_mt), .dim_nt(gc_dim_nt),
+        .dim_batch(gc_dim_batch), .busy(gc_busy), .done(gc_done), .out_done(gc_op_done),
+        .a_ready(gc_a_ready), .a_release(gc_a_release), .row_sel(gc_row_sel),
+        .row_m_row(gc_row_m), .row_s_row(gc_row_s),
+        .rd_req_valid(gc_req_valid), .a_rd_req_ready(gc_a_req_ready),
+        .b_rd_req_ready(gc_b_req_ready), .a_rd_addr(gc_a_rd_addr), .b_rd_addr(gc_b_rd_addr),
+        .rd_tag_hdr(gc_tag_hdr), .b_rd_valid(gc_b_rd_valid), .b_rd_data(gc_b_rd_data),
+        .b_rd_tag_hdr(gc_b_rd_tag), .rd_ready(gc_rd_ready),
+        .b_tile_valid(gc_tile_valid), .b_release(gc_b_release),
+        .cmd_valid(gc_cmd_valid), .cmd_ready(gc_cmd_ready), .cmd_k(gc_cmd_k),
+        .cmd_m_row(gc_cmd_m_row), .cmd_s_row(gc_cmd_s_row), .cmd_m_col(gc_cmd_m_col),
+        .cmd_n_col(gc_cmd_n_col), .cmd_bias(gc_cmd_bias),
+        .in_valid(gc_in_valid), .in_ready(gc_in_ready)
+    );
+
+    gemm_tile #(.N(16), .K_MAX(1536)) u_gc_tile (
+        .clk(clk), .rst_n(gc_rst_n),
+        .cmd_valid(gc_cmd_valid), .cmd_ready(gc_cmd_ready), .cmd_k(gc_cmd_k),
+        .cmd_m_row(gc_cmd_m_row), .cmd_s_row(gc_cmd_s_row), .cmd_m_col(gc_cmd_m_col),
+        .cmd_n_col(gc_cmd_n_col), .cmd_bias(gc_cmd_bias),
+        .in_valid(gc_in_valid), .in_ready(gc_in_ready), .in_a(gc_in_a), .in_b(gc_in_b),
+        .out_valid(gc_out_valid), .out_ready(gc_out_ready), .out_data(gc_out_data),
+        .out_overflow(gc_out_ovf), .out_row(gc_out_row), .out_last(gc_out_last),
+        .busy(gc_tile_busy)
+    );
+
+    out_packer #(.N(16), .FIFO_ROWS(16)) u_gc_packer (
+        .clk(clk), .rst_n(gc_rst_n),
+        .start(gc_start), .dim_mt(gc_dim_mt), .dim_nt(gc_dim_nt), .dim_batch(gc_dim_batch),
+        .busy(gc_op_busy), .done(gc_op_done), .overflow(gc_overflow),
+        .in_valid(gc_out_valid), .in_ready(gc_out_ready), .in_data(gc_out_data),
+        .in_overflow(gc_out_ovf), .in_last(gc_out_last),
+        .m_tdata(gc_m_tdata), .m_tvalid(gc_m_tvalid), .m_tready(gc_tready_out), .m_tlast(gc_m_tlast)
+    );
+
     // ---------------- Pass/fail bookkeeping ----------------
     string test_name = "";
     int    errors = 0;

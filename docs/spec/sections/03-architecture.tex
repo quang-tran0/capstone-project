@@ -344,7 +344,7 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
      9 & \module{gemm_tile}      & \file{gemm/gemm_tile.sv}      & \stdone & \stdone & \stdone & 4 + 2 + 5 + 6 wired.\\
     10 & \module{gemm_loader}    & \file{axi/gemm_loader.sv}     & \stdone & \stdone & \stdone & AXIS in $\to$ buffers, scales.\\
     11 & \module{out_packer}     & \file{axi/out_packer.sv}      & \stdone & \stdone & \stdone & Rows $\to$ AXIS out, \sig{tlast}.\\
-    12 & \module{gemm_ctrl}      & \file{ctrl/}                  & \stnone & \stnone & \stnone & Job FSM, tile loops.\\
+    12 & \module{gemm_ctrl}      & \file{ctrl/gemm_ctrl.sv}      & \stdone & \stdone & \stdone & Job FSM, tile loops.\\
     13 & \module{axil_regs}      & \file{axi/}                   & \stnone & \stnone & \stnone & Register map (\cref{ch:registers}).\\
     14 & \module{tpu_top}        & \file{top/tpu_top.sv}         & skeleton & \stnone & \stnone & 7--13 wired.\\
     \bottomrule

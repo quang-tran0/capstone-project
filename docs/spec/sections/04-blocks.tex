@@ -103,7 +103,7 @@ $C = AB$ in its accumulators, with PE $(i,j)$ holding
 It is a $\param{ROWS}\times\param{COLS}$ mesh of \module{pe} (\cref{sec:pe}), 16 $\times$ 16 in
 \module{gemm_tile}, and contains nothing else: no input register, no output register, no MAC
 pipeline and no controller. Skewing the inputs is the job of the Skew Buffers (\cref{sec:skew}).
-Counting steps and deciding when results are ready is the job of the GEMM Controller.
+Counting steps and deciding when results are ready is the job of the GEMM Tile sequencer (\cref{sec:gemm-tile}).
 
 \paragraph{Structure.} Each PE is wired only to its neighbours (\cref{fig:array-struct}). Row $r$
 receives \sig{a_in[r]} at the left input of PE$(r,0)$. Each PE registers $A$ and passes it to the
@@ -177,7 +177,7 @@ $A_{00}$ and $B_{00}$ enter PE$(0,0)$.
         $K+\param{ROWS}+\param{COLS}-3$. A tile therefore takes $K+\param{ROWS}+\param{COLS}-2$
         steps, which is $K+30$ for $16\times16$. These are the $K$ beats plus the 30 flush steps of
         \cref{tab:tile-cycles}.
-  \item The array has no ``done'' output: \module{gemm_ctrl} counts the steps.
+  \item The array has no ``done'' output: the sequencer of \module{gemm_tile} counts the steps.
   \item A cycle with \sig{step_en} = 0 freezes every PE. It adds a cycle but changes no step
         number, so the operands still meet. As for the PE, the source must hold its inputs during
         the stall.
@@ -442,13 +442,13 @@ Buffer B plus $i$ PE hops: both at step $k+i+j$.
 \paragraph{Connections.} \module{gemm_tile} has two instances (\cref{fig:skew-context}). Skew
 Buffer A sits between the A Buffer and the left edge of the array: its lane $i$ is array row $i$.
 Skew Buffer B sits between the B Tile Buffer and the top edge of the array: its lane $j$ is array
-column $j$. Both receive the same \sig{step_en} as the array from the GEMM Controller, so the
+column $j$. Both receive the same \sig{step_en} as the array from the GEMM Tile sequencer, so the
 skew advances and stalls together with the PEs. \Cref{tab:skew-conn} lists every connection.
 
 \begin{figure}[H]
   \centering
   \input{figures/skew_context}
-  \caption{Skew Buffers in the GEMM Tile. Solid: data; dotted: control from the GEMM Controller.}
+  \caption{Skew Buffers in the GEMM Tile. Solid: data; dotted: control from the GEMM Tile sequencer.}
   \label{fig:skew-context}
 \end{figure}
 
@@ -492,9 +492,9 @@ skew advances and stalls together with the PEs. \Cref{tab:skew-conn} lists every
     \midrule
     \sig{in_data}   & A Buffer read data (URAM output register), one beat of $A$ & B Tile
       Buffer read data (URAM output register), one beat of $B$\\
-    \sig{in_valid}  & GEMM Controller, aligned with the A Buffer read latency & GEMM Controller,
-      aligned with the B Tile Buffer read latency\\
-    \sig{step_en}   & \multicolumn{2}{l}{GEMM Controller; the same register as
+    \sig{in_valid}  & GEMM Tile beat register (beat taken from the A Buffer) & GEMM Tile beat
+      register (beat taken from the B Tile Buffer)\\
+    \sig{step_en}   & \multicolumn{2}{l}{GEMM Tile sequencer; the same register as
       \sig{systolic_array.step_en}}\\
     \sig{rst_n}     & \multicolumn{2}{l}{GEMM Tile reset}\\
     \sig{out_data}  & \sig{systolic_array.a_in[0..15]} & \sig{systolic_array.b_in[0..15]}\\
@@ -571,7 +571,7 @@ register: the URAM output register of \module{a_buffer} and \module{b_tile_buffe
 (\cref{sec:buffers}). Every other array input comes from the last flip-flop of its lane (SK6). As
 for the PE, the source must hold the beat during a stall, because lane 0 passes it through. After
 the last beat ($k = K-1$) lane 15 needs 15 more steps; these are part of the 30 flush steps of
-\cref{sec:tiling}, during which \module{gemm_ctrl} drives \sig{in_valid} = 0. The skew buffer adds
+\cref{sec:tiling}, during which the GEMM Tile sequencer drives \sig{in_valid} = 0. The skew buffer adds
 no latency beyond the skew itself; the tile period of $K + 49$ cycles
 (\cref{tab:gemm-tile-phases}) counts one register before it.
 
@@ -592,10 +592,10 @@ the $16\times16$ results $C_{ij}$ sit in the accumulators of the PEs, all visibl
 \sig{acc_out}. The rescale path behind the array handles one row of 16 values per cycle (one Rescale
 Unit per column). The Array Drain reads the accumulators one row at a time, rows $0$ to $15$, and
 hands each row to the Rescale Units on a valid/ready interface. While it reads, the array must keep
-its accumulators, so the drain reports \sig{busy} to the GEMM Controller.
+its accumulators, so the drain reports \sig{busy} to the GEMM Tile sequencer.
 
 \paragraph{Connections.} \Cref{fig:drain-context} shows the drain in the GEMM Tile and
-\cref{tab:drain-conn} lists every connection. The GEMM Controller pulses \sig{start} after the
+\cref{tab:drain-conn} lists every connection. The GEMM Tile sequencer pulses \sig{start} after the
 last flush step of a tile, keeps \sig{step_en} = 0 and does not assert \sig{acc_clear} while
 \sig{busy} = 1; as soon as \sig{busy} falls it may clear the array and start the next tile.
 
@@ -642,8 +642,8 @@ last flush step of a tile, keeps \sig{step_en} = 0 and does not assert \sig{acc_
     \textbf{Port} & \textbf{Connected to}\\
     \midrule
     \sig{acc_in}    & \sig{systolic_array.acc_out}\\
-    \sig{start}     & GEMM Controller, one cycle after the last flush step of the tile\\
-    \sig{busy}      & GEMM Controller: holds \sig{step_en} = 0 and \sig{acc_clear} = 0 while 1\\
+    \sig{start}     & GEMM Tile sequencer, one cycle after the last flush step of the tile\\
+    \sig{busy}      & GEMM Tile sequencer: holds \sig{step_en} = 0 and \sig{acc_clear} = 0 while 1\\
     \sig{out_data}  & \sig{acc} input of Rescale Unit $c$ (column $c$)\\
     \sig{out_row}   & Rescale Units, selects the row scale $m^{row}_i$, $s^{row}_i$\\
     \sig{out_valid}, \sig{out_ready}, \sig{out_last} & Rescale Units / Output Packer handshake\\
@@ -1595,13 +1595,126 @@ per cycle, \SI{10}{\percent} \sig{m_tready}, random job sizes back to back, and 
 BRAM or URAM (\cref{sec:impl-packer}).
 
 % ===================================================================
-\section{GEMM Controller \planned}
+\section{GEMM Controller}
 \label{sec:ctrl}
 
-Job FSM. Runs the loops of \cref{sec:tiling} \reg{BATCH} times: per tile it asserts
-\sig{acc_clear}, issues $K$ steps of buffer reads, deasserting \sig{step_en} while data is not
-ready, flushes the skew with 30 invalid steps and hands the tile to \module{array_drain}. Sets
-\reg{STATUS.DONE} and counts \reg{CYCLES}.
+\file{hw/rtl/ctrl/gemm_ctrl.sv}.
+
+\paragraph{What it does.} The GEMM Controller runs the loops of \cref{sec:tiling} for a job:
+\reg{BATCH} sub-jobs, and in each, column tile $ct$ outer and row tile $rt$ inner. For every
+$(ct, rt)$ it reads $K$ beats of $A$ and $B$ from the two buffers and gives the GEMM Tile one tile
+command with $K$ and the fields of the tile. It also hands the buffers back to the loader: the B
+bank after the last read of a column tile, the A Buffer and Row Table after the last read and the
+last command of a sub-job. The tile itself does the clear, flush and drain (\cref{sec:gemm-tile}),
+so the controller never drives \sig{step_en} or \sig{acc_clear}. The job ends when the Output
+Packer has sent its last beat.
+
+\paragraph{Connections.} \Cref{fig:ctrl-structure} shows the controller and
+\cref{tab:ctrl-ports} its ports. The read data of the buffers goes to the GEMM Tile directly;
+the controller sees only the B side of it, for the header beats.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/ctrl_structure}
+  \caption{GEMM Controller and its neighbours. Solid: data; dotted: control.}
+  \label{fig:ctrl-structure}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Controller ports}
+  \label{tab:ctrl-ports}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
+    \midrule
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{start}, \sig{dim_*} & in & 1, 11, 4, 7, 4 & Start a job with these dimensions; ignored
+      while busy.\\
+    \sig{busy}, \sig{done} & out & 1 & Job running; one cycle with the last result beat
+      (to \reg{STATUS}).\\
+    \sig{out_done} & in & 1 & Output Packer \sig{done}.\\
+    \sig{a_ready}, \sig{a_release} & in, out & 1 & A of the sub-job loaded; released.\\
+    \sig{row_sel}, \sig{row_m_row[i]}, \sig{row_s_row[i]} & out, in & 3, 20, 7 s & Row Table
+      read.\\
+    \sig{rd_req_valid}, \sig{a_rd_req_ready}, \sig{b_rd_req_ready} & out, in & 1 & Read request to
+      both buffers; taken when both are ready.\\
+    \sig{a_rd_addr}, \sig{b_rd_addr}, \sig{rd_tag_hdr} & out & 14, 11, 1 & Addresses; the tag
+      marks a header beat.\\
+    \sig{b_rd_valid}, \sig{b_rd_data}, \sig{b_rd_tag_hdr} & in & 1, 128, 1 & B read data and
+      its tag.\\
+    \sig{rd_ready} & out & 1 & Read data taken, to both buffers.\\
+    \sig{b_tile_valid}, \sig{b_release} & in, out & 1 & B bank full; released.\\
+    \sig{cmd_*}, \sig{in_valid}, \sig{in_ready} & -- & -- & GEMM Tile command and beat
+      handshake (\cref{tab:gemm-tile-ports}).\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} Two parts run on their own and meet only through the buffers' read
+pipelines:
+\begin{description}
+  \item[Read Side.] Waits for \sig{a_ready} and a full B bank, reads the 6 header beats of the
+        COL packet (bank words 1536 to 1541), then the $K$ beats of every row tile: A address
+        $rt\cdot1536 + k$, B address $k$. Both buffers get every request in the same cycle (the
+        A Buffer reads address 0 for a header beat), so their identical 3-cycle pipelines move in
+        lockstep and the two beats of a step leave together. With the last read of a column tile
+        it pulses \sig{b_release}; reads already taken keep their bank (BF8), and the header of
+        the next tile can be read at once.
+  \item[Read data.] The tag of a header beat sends it to the Column Fields register, which takes
+        it at once (\sig{rd_ready} = 1); an operand beat goes to the GEMM Tile, \sig{in_valid} =
+        \sig{b_rd_valid} and \sig{rd_ready} = \sig{in_ready}.
+  \item[Command Side.] Issues the commands in the same $(ct, rt)$ order once the header of $ct$
+        is in: \sig{row_sel} = $rt$ reads the row fields from the Row Table, the column fields come
+        from the register. One register is enough: the header of $ct+1$ leaves the pipeline only
+        after the beats of tile $(ct, \reg{MT}-1)$, which the tile takes only after that tile's
+        command, and the tile copies the fields with the command (\cref{sec:gemm-tile}).
+\end{description}
+\sig{a_release} is given when both parts have finished the sub-job (last read issued, last
+command taken). The next sub-job starts when the loader raises \sig{a_ready} again.
+
+\begin{table}[H]
+  \centering
+  \caption{GEMM Controller behaviour}
+  \label{tab:ctrl-req}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    GC1 & \sig{rst_n} = 0: idle, no read request, no command, no release, \sig{busy} = 0.\\
+    GC2 & Per column tile: 6 header reads at bank words 1536 to 1541, then for each row tile $K$
+          reads, A address $rt\cdot1536 + k$ and B address $k$. A and B requests in the same
+          cycle.\\
+    GC3 & One command per $(ct, rt)$, $ct$ outer, $rt$ inner, with $K$, the row fields of $rt$ and
+          the column fields of $ct$.\\
+    GC4 & Header beats never reach the GEMM Tile; operand beats reach it in read order.\\
+    GC5 & \sig{b_release} with the last read of each column tile; \sig{a_release} after the last
+          read and the last command of a sub-job; \reg{BATCH} sub-jobs, each after its
+          \sig{a_ready}.\\
+    GC6 & \sig{busy} from \sig{start} to \sig{out_done}; \sig{done} = \sig{busy} $\wedge$
+          \sig{out_done}.\\
+    GC7 & Back-pressure on the input or the output stream changes timing only.\\
+    GC8 & Without stalls a tile command is taken every $K + 49$ cycles: the GEMM Tile never waits
+          for the controller.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Verification.} The controller is tested in a harness of the real blocks around it:
+GEMM Loader, A Buffer, B Tile Buffer, GEMM Tile and Output Packer (\file{hw/testcases/gemm_ctrl/}).
+A test sends the input stream of a random job and compares every result beat with
+\cref{eq:job} computed in SystemVerilog (elements that overflow excepted, as in GT2). Tests cover
+one tile, several row and column tiles, \reg{BATCH} up to 12, \SI{30}{\percent} input and
+\SI{15}{\percent} output duty, reset in the middle of a job, $K = 1536$, random jobs, and GC8
+exactly: every tile command $K + 49$ cycles after the previous. Of 11 injected bugs 8 are caught;
+the other 3 cannot change behaviour (dropping \sig{a_ready} from the command or the first read,
+or the tag from \sig{in_valid}), because the loader's stream order and the tile's
+\sig{in_ready} already ensure them; the RTL keeps them as safeguards.
+
+\paragraph{Mapping.} 135 LUT and 816 FF, of which 704 hold the column fields; no DSP, BRAM or URAM
+(\cref{sec:impl-ctrl}).
 
 % ===================================================================
 \section{AXI4-Lite Registers \planned}

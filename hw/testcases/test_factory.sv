@@ -2,7 +2,7 @@
 //
 // Every test is a task in hw/testcases/<block>/<name>.sv and is selected at
 // run time with +TESTNAME=<name>. All files share the testbench scope, so
-// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_).
+// every helper and variable carries its block prefix (pe_, fifo_, sa_, skew_, drain_, rs_, gt_, ab_, bt_, ld_, op_, gc_).
 //
 // Adding a test:
 //   1. write hw/testcases/<block>/<name>.sv containing  task automatic <name>();
@@ -103,6 +103,16 @@
 `include "out_packer/op_backpressure_test.sv"
 `include "out_packer/op_random_test.sv"
 
+// ---- gemm_ctrl (in a harness of the real blocks) ----
+`include "gemm_ctrl/gc_common.sv"
+`include "gemm_ctrl/gc_reset_test.sv"
+`include "gemm_ctrl/gc_basic_test.sv"
+`include "gemm_ctrl/gc_batch_test.sv"
+`include "gemm_ctrl/gc_backpressure_test.sv"
+`include "gemm_ctrl/gc_timing_test.sv"
+`include "gemm_ctrl/gc_kmax_test.sv"
+`include "gemm_ctrl/gc_random_test.sv"
+
 task automatic tb_run_test(input string name);
     case (name)
         "pe_reset_test":        pe_reset_test();
@@ -177,6 +187,14 @@ task automatic tb_run_test(input string name);
         "op_backpressure_test":    op_backpressure_test();
         "op_random_test":          op_random_test();
 
+        "gc_reset_test":           gc_reset_test();
+        "gc_basic_test":           gc_basic_test();
+        "gc_batch_test":           gc_batch_test();
+        "gc_backpressure_test":    gc_backpressure_test();
+        "gc_timing_test":          gc_timing_test();
+        "gc_kmax_test":            gc_kmax_test();
+        "gc_random_test":          gc_random_test();
+
         default: begin
             tb_error($sformatf("unknown test '%s'", name));
             tb_list_tests();
@@ -202,4 +220,6 @@ task automatic tb_list_tests();
     $display("  bt_reset_test bt_pingpong_test bt_flags_test bt_random_test");
     $display("  ld_basic_test ld_batch_test ld_backpressure_test ld_proto_test ld_random_test");
     $display("  op_reset_test op_basic_test op_throughput_test op_backpressure_test op_random_test");
+    $display("  gc_reset_test gc_basic_test gc_batch_test gc_backpressure_test gc_timing_test");
+    $display("  gc_kmax_test gc_random_test");
 endtask

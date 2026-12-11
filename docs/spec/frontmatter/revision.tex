@@ -49,6 +49,11 @@
                        \sig{tlast} flag, row to 4 beats on the read side, tile counter, \sig{done} and
                        overflow pulses, requirements OP1--OP7, tests T15, post-route results at
                        \SI{200}{\mega\hertz}.\\
+    0.11 & 2026-12-11 & \module{gemm_ctrl} implemented: read side with header beats tagged
+                       through the buffer pipelines, command side, release of the B bank and of
+                       A, requirements GC1--GC8, tests T18 in a harness of the real blocks,
+                       post-route results at \SI{200}{\mega\hertz}. Stale references to the
+                       controller driving \sig{step_en} corrected (the GEMM Tile sequencer does).\\
     \bottomrule
   \end{tabularx}
 \end{table}

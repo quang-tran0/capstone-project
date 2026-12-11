@@ -122,3 +122,13 @@ op_basic_test             1
 op_throughput_test        1
 op_backpressure_test      2
 op_random_test            2
+
+# ---- gemm_ctrl (harness of the real blocks) ----
+gc_reset_test             1
+gc_basic_test             1
+gc_batch_test             1
+gc_backpressure_test      2
+gc_timing_test            1
+gc_kmax_test              1
+gc_random_test            2
+

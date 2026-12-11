@@ -84,6 +84,7 @@ PyTorch outputs.
     T15 & \module{gemm_loader}, \module{out_packer} & stream & Loader LD1--LD8 (beat destinations, Row Table, sub-jobs, bank back-pressure, \sig{tlast} errors, random); packer OP1--OP7 (beat order, \sig{tlast}, \sig{done}, overflow, reset, one beat per cycle, back-pressure, random jobs up to 9\,216 tiles). & \stdone\\
     T16 & \module{tpu_top} & job & All six job types incl.\ batched heads and padded edge tiles, through AXI. & \stnone\\
     T17 & board & sentence & 100 reference sentences: bit-exact vs.\ NumPy, cosine $\ge 0.998$ vs.\ PyTorch. & \stnone\\
+    T18 & \module{gemm_ctrl} & ctrl & GC1--GC8 in a harness of the real loader, buffers, tile and packer: random jobs vs.\ \cref{eq:job}, \reg{BATCH} up to 12, back-pressure, reset, $K = 1536$, tile period $K + 49$; 8 of 11 injected bugs caught, 3 equivalent. & \stdone\\
     \bottomrule
   \end{tabularx}
 \end{table}

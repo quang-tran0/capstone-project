@@ -25,5 +25,8 @@ mem/b_tile_buffer.sv
 axi/gemm_loader.sv
 axi/out_packer.sv
 
+// ---- control ----
+ctrl/gemm_ctrl.sv
+
 // ---- top ----
 top/tpu_top.sv
