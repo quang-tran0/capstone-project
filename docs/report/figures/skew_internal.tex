@@ -4,22 +4,25 @@
     stg/.style={draw, fill=blkblue, minimum width=6mm, minimum height=5mm, inner sep=0pt},
     ff/.style ={stg, fill=white},
     srl/.style={draw, fill=blkblue, minimum height=5mm, inner sep=1pt, font=\scriptsize}]
+  % columns: \cF last stage (flip-flop) of every lane, \cO start of the output names; the
+  % stages of a lane step back from \cF by 9 mm (kept within the 160 mm text width)
+  \def\cF{68} \def\cO{74}
 
   % lane 0: wire
   \node[sig, anchor=east] (i0) at (0, 0) {in\_data[0], in\_valid[0]};
-  \node[sig, anchor=west] (o0) at (86, 0) {out\_data[0], out\_valid[0]};
+  \node[sig, anchor=west] (o0) at (\cO, 0) {out\_data[0], out\_valid[0]};
   \draw[->] (i0.east) -- (o0.west);
 
   % lanes 1..3: i stages
   \foreach \i in {1,2,3} {
     \node[sig, anchor=east] (i\i) at (0, -9*\i) {in\_data[\i], in\_valid[\i]};
-    \node[sig, anchor=west] (o\i) at (86, -9*\i) {out\_data[\i], out\_valid[\i]};
+    \node[sig, anchor=west] (o\i) at (\cO, -9*\i) {out\_data[\i], out\_valid[\i]};
     \pgfmathtruncatemacro{\last}{\i}
     \foreach \s in {1,...,\i} {
       \ifnum\s=\last
-        \node[ff]  (s\i\s) at ({80 - 9*(\i-\s)}, -9*\i) {};
+        \node[ff]  (s\i\s) at ({\cF - 9*(\i-\s)}, -9*\i) {};
       \else
-        \node[stg] (s\i\s) at ({80 - 9*(\i-\s)}, -9*\i) {};
+        \node[stg] (s\i\s) at ({\cF - 9*(\i-\s)}, -9*\i) {};
       \fi
     }
     \draw[->] (i\i.east) -- (s\i1.west);
@@ -31,13 +34,13 @@
   }
 
   % dots
-  \node at (40, -34) {$\vdots$};
+  \node at (36, -34) {$\vdots$};
 
   % lane 15: 14-stage SRL + flip-flop
   \node[sig, anchor=east] (i15) at (0, -44) {in\_data[15], in\_valid[15]};
-  \node[sig, anchor=west] (o15) at (86, -44) {out\_data[15], out\_valid[15]};
-  \node[srl, minimum width=42mm] (srl15) at (48, -44) {14 stages (SRL)};
-  \node[ff] (ff15) at (80, -44) {};
+  \node[sig, anchor=west] (o15) at (\cO, -44) {out\_data[15], out\_valid[15]};
+  \node[srl, minimum width=32mm] (srl15) at (43, -44) {14 stages (SRL)};
+  \node[ff] (ff15) at (\cF, -44) {};
   \draw[->] (i15.east) -- (srl15.west);
   \draw[->] (srl15.east) -- (ff15.west);
   \draw[->] (ff15.east) -- (o15.west);
@@ -47,5 +50,5 @@
   \node[lbl, anchor=west] at (10, -56) {stage};
   \node[ff] (lg2) at (30, -56) {};
   \node[lbl, anchor=west] at (34, -56) {last stage, flip-flop};
-  \node[lbl, anchor=west] at (66, -56) {all stages: enable step\_en};
+  \node[lbl, anchor=west] at (62, -56) {all stages: enable step\_en};
 \end{tikzpicture}

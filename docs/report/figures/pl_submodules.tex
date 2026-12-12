@@ -8,14 +8,15 @@
     sub/.default=29mm]
 
   % ---------------- grid ----------------
+% (right part pulled in by 1.5 mm on 2026-12-12 so the figure fits the 160 mm text width)
   % columns: control/interface, buffers, tile left, tile right
-  \def\cA{17}  \def\cB{54}  \def\cC{89}  \def\cD{122}
+  \def\cA{17}  \def\cB{54}  \def\cC{89}  \def\cD{121}
   % rows: B path, A path, rescale path, controller, output
   \def\rA{-12} \def\rB{-36} \def\rC{-60} \def\rD{-80} \def\rE{-100}
   \def\bus{37}   % x of the loader bus
 
   % ---------------- TPU top outline ----------------
-  \draw[rounded corners=4pt, thick] (0,0) rectangle (143.5,-112);
+  \draw[rounded corners=4pt, thick] (0,0) rectangle (142,-112);
   \node[anchor=south west, font=\small\bfseries] at (2,-111) {TPU Top};
 
   % ---------------- interface / control column ----------------
@@ -31,7 +32,7 @@
   \node[sub=24mm, mem]          (ofifo) at (\cB,\rE) {Output FIFO};
 
   % ---------------- GEMM tile ----------------
-  \draw[dashed, rounded corners=4pt] (72,-3) rectangle (140.5,-68);
+  \draw[dashed, rounded corners=4pt] (72,-3) rectangle (139,-68);
   \node[anchor=north west, font=\scriptsize, text=gray] at (73,-3.5) {GEMM Tile};
 
   \node[sub=24mm] (skewa) at (\cC,\rB) {Skew Buffer A};
@@ -47,9 +48,9 @@
       \draw[draw=peedge, fill=pefill, rounded corners=0.5pt] ({\cD-10.75+\c*5.5},{\rB+5-\r*4.3}) rectangle ++(4,-3);
 
   % ---------------- stretch operators ----------------
-  \draw[dashed, rounded corners=4pt] (99.5,-73) rectangle (140.5,-108);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (100.5,-73.5) {Stretch Operators};
-  \foreach \x/\y/\nm in {110/-87/Quantize, 130/-87/LayerNorm, 110/-99/Softmax, 130/-99/GELU}
+  \draw[dashed, rounded corners=4pt] (98.5,-73) rectangle (139,-108);
+  \node[anchor=north west, font=\scriptsize, text=gray] at (99.5,-73.5) {Stretch Operators};
+  \foreach \x/\y/\nm in {109/-87/Quantize, 129/-87/LayerNorm, 109/-99/Softmax, 129/-99/GELU}
     \node[blk, planned, minimum height=8mm, minimum width=18mm, font=\scriptsize]
       at (\x,\y) {\nm};
 

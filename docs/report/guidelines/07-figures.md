@@ -32,7 +32,7 @@ tools/render_figures.sh pl_submodules    # one or more, names without .tex
 ```
 
 Each figure is built alone with the report's font size, fonts and TikZ styles
-(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `report.pdf`.
+(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `KV260-Sentence-Embedding-Accelerator.pdf`.
 Output: `build/figures/<name>.png` (150 dpi) and `.pdf`. The script prints each figure's width and
 marks `WIDER THAN TEXT` above 160 mm, the text width of the report. Then build the report
 (`latexmk`) and check that the log has no `Overfull \hbox` from the figure.
@@ -181,3 +181,4 @@ Each entry: date, figure, what was asked, the rule it produced.
 | 2026-12-11 | `system_overview` (1.1), `pl_submodules` (1.2), `pe_internal` (4.1), `rescale_internal` | Apply the style of the sample report where it helps. Added bus-width slashes, grey registers with clock marks, detail lines in boxes; kept the team's colours. A pic drawn on a path with `->` inherits the arrow tip: pics use `\draw[-, ...]`. | 20-23 |
 | 2026-12-11 | all figures | Match how IC/FPGA papers and IEEE guidelines present figures. Sans-serif text, `\tiny` (5 pt) raised to `\scriptsize` (7 pt) everywhere, 0.5 pt lines; fixed what the bigger text broke (Rescale pipeline width, labels in the array figure, serif lane names in `skew_lanes`); tensor shapes on the edges of `sentence_flow`. | 24-27 |
 | 2026-12-11 | `gemm_tile_internal` | Bring the new GEMM Tile figure to the rules. Port labels `in_b` and `fields` crossed the group border; registers drawn as plain boxes; the `busy` port missing; no bus widths. Port names moved outside the border, registers grey with the clock mark moved off the outgoing wire, `busy` drawn mirrored with `cmd`, widths on the outside stretch of `in_a`, `in_b`, `out`. | 8, 9, 13, 19-21 |
+| 2026-12-12 | `gemm_tile_internal`, `buffers_pingpong`, `skew_internal`, `rescale_internal`, `pl_submodules` | The step/clear arrow from the Sequencer turned into the west side of the array 1 mm before its head: it now drops straight into the top edge. Five figures were 0.9 to 11 mm wider than the text: shorter outside port stubs (GEMM Tile), cycle width 3.45ex for a 20-cycle waveform, stages on named columns closer to the labels (Skew Buffer), narrower register gaps with the width marks moved off the next box (Rescale), right part pulled in by 1.5 mm (PL submodules). Scaling was not an option: shrinking by even 0.9 % puts the 7 pt labels below 7 pt. | 1, 2, 6, 9 |

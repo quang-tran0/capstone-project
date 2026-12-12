@@ -53,12 +53,12 @@
   \draw[->, thick] (fld.south) -- ({\cIV}, {\rD+4.5+3.6});
 
   % ports: names outside the border, width marks on the outside stretch
-  \draw[<-, thick] (ra.west) -- (-25, \rD)
+  \draw[<-, thick] (ra.west) -- (-23, \rD)
     node[pos=0.93, above, sig] {in\_a} pic[pos=0.65]{bwb=16$\times$8};
   \draw[<-, thick] (rb.north) -- (\cII, {\rC+15}) node[above, sig] {in\_b}
     pic[pos=0.8]{bwr=16$\times$8};
   \draw[<-, thick] (fld.north) -- (\cIV, {\rC+15}) node[above, sig] {fields};
-  \draw[->, thick] ([xshift=3.6mm]rs.east) -- ++(15,0)
+  \draw[->, thick] ([xshift=3.6mm]rs.east) -- ++(13,0)
     node[pos=0.85, above, sig] {out} pic[pos=0.4]{bwb=16$\times$32};
   % command in and busy out, symmetric about the middle of the sequencer's west side
   \draw[<-, densely dotted] ([yshift=2.5mm]seq.west) -- ++(-15,0)

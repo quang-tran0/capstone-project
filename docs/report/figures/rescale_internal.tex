@@ -10,7 +10,7 @@
     num/.style={lbl, gray, anchor=south},
     fml/.style={lbl, anchor=north, text height=1.6ex, text depth=0.4ex}]
   \def\gF{0.8}   % logic -> its register
-  \def\gW{6.8}   % register -> next stage, carries the width mark
+  \def\gW{6.2}   % register -> next stage, carries the width mark
 
   \node[st, minimum width=11mm] (s1) at (0,0) {Scale\\product};
   \node[ff] (f1) at ([xshift=\gF mm]s1.east) {};
@@ -33,22 +33,22 @@
   % main path
   \foreach \n in {1,2,4,5,6,7} \draw (s\n.east) -- (f\n.west);
   \draw (f2.east) -- (f3.west);
-  \draw[->] (f1.east) -- pic[pos=0.35]{bw=26} (s2.west);
-  \draw[->] (f3.east) -- pic[pos=0.35]{bw=54} (s4.west);
-  \draw[->] (f4.east) -- pic[pos=0.35]{bw=64} (s5.west);
-  \draw[->] (f5.east) -- pic[pos=0.35]{bw=72} (s6.west);
-  \draw[->] (f6.east) -- pic[pos=0.35]{bw=72} (s7.west);
+  \draw[->] (f1.east) -- pic[pos=0.25]{bw=26} (s2.west);
+  \draw[->] (f3.east) -- pic[pos=0.25]{bw=54} (s4.west);
+  \draw[->] (f4.east) -- pic[pos=0.25]{bw=64} (s5.west);
+  \draw[->] (f5.east) -- pic[pos=0.25]{bw=72} (s6.west);
+  \draw[->] (f6.east) -- pic[pos=0.25]{bw=72} (s7.west);
 
   % inputs: all four scale fields enter stage 1 (m = m_row * m_col, s = s_row + n_col)
-  \draw[<-] (s1.west) -- pic[pos=0.7]{bw=32} ++(-6,0) node[font=\scriptsize\ttfamily, anchor=east] {acc};
+  \draw[<-] (s1.west) -- pic[pos=0.7]{bw=32} ++(-5,0) node[font=\scriptsize\ttfamily, anchor=east] {acc};
   \draw[<-] (s1.south) -- ++(0,-6)
     node[sig, anchor=north, align=center] {m\_row, m\_col\\s\_row, n\_col};
   \draw[<-] (s7.south) -- pic[pos=0.6]{bwr=32} ++(0,-6) node[sig, anchor=north] {bias};
 
   % outputs
-  \draw[->] ([yshift=2.5mm]f7.east) -- pic[pos=0.45]{bw=32} ++(6,0)
+  \draw[->] ([yshift=2.5mm]f7.east) -- pic[pos=0.45]{bw=32} ++(5,0)
     node[font=\scriptsize\ttfamily, anchor=west] {out\_data};
-  \draw[->] ([yshift=-2.5mm]f7.east) -- ++(6,0)
+  \draw[->] ([yshift=-2.5mm]f7.east) -- ++(5,0)
     node[font=\scriptsize\ttfamily, anchor=west] {out\_overflow};
 
   % formulas under the stages, on one baseline
