@@ -2,14 +2,43 @@
 %  preamble/abbreviations.tex -- abbreviations of the report
 % -----------------------------------------------------------------------------
 %  \abbreviation{key}{SHORT}{Long form}
-%  In the text write \ac{key}: the first use prints "Long form (SHORT)",
-%  later uses print "SHORT". Only abbreviations used in the text appear in
-%  the "List of Abbreviations" page. Delete every line to drop that page.
+%  In the text write \ac{key} (plural \acp{key}): the first use prints
+%  "Long form (SHORT)", later uses print "SHORT". Only abbreviations used with
+%  \ac in the text appear in the "List of Abbreviations" page.
 % =============================================================================
 
-% Uncomment a line when the text first uses its \ac{...}: a declared list
-% with no \ac at all prints an empty "List of Abbreviations" page.
-% \abbreviation{fpga}{FPGA}{Field-Programmable Gate Array}
-% \abbreviation{rag}{RAG}{Retrieval-Augmented Generation}
-% \abbreviation{rtl}{RTL}{Register-Transfer Level}
-% \abbreviation{hcmut}{HCMUT}{Ho Chi Minh City University of Technology}
+% Two columns (short form, long form), as in the sample reports.
+\acsetup{list/template=longtable}
+
+\abbreviation{axi}{AXI}{Advanced eXtensible Interface}
+\abbreviation{bram}{BRAM}{block RAM}
+\abbreviation{cma}{CMA}{contiguous memory allocator}
+\abbreviation{ddr}{DDR}{double data rate (SDRAM)}
+\abbreviation{dma}{DMA}{direct memory access}
+\abbreviation{dsp}{DSP}{digital signal processing (slice)}
+\abbreviation{ff}{FF}{flip-flop}
+\abbreviation{ffn}{FFN}{feed-forward network}
+\abbreviation{fifo}{FIFO}{first in, first out}
+\abbreviation{fpga}{FPGA}{field-programmable gate array}
+\abbreviation{fsm}{FSM}{finite-state machine}
+\abbreviation{gelu}{GELU}{Gaussian error linear unit}
+\abbreviation{gemm}{GEMM}{general matrix multiplication}
+\abbreviation{gpu}{GPU}{graphics processing unit}
+\abbreviation{lut}{LUT}{look-up table}
+\abbreviation{lutram}{LUTRAM}{distributed RAM built from LUTs}
+\abbreviation{mac}{MAC}{multiply-accumulate}
+\abbreviation{mm2s}{MM2S}{memory-mapped to stream}
+\abbreviation{mvp}{MVP}{minimum viable product}
+\abbreviation{ooc}{OOC}{out of context}
+\abbreviation{pe}{PE}{processing element}
+\abbreviation{pl}{PL}{programmable logic}
+\abbreviation{ps}{PS}{processing system}
+\abbreviation{rag}{RAG}{retrieval-augmented generation}
+\abbreviation{rtl}{RTL}{register-transfer level}
+\abbreviation{s2mm}{S2MM}{stream to memory-mapped}
+\abbreviation{soc}{SoC}{system on chip}
+\abbreviation{srl}{SRL}{shift-register LUT}
+\abbreviation{tpu}{TPU}{Tensor Processing Unit}
+\abbreviation{uram}{URAM}{UltraRAM}
+\abbreviation{whs}{WHS}{worst hold slack}
+\abbreviation{wns}{WNS}{worst negative slack}

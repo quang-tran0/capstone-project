@@ -1,0 +1,31 @@
+% =============================================================================
+%  preamble/packages.tex -- packages and settings the report adds to the
+%  template (preamble/report.sty already loads fonts, geometry, fancyhdr,
+%  xcolor, tikz, float, caption, booktabs, tabularx, longtable, enumitem,
+%  amsmath, listings, hyperref and cleveref).
+% =============================================================================
+\usepackage[strings]{underscore}  % plain _ in text (signal and module names)
+\usepackage{siunitx}              % \SI{200}{\mega\hertz}, \num{3844368}
+\usepackage{multirow}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,matrix}
+\usepackage{tikz-timing}
+
+% Fewer overfull lines with long \texttt names; compact lists.
+\setlength{\emergencystretch}{1.5em}
+\setlist{itemsep=0.1em, topsep=0.3em}
+\setlist[description]{font=\normalfont\bfseries, style=nextline, leftmargin=1.5em}
+
+% Tables: caption above, slightly taller rows.
+\captionsetup[table]{position=top}
+\renewcommand{\arraystretch}{1.15}
+
+% Light grey row used for group headings inside port and register tables.
+\definecolor{groupgrey}{gray}{0.94}
+\newcommand{\grouprow}[2]{\rowcolor{groupgrey}\multicolumn{#1}{@{}l}{\textbf{#2}}\\}
+
+% Figure colours and TikZ styles (shared with the figures copied from docs/draft/).
+\input{preamble/figstyle}
+
+% Pages end where their text ends: with twoside, report would otherwise use \flushbottom and
+% stretch the space between paragraphs when an [H] float moves to the next page.
+\raggedbottom

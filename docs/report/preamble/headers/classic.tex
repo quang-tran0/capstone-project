@@ -3,25 +3,30 @@
 % -----------------------------------------------------------------------------
 %  Header: logo, then \headertext and \faculty on two lines (the faculty
 %  line is left out when \faculty is empty); no section name.
-%  Footer: "Assignment for COURSE -- Semester 261 -- 2026" and "Page x/y".
+%  Footer: \footertext (default "Course * Semester 261") on the inner side
+%  and "Page x/y" on the outer side ("Page iii" in the front matter, see
+%  \frontmatter in report.sty).
+%
+%  Two-sided documents mirror it on even pages ([LO,RE] / [RO,LE]): the page
+%  number stays on the outer edge. One-sided documents use the odd-page layout.
 %
 %  Loaded by preamble/report.sty, after fancyhdr, with \pagestyle{fancy} and
 %  \fancyhf{} already set. See docs/en/10-customization.md.
 % =============================================================================
 
-\geometry{headheight=30pt}                 % room for the two-line header
+\geometry{headheight=3\dimexpr\f@size pt\relax}  % room for the two-line header (30pt at 10pt)
 
 \newcommand{\rpt@classic@headerlines}{%
   \ifx\rpt@faculty\@empty
-    \textbf{\ttfamily\rpt@headertext}%
+    \textbf{\rpt@headertext}%
   \else
     {\renewcommand{\arraystretch}{1.2}%
      \begin{tabular}[c]{@{}l@{}}
-       \textbf{\ttfamily\rpt@headertext}\\
-       \textbf{\ttfamily\rpt@faculty}
+       \textbf{\rpt@headertext}\\
+       \textbf{\rpt@faculty}
      \end{tabular}}%
   \fi}
-\fancyhead[L]{%
+\fancyhead[LO,RE]{%
   \ifx\rpt@logo\@empty\else
     % 9 mm: the logo file has ~7% blank margin.
     \raisebox{\dimexpr-0.5\height+0.5ex\relax}{%
@@ -29,10 +34,12 @@
     \hspace{1.5em}%
   \fi
   \rpt@classic@headerlines}
-\fancyfoot[L]{\scriptsize\ttfamily
-  \rpt@txt@assignmentfor\ \MakeUppercase{\rpt@course}
-  -- \rpt@txt@semester\ \rpt@semester\ -- \number\year}
-\fancyfoot[R]{\scriptsize\ttfamily
-  \rpt@txt@page\ \thepage/\pageref*{LastPage}}
+\fancyfoot[LO,RE]{\footnotesize
+  \ifx\rpt@footertext\@empty
+    \rpt@course\ \textbullet\ \rpt@txt@semester\ \rpt@semester
+  \else
+    \rpt@footertext
+  \fi}
+\fancyfoot[RO,LE]{\footnotesize\rpt@pagenumber}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}
