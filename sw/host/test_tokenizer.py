@@ -34,7 +34,7 @@ def records(texts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--db", default=str(Path.home() / "Downloads/ch3_EN_BK_Process.clean.txt"))
+    parser.add_argument("--db", default=str(ROOT / "sw/data/ch3_EN_BK_Process.clean.txt"))
     args = parser.parse_args()
 
     from transformers import AutoTokenizer

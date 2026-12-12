@@ -26,7 +26,7 @@ from sw.host.tpu_jtag import Board  # noqa: E402
 
 CMD_SYNC, CMD_INDEX = 1, 3
 DB_TEXT_ADDR, DB_TEXT_MAGIC, DB_TEXT_SIZE, DB_MAX = 0x2E000000, 0x31544244, 0x00F00000, 1000
-DEFAULT_DOC = Path.home() / "Downloads/ch3_EN_BK_Process.clean.txt"
+DEFAULT_DOC = ROOT / "sw/data/ch3_EN_BK_Process.clean.txt"
 
 
 def db_image(texts):

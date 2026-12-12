@@ -11,7 +11,7 @@ Cần: board cắm nguồn 12 V và cáp micro-USB vào cổng J4; laptop đã c
 1. Nạp board và cơ sở dữ liệu (mỗi lần bật nguồn board):
 
    ```bash
-   model/.venv/bin/python sw/host/console_setup.py ~/Downloads/ch3_EN_BK_Process.clean.txt
+   model/.venv/bin/python sw/host/console_setup.py sw/data/ch3_EN_BK_Process.clean.txt
    ```
 
    Script nạp bitstream và runner, ghi model + tokenizer (126 MB, khoảng 3 phút, bỏ qua nếu

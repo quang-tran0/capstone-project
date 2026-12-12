@@ -1,0 +1,809 @@
+Processes
+=========
+- Process Concept
+- Process Scheduling
+- Operations on Processes
+- Inter-Process Communication (IPC)
+- IPC in Shared-Memory Systems
+- IPC in Message-Passing Systems
+- Examples of IPC Systems
+- Communication in Client-Server Systems
+
+
+Learning objectives
+-------------------
+- Identify the separate components of a process and illustrate how they are represented
+  and scheduled in an operating system.
+- Describe how processes are created and terminated in an operating system, including
+  developing programs using the appropriate system calls that perform these operations.
+- Describe and contrast inter-process communication using shared memory and message
+  passing.
+- Design programs that use pipes and POSIX shared memory to perform inter-process
+  communication.
+- Describe client-server communication using sockets and remote procedure calls.
+- Design kernel modules that interact with the Linux operating system.
+
+
+Process concept
+---------------
+- An operating system executes a variety of programs that run as processes
+- Process – a program in execution. Process execution must progress in sequential
+  fashion
+- Multiple parts
+  - The program code, also called text section
+  - Current activity including program counter, and processor registers
+  - Stack section containing temporary data
+    - Function parameters, return addresses, local variables
+  - Data section containing global variables
+  - Heap section containing memory dynamically allocated during run time
+
+
+Programs and processes
+----------------------
+- A program is a passive entity stored on disk (e.g., an executable file)
+- A process is an active entity
+  - A program becomes a process when an executable file is loaded into memory
+- Execution of a program can be started via GUI mouse clicks, command line (CLI) entry
+  of its name, etc.
+- One program can run as several processes
+  - For example, consider multiple users executing the same program
+
+    ps -aux
+
+
+Process in memory
+-----------------
+Memory limits of a process, from low to high addresses
+
+    Maximum address
+    Stack                  grows down
+    Free space
+    Heap                   grows up
+    Data
+    Text
+    Address 0
+
+    size <pid>
+
+
+Memory layout of a C program
+----------------------------
+The diagram places argc and argv at the high end of memory. The stack holds the local
+pointer values and the integer i. The heap holds the five integers allocated with
+malloc(). The global variable x is in uninitialized data and y is in initialized data.
+The text section is at the low end of memory.
+
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    int x;
+    int y = 15;
+
+    int main(int argc, char *argv[])
+    {
+        int *values;
+        int i;
+        values = (int *)malloc(sizeof(int) * 5);
+        for (i = 0; i < 5; i++)
+            values[i] = i;
+        return 0;
+    }
+
+
+Process state
+-------------
+- As a process executes, it changes state
+  - New – The process is being created
+  - Running – Instructions are being executed
+  - Waiting – The process is waiting for some event to occur
+  - Ready – The process is waiting to be assigned to a processor
+  - Terminated – The process has finished execution
+
+
+Process state transitions
+-------------------------
+    New       -> Ready        admitted
+    Ready     -> Running      scheduler dispatch
+    Running   -> Ready        interrupt
+    Running   -> Waiting      I/O or event wait
+    Waiting   -> Ready        I/O or event completion
+    Running   -> Terminated   exit
+
+
+Process Control Block (PCB)
+---------------------------
+- Process Control Block (PCB) – Information associated with each process, also called
+  Task Control Block (TCB)
+  - Process state – running, waiting, etc.
+  - Process number – identity of the process
+  - Program counter – location of instruction to next execute
+  - CPU registers – contents of all process-centric registers
+  - CPU scheduling info – priorities, scheduling queue pointers
+  - Memory-management information – memory allocated to the process
+  - Accounting information – CPU used, clock time elapsed since start, time limits
+  - I/O status information – I/O devices allocated to process, list of open files
+
+
+Threads
+-------
+- So far, a process has a single thread of execution
+- Consider having multiple program counters per process
+  - Multiple locations can execute at once
+    - Multiple threads of control -> threads
+- Must then have storage for thread details
+- Multiple program counters in PCB
+
+
+Process representation in Linux
+-------------------------------
+Linux represents a process using the C structure task_struct. The diagram links these
+structures in both directions. The current pointer identifies the executing process.
+
+    pid_t pid;                    /* Process identifier */
+    long state;                   /* State of the process */
+    unsigned int time_slice;      /* Scheduling information */
+    struct task_struct *parent;   /* Parent process */
+    struct list_head children;    /* Children of this process */
+    struct files_struct *files;   /* List of open files */
+    struct mm_struct *mm;         /* Address space of this process */
+
+
+Process scheduling
+------------------
+- Maximize CPU use by quickly switching processes onto a CPU core
+- The scheduler selects one ready process to execute next on a CPU core
+- The scheduler maintains queues of processes
+  - Ready queue – set of all processes residing in main memory, ready and waiting to
+    execute
+  - Wait queues – set of processes waiting for an event (e.g., I/O)
+- Processes migrate among the various queues
+
+
+Ready and wait queues
+---------------------
+Each queue header has a head pointer to the first PCB and a tail pointer to the last
+PCB.
+
+    Ready queue     PCB 7 -> PCB 2
+    Wait queue      PCB 3 -> PCB 14 -> PCB 6
+
+
+Representation of process scheduling
+------------------------------------
+A new process enters the ready queue. The scheduler dispatches a ready process to the
+CPU. The diagram shows four paths back to the ready queue.
+
+    I/O request          -> I/O wait queue -> I/O completion
+    Time slice expires   -> Return to the ready queue
+    Create child process -> Child termination wait queue -> Child terminates
+    Wait for interrupt   -> Interrupt wait queue -> Interrupt occurs
+
+
+CPU switch from process to process
+----------------------------------
+A context switch occurs when the CPU switches from one process to another.
+
+    P0 executes. An interrupt or system call occurs.
+    The operating system saves P0's state in PCB0 and reloads P1's state from PCB1.
+    P1 executes while P0 is idle. An interrupt or system call occurs.
+    The operating system saves P1's state in PCB1 and reloads P0's state from PCB0.
+    P0 resumes while P1 is idle.
+
+
+Context switch
+--------------
+- When the CPU switches to another process, the system must save the state of the old
+  process and load the saved state for the new process via a context switch
+- The PCB represents the context of a process
+- Context-switch time is overhead. The system does no useful work while switching
+  - The more complex the OS and the PCB, the longer the context switch
+- The time depends on hardware support
+  - Some hardware provides multiple sets of registers per CPU, multiple contexts loaded
+    at once
+
+
+Multitasking in mobile systems
+------------------------------
+- Early versions of iOS allowed only one process to run and suspended the others
+- Limited screen space and user interface constraints shape the iOS process model
+  - Single foreground process – controlled via user interface
+  - Multiple background processes – in memory, running, but not on the display, and with
+    limits
+  - Limits include single, short task, receiving notification of events, specific
+    long-running tasks like audio playback
+- Android runs foreground and background, with fewer limits
+  - Background process uses a service to perform tasks
+  - Service can keep running even if background process is suspended
+  - Service has no user interface, small memory use
+
+
+Operations on processes
+-----------------------
+- The system provides mechanisms for both operations
+  - process creation
+  - process termination
+
+
+Process creation
+----------------
+- Parent processes create child processes that in turn create other processes, forming a
+  tree of processes
+- The system identifies and manages each process using a Process Identifier (PID)
+- Resource sharing options
+  - Parent and children share all resources
+  - Children share subset of parent’s resources
+  - Parent and child share no resources
+
+
+Execution and address space
+---------------------------
+- Execution options
+  - Parent and children execute concurrently
+  - Parent waits until children terminate
+- Address space
+  - Child duplicate of parent
+  - Child has a program loaded into it
+
+
+A tree of processes in Linux
+----------------------------
+The pstree example shows parent-child relationships. The numbers in parentheses are
+process IDs.
+
+    systemd (1)
+    |-- logind (8415)
+    |   +-- bash (8416)
+    |       |-- ps (9298)
+    |       +-- vim (9204)
+    |-- python (2808)
+    +-- sshd (3028)
+        +-- sshd (3610)
+            +-- tcsh (4005)
+
+
+Process creation in UNIX
+------------------------
+- system() executes a command from within a program.
+- The fork() system call creates a new process.
+- After a fork(), exec() replaces the process's memory space with a new program.
+- The parent process calls wait() to wait for the child to terminate.
+
+    pid = fork()
+    |-- Parent (pid > 0)    wait() -> parent resumes after child exits
+    +-- Child  (pid = 0)    exec() -> exit()
+
+
+The system() function
+---------------------
+    #include <stdlib.h>
+    int system(const char *command);
+
+The function passes the argument command to the command interpreter sh. For example,
+/bin/sh -c ls runs ls.
+If command is NULL, system() returns a nonzero value if a shell is available or 0 if no
+shell is available. A return value of -1 means that the child process could not be
+created or its status could not be retrieved.
+
+    #include <stdlib.h>
+    int main()
+    {
+        int return_value;
+        return_value = system("ls .");
+        return return_value;
+    }
+
+
+C program forking a separate process
+------------------------------------
+    #include <sys/types.h>
+    #include <stdio.h>
+    #include <unistd.h>
+
+    int main()
+    {
+        pid_t pid;
+
+        /* Fork a child process. */
+        pid = fork();
+        if (pid < 0) {
+            fprintf(stderr, "Fork Failed");
+            return 1;
+        }
+        else if (pid == 0) {
+            /* Child process */
+            execlp("/bin/ls", "ls", NULL);
+        }
+        else {
+            /* The parent waits for the child to complete. */
+            wait(NULL);
+            printf("Child Complete");
+        }
+        return 0;
+    }
+
+
+Two calls to fork()
+-------------------
+How many processes will be generated?
+
+    int main() {
+        printf("Hello \n");
+        fork();
+        fork();
+        printf("Hello \n");
+        return 0;
+    }
+
+
+Process termination
+-------------------
+- A process executes its last statement and then asks the operating system to delete it
+  using the exit() system call.
+  - Returns status data from child to parent (via wait())
+  - Process resources are deallocated by operating system
+- The slide lists reasons for terminating a child process and mentions abort().
+  - Child has exceeded allocated resources
+  - Task assigned to child is no longer required
+  - The parent is exiting and the operating system does not allow a child to continue if
+    its parent terminates
+
+
+Cascading termination, zombies and orphans
+------------------------------------------
+- Some operating systems do not allow a child to exist if its parent has terminated. If
+  a process terminates, then all its children must also be terminated.
+  - Cascading termination. All children, grandchildren, etc. are terminated
+  - The termination is initiated by the operating system
+- The parent process may wait for termination of a child process by using the wait()
+  system call. The call returns the PID and supplies the status of the terminated
+  process
+  - pid = wait(&status);
+  - waitpid() suspends execution of the calling process until a child specified by the
+    pid argument has changed state
+- A terminated child whose parent has not collected its status is a zombie
+- A child that continues running after the parent terminates is an orphan
+
+
+Selecting a child with waitpid()
+--------------------------------
+    #include <sys/types.h>
+    #include <sys/wait.h>
+    pid_t waitpid(pid_t pid, int *status, int options);
+
+- pid < -1 selects any child whose process group ID equals the absolute value of pid.
+- pid = -1 selects any child.
+- pid = 0 selects any child whose process group ID equals that of the calling process.
+- pid > 0 selects the child whose process ID equals pid.
+
+    wait(&status) is equivalent to waitpid(-1, &status, 0).
+
+    #include <stdio.h>
+    #include <sys/wait.h>
+    #include <unistd.h>
+
+    int main() {
+        pid_t pid = fork();
+        if (pid == 0) {
+            printf("Child proc id = %d, groupid = %d \n", getpid(), getpgrp());
+        }
+        else if (pid > 0) {
+            waitpid(pid, NULL, 0);
+            printf("Parent proc id = %d \n", getpid());
+        }
+        return 0;
+    }
+
+    Child proc id = 9716, groupid = 9715
+    Parent proc id = 9715
+
+
+Reading status with wait()
+--------------------------
+    #include <sys/types.h>
+    #include <sys/wait.h>
+    pid_t wait(int *status);
+
+    #include <stdio.h>
+    #include <unistd.h>
+    #include <sys/wait.h>
+
+    int main(int argc, char *argv[]) {
+        int return_code;
+        int status;
+        /* Create a new process. */
+        return_code = fork();
+        if (return_code > 0) {
+            int id = wait(&status);
+            printf("Parent process: child's pid = %d with returned value = %d \n",
+                   id, WEXITSTATUS(status));
+            printf("child's pid = %d with raw returned value = %d \n", id, status);
+            printf("Pid of child %d \n", return_code);
+            return 0;
+        }
+        else if (return_code == 0) {
+            printf("This is child process \n");
+            return 10; /* exit(10) */
+        }
+        else {
+            printf("Fork error\n");
+            return 1;
+        }
+    }
+
+
+Exercise on fork() in a loop
+----------------------------
+    int main() {
+        int i;
+        for (i = 0; i < n; i++)
+            fork();
+        return 0;
+    }
+
+How many processes will be generated if n = 2?
+
+
+Importance hierarchy of Android processes
+-----------------------------------------
+- Mobile operating systems often have to terminate processes to reclaim system resources
+  such as memory. In decreasing order of importance
+  - Foreground process
+  - Visible process
+  - Service process
+  - Background process
+  - Empty process
+- Android will begin terminating processes that are least important.
+
+
+Multiprocess architecture of the Chrome browser
+-----------------------------------------------
+- Many web browsers ran as a single process (some still do)
+  - If one web site causes trouble, entire browser can hang or crash
+- Google Chrome Browser is multiprocess with three types of processes
+  - Browser process manages user interface, disk and network I/O
+  - Renderer process renders web pages, deals with HTML, JavaScript. A new renderer is
+    created for each website opened
+    - Runs in sandbox restricting disk and network I/O, minimizing effect of security
+      exploits
+  - Plug-in process for each type of plug-in
+
+
+Inter-process communication (IPC)
+---------------------------------
+- Processes within a system may be independent or cooperating
+  - Independent process does not share data with any other processes executing in the
+    system
+  - Cooperating process can affect or be affected by other processes, including sharing
+    data
+- Reasons for cooperating processes
+  - Information sharing
+  - Computation speed-up
+  - Modularity
+  - Convenience
+- Cooperating processes need Inter-Process communication (IPC)
+
+
+Communication models
+--------------------
+- Shared memory. Process A and process B access the same region of memory.
+- Message passing. Processes A and B communicate through a message queue in the kernel.
+
+
+IPC through shared memory
+-------------------------
+- An area of memory shared among the processes that wish to communicate
+- User processes control communication through shared memory.
+- A major issue is to provide a mechanism that will allow the user processes to
+  synchronize their actions when they access shared memory.
+
+
+Producer-consumer problem
+-------------------------
+- Paradigm for cooperating processes, producer process produces information that is
+  consumed by a consumer process
+  - Unbounded buffer places no practical limit on the size of the buffer
+  - Bounded buffer assumes that there is a fixed buffer size
+
+
+Bounded buffer in shared memory
+-------------------------------
+Shared data
+
+    #define BUFFER_SIZE 10
+    typedef struct {
+        ...
+    } item;
+    item buffer[BUFFER_SIZE];
+    int in = 0;
+    int out = 0;
+
+The solution is correct but can only use BUFFER_SIZE - 1 elements.
+
+
+Producer process using shared memory
+------------------------------------
+    item next_produced;
+    while (true) {
+        /* Produce an item in next_produced. */
+        while (((in + 1) % BUFFER_SIZE) == out)
+            ; /* Do nothing. */
+        buffer[in] = next_produced;
+        in = (in + 1) % BUFFER_SIZE;
+    }
+
+
+Consumer process using shared memory
+------------------------------------
+    item next_consumed;
+    while (true) {
+        while (in == out)
+            ; /* Do nothing. */
+        next_consumed = buffer[out];
+        out = (out + 1) % BUFFER_SIZE;
+        /* Consume the item in next_consumed. */
+    }
+
+
+Inter-process communication through message passing
+---------------------------------------------------
+- Mechanism for processes to communicate and synchronize their actions
+- Message system – processes communicate with each other without resorting to shared
+  variables
+- The IPC facility provides two operations
+  - send(message)
+  - receive(message)
+- The message size is either fixed or variable
+
+
+Communication links
+-------------------
+- Communication between processes P and Q requires two steps
+  - Establish a communication link between them
+  - Exchange messages via send/receive
+- Implementation questions
+  - How are links established?
+  - Can a link be associated with more than two processes?
+  - How many links can there be between every pair of communicating processes?
+  - What is the capacity of a link?
+  - Is the size of a message that the link can accommodate fixed or variable?
+  - Is a link unidirectional or bi-directional?
+
+
+Direct communication
+--------------------
+- Processes must name each other explicitly
+  - send(P, message) – send a message to process P
+  - receive(Q, message) – receive a message from process Q
+- Properties of communication link
+  - Links are established automatically
+  - A link is associated with exactly one pair of communicating processes
+  - Between each pair there exists exactly one link
+  - The link may be unidirectional, but is usually bi-directional
+
+
+Indirect communication
+----------------------
+- Messages are directed and received from mailboxes (also referred to as ports)
+  - Each mailbox has a unique ID
+  - Processes can communicate only if they share a mailbox
+- Properties of communication link
+  - Link established only if processes share a common mailbox
+  - A link may be associated with many processes
+  - Each pair of processes may share several communication links
+  - Link may be unidirectional or bi-directional
+
+
+Mailbox operations
+------------------
+- Operations
+  - create a new mailbox (or port)
+  - send and receive messages through a mailbox
+  - destroy a mailbox
+- Mailbox primitives
+  - send(A, message) – send a message to mailbox A
+  - receive(A, message) – receive a message from mailbox A
+
+
+Mailbox sharing
+---------------
+- Example
+  - P1, P2 and P3 share mailbox A.
+  - P1 sends. P2 and P3 receive.
+  - Who gets the message?
+- Solutions
+  - Allow a link to be associated with at most two processes
+  - Allow only one process at a time to execute a receive operation
+  - Allow the system to select the receiver arbitrarily. Sender is notified who the
+    receiver was
+
+
+Synchronization in message passing
+----------------------------------
+- Message passing may be either blocking or non-blocking
+- Blocking is considered synchronous
+  - Blocking send – the sender is blocked until the message is received
+  - Blocking receive – the receiver is blocked until a message is available
+- Non-blocking is considered asynchronous
+  - Non-blocking send – the sender sends the message and continues
+  - Non-blocking receive returns either a valid message or a null message
+- Different combinations possible
+  - If both send and receive are blocking, we have a rendezvous
+
+
+Producer using message passing
+------------------------------
+    message next_produced;
+    while (true) {
+        /* Produce an item in next_produced. */
+        send(next_produced);
+    }
+
+
+Consumer using message passing
+------------------------------
+    message next_consumed;
+    while (true) {
+        receive(next_consumed);
+        /* Consume the item in next_consumed. */
+    }
+
+
+Buffering
+---------
+- Queue of messages attached to the link.
+- Implemented in one of three ways
+  - Zero capacity – no messages are queued on a link
+    - Sender must wait for receiver (rendezvous)
+  - Bounded capacity – finite length of n messages
+    - Sender must wait if the link is full
+  - Unbounded capacity – infinite length
+    - Sender never waits
+
+
+POSIX shared memory
+-------------------
+A process first creates a shared memory segment. The same function can open an existing
+segment.
+
+    shm_fd = shm_open(name, O_CREAT | O_RDWR, 0666);
+
+Set the size of the object.
+
+    ftruncate(shm_fd, 4096);
+
+Use mmap() to map the shared memory object. Read and write to shared memory using the
+pointer returned by mmap().
+
+
+Pipes
+-----
+- Acts as a conduit allowing two processes to communicate
+- Design questions
+  - Is communication unidirectional or bidirectional?
+  - In the case of two-way communication, is it half or full-duplex?
+  - Must there exist a relationship (e.g., parent-child) between the communicating
+    processes?
+  - Can the pipes be used over a network?
+- Ordinary pipes – cannot be accessed from outside the process that created it.
+  Typically, a parent process creates a pipe and uses it to communicate with a child
+  process that it created.
+- Named pipes – can be accessed without a parent-child relationship.
+
+
+Ordinary pipes
+--------------
+- Ordinary pipes allow communication in standard producer-consumer style
+  - Producer writes to one end (the write end of the pipe)
+  - Consumer reads from the other end (the read end of the pipe)
+- Ordinary pipes are therefore unidirectional
+- The example uses a parent-child relationship between the processes
+
+
+Named pipes
+-----------
+- Named pipes are more powerful than ordinary pipes
+- Communication is bidirectional
+- No parent-child relationship is necessary between the communicating processes
+- Several processes can use the named pipe for communication
+- Provided on both UNIX and Windows systems
+
+
+Communication in client-server systems
+--------------------------------------
+- Sockets
+  - A socket is defined as an endpoint for communication
+  - It is a concatenation of IP address and port – a number included at start of message
+    packet to differentiate network services on a host
+    - E.g., The socket 161.25.19.8:1625 refers to port 1625 on host 161.25.19.8
+  - Communication takes place between a pair of sockets
+  - All ports below 1024 are well known, used for standard services
+  - Special IP address 127.0.0.1 (loopback) to refer to system on which process is
+    running
+- Remote Procedure Calls (RPC)
+
+
+Socket communication
+--------------------
+Host X connects to a web server through a pair of sockets.
+
+    Host X       146.86.5.20:1625
+    Web server   161.25.19.8:80
+
+
+Sockets in Java and the date server
+-----------------------------------
+- Connection-oriented sockets use TCP.
+- Connectionless sockets use UDP.
+- The MulticastSocket class allows data to be sent to multiple recipients.
+
+    import java.net.*;
+    import java.io.*;
+
+    public class DateServer {
+        public static void main(String[] args) {
+            try {
+                ServerSocket sock = new ServerSocket(6013);
+                /* Listen for connections. */
+                while (true) {
+                    Socket client = sock.accept();
+                    PrintWriter pout = new PrintWriter(client.getOutputStream(), true);
+                    /* Write the date to the socket. */
+                    pout.println(new java.util.Date().toString());
+                    /* Close the socket and resume listening. */
+                    client.close();
+                }
+            }
+            catch (IOException ioe) {
+                System.err.println(ioe);
+            }
+        }
+    }
+
+
+Sockets in Java and the date client
+-----------------------------------
+    import java.net.*;
+    import java.io.*;
+
+    public class DateClient {
+        public static void main(String[] args) {
+            try {
+                /* Make a connection to the server socket. */
+                Socket sock = new Socket("127.0.0.1", 6013);
+                InputStream in = sock.getInputStream();
+                BufferedReader bin = new BufferedReader(new InputStreamReader(in));
+                /* Read the date from the socket. */
+                String line;
+                while ((line = bin.readLine()) != null)
+                    System.out.println(line);
+                sock.close();
+            }
+            catch (IOException ioe) {
+                System.err.println(ioe);
+            }
+        }
+    }
+
+
+Remote procedure calls
+----------------------
+- Remote Procedure Call (RPC) abstracts procedure calls between processes on networked
+  systems
+  - Again uses ports for service differentiation
+- Stubs – proxies for the actual procedure on the server and client sides
+  - The client-side stub locates the server and marshals the parameters
+  - The server-side stub receives this message, unpacks the marshalled parameters, and
+    performs the procedure on the server
+- On Windows, stub code is compiled from specification written in Microsoft Interface
+  Definition Language (MIDL)
+
+
+Data representation and delivery in RPC
+---------------------------------------
+- Data representation handled via External Data Representation (XDR) format to account
+  for different architectures
+  - E.g., Big-endian (Motorola) and little-endian (Intel x86)
+- Remote communication has more failure scenarios than local
+  - Delivery guarantees include exactly-once and at-most-once delivery
+- OS typically provides a rendezvous (or matchmaker) service to connect client and
+  server
