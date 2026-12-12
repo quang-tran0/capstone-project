@@ -15,6 +15,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "gemm_cpu.h"
 #include "minilm.h"
 
 #define DDR_BASE 0x10000000u
@@ -67,7 +68,23 @@ static int64_t rshift(int64_t v, int s) {
     return s > 0 ? (v + ((int64_t)1 << (s - 1))) >> s : v * ((int64_t)1 << -s);
 }
 
+static int cpu_gemm;
+
+void plat_set_cpu_gemm(int on) {
+    cpu_gemm = on;
+}
+
+int plat_cpu_gemm(void) {
+    return cpu_gemm;
+}
+
+static enum job_err decode_gemm(struct job_desc *job);
+
 enum job_err plat_gemm(struct job_desc *job) {
+    return cpu_gemm ? gemm_cpu(job) : decode_gemm(job);
+}
+
+static enum job_err decode_gemm(struct job_desc *job) {
     struct reader r = {{plat_ptr(job->in_addr), job->w_len ? plat_ptr(job->w_addr) : NULL},
                        {job->in_len, job->w_len},
                        0,
@@ -140,7 +157,8 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: %s image.bin image_base\n", argv[0]);
         return 1;
     }
-    ddr           = calloc(1, DDR_SIZE);
+    ddr = calloc(1, DDR_SIZE);
+    plat_set_cpu_gemm(getenv("GEMM_CPU") != NULL);
     FILE    *f    = fopen(argv[1], "rb");
     uint32_t base = (uint32_t)strtoul(argv[2], NULL, 0);
     if (!ddr || !f) {

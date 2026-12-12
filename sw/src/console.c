@@ -74,7 +74,8 @@ static void help(void) {
               "  :time          detailed timing on/off\n"
               "  :tok TEXT      show the tokens of TEXT\n"
               "  :add TEXT      add TEXT as a new chunk\n"
-              "  :index         embed the chunks not embedded yet\n");
+              "  :index         embed the chunks not embedded yet\n"
+              "  :cpu           GEMM on the CPU instead of the PL (comparison) on/off\n");
 }
 
 /* ---------------- embedding ---------------- */
@@ -108,6 +109,7 @@ static int embed_text(const char *text, int len, uint32_t store, uint32_t compar
     cmd.n_tokens   = (uint32_t)n;
     cmd.db_store   = store;
     cmd.db_compare = compare;
+    cmd.cpu_gemm   = (uint32_t)plat_cpu_gemm();
     for (int i = 0; i < n; i++) {
         cmd.tokens[i] = tokens[i];
     }
@@ -225,7 +227,7 @@ static void ask(const char *q, int len) {
             "unpacking", "mean pooling",     "cosine"};
         uart_puts("  embed: PS ");
         put_ms(res.ticks[T_TOTAL] - res.ticks[T_COSINE] - pl);
-        uart_puts(", PL ");
+        uart_puts(plat_cpu_gemm() ? ", CPU GEMM " : ", PL ");
         put_ms(pl);
         uart_puts(" (");
         uart_putdec(res.jobs);
@@ -353,6 +355,10 @@ static void run_line(char *s, int len) {
     }
     else if (is_cmd(s, len, ":top", &arg) && parse_int(arg, &v) && v > 0) {
         top_k = v > 20 ? 20 : v;
+    }
+    else if (is_cmd(s, len, ":cpu", &arg)) {
+        plat_set_cpu_gemm(!plat_cpu_gemm());
+        uart_puts(plat_cpu_gemm() ? "GEMM on the CPU (A53, NEON)\n" : "GEMM on the PL\n");
     }
     else if (is_cmd(s, len, ":time", &arg)) {
         details = !details;

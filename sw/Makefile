@@ -16,7 +16,7 @@ SIZE        := $(CROSS)size
 BUILD := build
 TARGET := $(BUILD)/tpu_runner.elf
 
-SRCS := src/startup.S src/main.c src/gemm_job.c src/libc.c src/mmu.c src/ops.c src/minilm.c src/tokenizer.c \
+SRCS := src/startup.S src/main.c src/gemm_job.c src/libc.c src/mmu.c src/ops.c src/minilm.c src/tokenizer.c src/gemm_cpu.c \
         src/console.c \
         drivers/tpu.c drivers/axi_dma.c drivers/uart.c
 OBJS := $(patsubst %,$(BUILD)/%.o,$(basename $(SRCS)))
@@ -36,6 +36,8 @@ $(TARGET): $(OBJS) src/link.ld
 
 # The tokenizer uses doubles (Unigram scores), like the HuggingFace implementation.
 $(BUILD)/src/tokenizer.o: CFLAGS := $(filter-out -mgeneral-regs-only,$(CFLAGS))
+# The CPU GEMM baseline: NEON multiply-accumulate.
+$(BUILD)/src/gemm_cpu.o: CFLAGS := $(filter-out -mgeneral-regs-only -O2,$(CFLAGS)) -O3
 
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)

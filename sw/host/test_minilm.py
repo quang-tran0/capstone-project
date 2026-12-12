@@ -3,9 +3,10 @@
 Builds minilm.c natively with a software PL (sw/host/minilm_host.c), runs it on several
 sentences and compares every embedding and cosine score with the NumPy golden model.
 
-    python sw/host/test_minilm.py
+    python sw/host/test_minilm.py [--cpu]     (--cpu: GEMM by sw/src/gemm_cpu.c)
 """
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -39,15 +40,17 @@ def main():
     exe = tmp / "minilm_host"
     subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror", f"-I{SW}/include",
                     str(SW / "host/minilm_host.c"), str(SW / "src/minilm.c"),
-                    str(SW / "src/ops.c"), "-o", str(exe)], check=True)
+                    str(SW / "src/ops.c"), str(SW / "src/gemm_cpu.c"), "-o", str(exe)],
+                   check=True)
     img = model_image.build(model)
     base = min(a for a, _ in img.segments)
     model_image.write_file(img, tmp / "image.bin", base)
 
     ids = [tokenizer(s)["input_ids"] for s in SENTENCES]
     stdin = "".join(" ".join(map(str, i)) + "\n" for i in ids)
+    env = dict(os.environ, **({"GEMM_CPU": "1"} if "--cpu" in sys.argv else {}))
     out = subprocess.run([str(exe), str(tmp / "image.bin"), hex(base)], input=stdin,
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, env=env)
     if out.returncode:
         print(out.stderr)
         return 1
