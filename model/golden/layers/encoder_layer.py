@@ -1,6 +1,6 @@
 from .attention_output import AttentionOutput
-from .self_attention import SelfAttention
 from .feed_forward import FeedForward
+from .self_attention import SelfAttention
 
 
 class EncoderLayer:
@@ -9,13 +9,22 @@ class EncoderLayer:
         self.trace = trace
         self.layers_output = layers_output
         self.self_attention = SelfAttention(
-            tensors, layer_index, trace=trace, layers_output=layers_output,
+            tensors,
+            layer_index,
+            trace=trace,
+            layers_output=layers_output,
         )
         self.attention_output = AttentionOutput(
-            tensors, layer_index, trace=trace, layers_output=layers_output,
+            tensors,
+            layer_index,
+            trace=trace,
+            layers_output=layers_output,
         )
         self.feed_forward = FeedForward(
-            tensors, layer_index, trace=trace, layers_output=layers_output,
+            tensors,
+            layer_index,
+            trace=trace,
+            layers_output=layers_output,
         )
 
     def __call__(self, x, attention_mask=None):

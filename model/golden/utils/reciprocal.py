@@ -2,7 +2,6 @@ import numpy as np
 
 from ..hwtypes import Fixed, Scale, leading_one
 
-
 # 1/m LUT for m in [1, 2): 2**RECIP_INDEX_BITS entries.
 RECIP_INDEX_BITS = 8
 RECIP_FRAC_BITS = 16
@@ -14,8 +13,9 @@ def prepare_reciprocal_lut(index_bits=RECIP_INDEX_BITS, fraction_bits=RECIP_FRAC
     """Offline: ROM of 1/m sampled at the center of each m interval."""
     steps = 1 << index_bits
     centers = 1 + (np.arange(steps) + 0.5) / steps
-    return Fixed(np.round((1 << fraction_bits) / centers).astype(np.int64),
-                 fraction_bits + 1, signed=False)
+    return Fixed(
+        np.round((1 << fraction_bits) / centers).astype(np.int64), fraction_bits + 1, signed=False
+    )
 
 
 def reciprocal_fixed(value, lut, index_bits=RECIP_INDEX_BITS, fraction_bits=RECIP_FRAC_BITS):
@@ -40,5 +40,7 @@ def reciprocal_fixed(value, lut, index_bits=RECIP_INDEX_BITS, fraction_bits=RECI
     error = (m * y) >> fraction_bits
     y = (y * ((2 << fraction_bits) - error)) >> fraction_bits
 
-    return Scale(y.resize(RECIP_MANTISSA_BITS, signed=False, name="reciprocal mantissa"),
-                 exponent + (fraction_bits - value_frac))
+    return Scale(
+        y.resize(RECIP_MANTISSA_BITS, signed=False, name="reciprocal mantissa"),
+        exponent + (fraction_bits - value_frac),
+    )

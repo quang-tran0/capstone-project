@@ -1,6 +1,5 @@
 import numpy as np
 
-
 # Every wide tensor (residual stream, Linear outputs, LayerNorm) is Q.16 INT32.
 FRAC_BITS = 16
 WIDE_BITS = 32

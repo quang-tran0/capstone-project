@@ -10,11 +10,11 @@ from ..utils.reciprocal import prepare_reciprocal_lut, reciprocal_fixed
 from ..utils.softmax import PROBABILITY_MAX, prepare_exp2_lut, softmax_fixed
 from .linear import Linear
 
-
 # 1/sqrt(HEAD_DIM) as a constant scale m * 2**-15, folded into the score rescale.
 INV_SQRT_HEAD_DIM_BITS = 15
 INV_SQRT_HEAD_DIM = Scale.const(
-    round((1 << INV_SQRT_HEAD_DIM_BITS) / math.sqrt(HEAD_DIM)), INV_SQRT_HEAD_DIM_BITS,
+    round((1 << INV_SQRT_HEAD_DIM_BITS) / math.sqrt(HEAD_DIM)),
+    INV_SQRT_HEAD_DIM_BITS,
 )
 SCORE_ACCUMULATOR_BITS = 20
 CONTEXT_ACCUMULATOR_BITS = 22
@@ -85,7 +85,8 @@ class SelfAttention:
         v = quantize(v, axis=-2)
 
         score_accumulator = (q.codes @ k.codes.swapaxes(-2, -1)).resize(
-            SCORE_ACCUMULATOR_BITS, name="score accumulator")
+            SCORE_ACCUMULATOR_BITS, name="score accumulator"
+        )
 
         # z = acc * S_q[i] * S_k[j] / sqrt(D), in Q.16.
         score_scale = q.scale * k.scale.swapaxes(-2, -1) * INV_SQRT_HEAD_DIM
@@ -95,7 +96,8 @@ class SelfAttention:
         probabilities, total = softmax_fixed(scores, mask, self.exp2_lut)
 
         context_accumulator = (probabilities @ v.codes).resize(
-            CONTEXT_ACCUMULATOR_BITS, name="context accumulator")
+            CONTEXT_ACCUMULATOR_BITS, name="context accumulator"
+        )
 
         # context = acc * S_v / (127 * E), one reciprocal per row; E is Q.15.
         inverse_total = reciprocal_fixed(PROBABILITY_MAX * total, self.reciprocal_lut)
@@ -104,12 +106,14 @@ class SelfAttention:
         context = context.resize(WIDE_BITS, name="context")
 
         if self.trace and self.layers_output is not None:
-            self.layers_output.update({
-                f"{self.prefix}.score_accumulator": score_accumulator.raw,
-                f"{self.prefix}.scores": scores.to_float(),
-                f"{self.prefix}.probabilities_quantized": probabilities.raw,
-                f"{self.prefix}.probability_total": total.raw,
-                f"{self.prefix}.context_accumulator": context_accumulator.raw,
-                f"{self.prefix}.output": context.to_float(),
-            })
+            self.layers_output.update(
+                {
+                    f"{self.prefix}.score_accumulator": score_accumulator.raw,
+                    f"{self.prefix}.scores": scores.to_float(),
+                    f"{self.prefix}.probabilities_quantized": probabilities.raw,
+                    f"{self.prefix}.probability_total": total.raw,
+                    f"{self.prefix}.context_accumulator": context_accumulator.raw,
+                    f"{self.prefix}.output": context.to_float(),
+                }
+            )
         return context

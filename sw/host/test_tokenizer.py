@@ -21,10 +21,20 @@ from sw.host import tokenizer_image  # noqa: E402
 from sw.host.chunker import chunk_file  # noqa: E402
 
 EXTRA = [
-    "Tôi đang làm đồ án FPGA.", "Hợp đồng bị vô hiệu khi nào?", "  nhiều   khoảng\ttrắng \n ",
-    "ＦＵＬＬ－ＷＩＤＴＨ ｶﾀｶﾅ ①②③ ﬁ ㎏", "emoji 👍🏽 👨‍👩‍👧 🇻🇳 ❤️", "xin chào thế giới",
-    "printf(\"%d\\n\", x); // C code -> a[i] += *p++;", "Ωμέγα русский 中文测试 日本語 한국어",
-    "ʼ « » — – … € ™ ½", "", "a", "▁đã▁có▁dấu", "x" * 300, "unknown ͸͹ \U000E0001",
+    "Tôi đang làm đồ án FPGA.",
+    "Hợp đồng bị vô hiệu khi nào?",
+    "  nhiều   khoảng\ttrắng \n ",
+    "ＦＵＬＬ－ＷＩＤＴＨ ｶﾀｶﾅ ①②③ ﬁ ㎏",
+    "emoji 👍🏽 👨‍👩‍👧 🇻🇳 ❤️",
+    "xin chào thế giới",
+    'printf("%d\\n", x); // C code -> a[i] += *p++;',
+    "Ωμέγα русский 中文测试 日本語 한국어",
+    "ʼ « » — – … € ™ ½",
+    "",
+    "a",
+    "▁đã▁có▁dấu",
+    "x" * 300,
+    "unknown ͸͹ \U000e0001",
 ]
 
 
@@ -38,6 +48,7 @@ def main():
     args = parser.parse_args()
 
     from transformers import AutoTokenizer
+
     hf = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
     texts = list(EXTRA)
     texts += [unicodedata.normalize("NFD", t) for t in EXTRA[:3]]
@@ -46,6 +57,7 @@ def main():
         texts += Path(args.db).read_text().split("\n\n")
     sys.path.insert(0, str(ROOT / "model"))
     import importlib.util
+
     spec = importlib.util.spec_from_file_location("model_main", ROOT / "model/main.py")
     main_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(main_mod)
@@ -53,19 +65,36 @@ def main():
 
     tmp = Path(tempfile.mkdtemp(prefix="tok_host_"))
     exe = tmp / "tok_host"
-    subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                    f"-I{ROOT}/sw/include", str(ROOT / "sw/host/tok_host.c"),
-                    str(ROOT / "sw/src/tokenizer.c"), "-o", str(exe)], check=True)
+    subprocess.run(
+        [
+            "gcc",
+            "-O2",
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            f"-I{ROOT}/sw/include",
+            str(ROOT / "sw/host/tok_host.c"),
+            str(ROOT / "sw/src/tokenizer.c"),
+            "-o",
+            str(exe),
+        ],
+        check=True,
+    )
     segments = tokenizer_image.build()
     base = min(a for a, _ in segments)
     end = max(a + len(d) for a, d in segments)
     img = bytearray(end - base)
     for a, d in segments:
-        img[a - base:a - base + len(d)] = d
+        img[a - base : a - base + len(d)] = d
     (tmp / "tok.bin").write_bytes(img)
 
-    out = subprocess.run([str(exe), str(tmp / "tok.bin"), hex(base)], input=records(texts),
-                         capture_output=True, check=True)
+    out = subprocess.run(
+        [str(exe), str(tmp / "tok.bin"), hex(base)],
+        input=records(texts),
+        capture_output=True,
+        check=True,
+    )
     lines = out.stdout.decode().splitlines()
     bad = 0
     for text, line in zip(texts, lines):

@@ -7,7 +7,8 @@ Each result must equal the model bit for bit. Also reports the range of every
 field, to check the widths of the job registers.
 
     python -m model.golden.check_gemm_job          (from the repository root)
-    python -m model.golden.check_gemm_job --export hw/testcases/rescale_unit/vectors/rescale_vectors.txt
+    python -m model.golden.check_gemm_job \
+        --export hw/testcases/rescale_unit/vectors/rescale_vectors.txt
 
 --export also writes PER_KIND random elements of every job type (acc, fields,
 bias, expected result) as test vectors for the rescale_unit RTL (T12).
@@ -20,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .config import DEFAULT_TEXT, MODEL_ID, MODEL_PATH, HEAD_DIM, NUM_HEADS
+from .config import DEFAULT_TEXT, HEAD_DIM, MODEL_ID, MODEL_PATH, NUM_HEADS
 from .gemm_job import context_fields, gemm_job, linear_fields, score_fields
 from .layers import linear as linear_module
 from .layers import self_attention as attention_module
@@ -56,8 +57,9 @@ class Stats:
         self.overflows[kind] += int(np.count_nonzero(overflow))
         for name in ("m_row", "s_row", "m_col", "n_col"):
             self.field(f"{kind}.{name}", fields[name])
-        shift = (np.asarray(fields["s_row"]).reshape(-1, 1)
-                 + np.asarray(fields["n_col"]).reshape(1, -1))
+        shift = np.asarray(fields["s_row"]).reshape(-1, 1) + np.asarray(fields["n_col"]).reshape(
+            1, -1
+        )
         self.field(f"{kind}.shift", shift)
 
 
@@ -76,24 +78,37 @@ class Exporter:
         if self.per_kind == 0:
             return
         acc = np.asarray(a, dtype=np.int64) @ np.asarray(b, dtype=np.int64)
-        take = max(1, self.per_kind // 48)              # spread over layers and heads
+        take = max(1, self.per_kind // 48)  # spread over layers and heads
         for _ in range(take):
             i = self.rng.integers(acc.shape[0])
             j = self.rng.integers(acc.shape[1])
             bias = 0 if fields["bias"] is None else int(np.asarray(fields["bias"])[j])
-            self.rows[kind].append((int(acc[i, j]), int(fields["m_row"][i]), int(fields["s_row"][i]),
-                                    int(fields["m_col"][j]), int(fields["n_col"][j]), bias,
-                                    int(c[i, j]), int(overflow[i, j])))
+            self.rows[kind].append(
+                (
+                    int(acc[i, j]),
+                    int(fields["m_row"][i]),
+                    int(fields["s_row"][i]),
+                    int(fields["m_col"][j]),
+                    int(fields["n_col"][j]),
+                    bias,
+                    int(c[i, j]),
+                    int(overflow[i, j]),
+                )
+            )
 
     def write(self, path):
-        lines = ["// acc m_row s_row m_col n_col bias c overflow  (hex, two's complement;",
-                 "// acc/bias/c 32 bits, m_row 20, s_row 7, m_col 7, n_col 5) -- check_gemm_job.py"]
+        lines = [
+            "// acc m_row s_row m_col n_col bias c overflow  (hex, two's complement;",
+            "// acc/bias/c 32 bits, m_row 20, s_row 7, m_col 7, n_col 5) -- check_gemm_job.py",
+        ]
         count = 0
         for kind, rows in self.rows.items():
             lines.append(f"// {kind}: {min(len(rows), self.per_kind)} elements")
-            for acc, m_row, s_row, m_col, n_col, bias, c, ovf in rows[:self.per_kind]:
-                lines.append(f"{acc & 0xffffffff:08x} {m_row:05x} {s_row & 0x7f:02x} {m_col:02x} "
-                             f"{n_col:02x} {bias & 0xffffffff:08x} {c & 0xffffffff:08x} {ovf:x}")
+            for acc, m_row, s_row, m_col, n_col, bias, c, ovf in rows[: self.per_kind]:
+                lines.append(
+                    f"{acc & 0xFFFFFFFF:08x} {m_row:05x} {s_row & 0x7F:02x} {m_col:02x} "
+                    f"{n_col:02x} {bias & 0xFFFFFFFF:08x} {c & 0xFFFFFFFF:08x} {ovf:x}"
+                )
                 count += 1
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text("\n".join(lines) + "\n")
@@ -120,7 +135,7 @@ class TileExporter:
     def add(self, kind, a, b, fields):
         if len(self.tiles[kind]) >= self.tiles_per_kind:
             return
-        if self.rng.random() > 0.3 and self.tiles[kind]:      # spread over layers / heads
+        if self.rng.random() > 0.3 and self.tiles[kind]:  # spread over layers / heads
             return
         n = self.n
         a = np.asarray(a, dtype=np.int64)
@@ -136,45 +151,58 @@ class TileExporter:
             out[:length] = v
             return out
 
-        ta = np.zeros((n, a.shape[1]), dtype=np.int64); ta[:m] = a[rows]
-        tb = np.zeros((b.shape[0], n), dtype=np.int64); tb[:, :c] = b[:, cols]
+        ta = np.zeros((n, a.shape[1]), dtype=np.int64)
+        ta[:m] = a[rows]
+        tb = np.zeros((b.shape[0], n), dtype=np.int64)
+        tb[:, :c] = b[:, cols]
         bias = None if fields["bias"] is None else np.asarray(fields["bias"])[cols]
         tile = dict(
-            kind=kind, k=a.shape[1],
+            kind=kind,
+            k=a.shape[1],
             m_row=pad(np.asarray(fields["m_row"])[rows], m, n),
             s_row=pad(np.asarray(fields["s_row"])[rows], m, n),
             m_col=pad(np.asarray(fields["m_col"])[cols], c, n),
             n_col=pad(np.asarray(fields["n_col"])[cols], c, n),
-            bias=pad(0 if bias is None else bias, c, n), a=ta, b=tb, rows=m, cols=c)
-        tile["c"], tile["overflow"] = gemm_job(ta, tb, tile["m_row"], tile["s_row"],
-                                               tile["m_col"], tile["n_col"], tile["bias"])
+            bias=pad(0 if bias is None else bias, c, n),
+            a=ta,
+            b=tb,
+            rows=m,
+            cols=c,
+        )
+        tile["c"], tile["overflow"] = gemm_job(
+            ta, tb, tile["m_row"], tile["s_row"], tile["m_col"], tile["n_col"], tile["bias"]
+        )
         self.tiles[kind].append(tile)
 
     def write(self, path):
-        lines = ["// gemm_tile vectors (check_gemm_job.py --export-tiles). Per tile:",
-                 "//   TILE <kind> <K> <rows> <cols>     rows/cols: real size before padding",
-                 "//   R <m_row> <s_row>                 x N   (hex, s_row 7-bit two's complement)",
-                 "//   C <m_col> <n_col> <bias>          x N   (bias 32-bit two's complement)",
-                 "//   A <lane 0> .. <lane N-1>          x K   beat k = A[0..N-1][k], 8-bit hex",
-                 "//   B <lane 0> .. <lane N-1>          x K   beat k = B[k][0..N-1]",
-                 "//   E <C[i][0]> .. <C[i][N-1]> <ovf>  x N   result row i, overflow mask (bit j)"]
+        lines = [
+            "// gemm_tile vectors (check_gemm_job.py --export-tiles). Per tile:",
+            "//   TILE <kind> <K> <rows> <cols>     rows/cols: real size before padding",
+            "//   R <m_row> <s_row>                 x N   (hex, s_row 7-bit two's complement)",
+            "//   C <m_col> <n_col> <bias>          x N   (bias 32-bit two's complement)",
+            "//   A <lane 0> .. <lane N-1>          x K   beat k = A[0..N-1][k], 8-bit hex",
+            "//   B <lane 0> .. <lane N-1>          x K   beat k = B[k][0..N-1]",
+            "//   E <C[i][0]> .. <C[i][N-1]> <ovf>  x N   result row i, overflow mask (bit j)",
+        ]
         count = 0
         for kind, tiles in self.tiles.items():
             for t in tiles:
                 lines.append(f"TILE {kind} {t['k']} {t['rows']} {t['cols']}")
                 for i in range(self.n):
-                    lines.append(f"R {t['m_row'][i]:05x} {t['s_row'][i] & 0x7f:02x}")
+                    lines.append(f"R {t['m_row'][i]:05x} {t['s_row'][i] & 0x7F:02x}")
                 for j in range(self.n):
-                    lines.append(f"C {t['m_col'][j]:02x} {t['n_col'][j]:02x} "
-                                 f"{t['bias'][j] & 0xffffffff:08x}")
+                    lines.append(
+                        f"C {t['m_col'][j]:02x} {t['n_col'][j]:02x} {t['bias'][j] & 0xFFFFFFFF:08x}"
+                    )
                 for k in range(t["k"]):
-                    lines.append("A " + " ".join(f"{v & 0xff:02x}" for v in t["a"][:, k]))
+                    lines.append("A " + " ".join(f"{v & 0xFF:02x}" for v in t["a"][:, k]))
                 for k in range(t["k"]):
-                    lines.append("B " + " ".join(f"{v & 0xff:02x}" for v in t["b"][k, :]))
+                    lines.append("B " + " ".join(f"{v & 0xFF:02x}" for v in t["b"][k, :]))
                 for i in range(self.n):
                     mask = sum(1 << j for j in range(self.n) if t["overflow"][i, j])
-                    lines.append("E " + " ".join(f"{v & 0xffffffff:08x}" for v in t["c"][i])
-                                 + f" {mask:04x}")
+                    lines.append(
+                        "E " + " ".join(f"{v & 0xFFFFFFFF:08x}" for v in t["c"][i]) + f" {mask:04x}"
+                    )
                 count += 1
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text("\n".join(lines) + "\n")
@@ -184,9 +212,14 @@ class TileExporter:
 TILES = TileExporter()
 
 
-LINEAR_KINDS = {"attention.self.query": "query", "attention.self.key": "key",
-                "attention.self.value": "value", "attention.output.dense": "attn_out",
-                "intermediate.dense": "ffn1", "output.dense": "ffn2"}
+LINEAR_KINDS = {
+    "attention.self.query": "query",
+    "attention.self.key": "key",
+    "attention.self.value": "value",
+    "attention.output.dense": "attn_out",
+    "intermediate.dense": "ffn1",
+    "output.dense": "ffn2",
+}
 
 
 def _kind(name):
@@ -204,8 +237,9 @@ def install_checks():
         fields = {n: (v.reshape(-1) if v is not None else None) for n, v in fields.items()}
         c, overflow = gemm_job(x.codes.raw.reshape(-1, k), self.weight.codes.raw, **fields)
         STATS.record(_kind(self.name), c, overflow, output.raw.reshape(c.shape), fields)
-        EXPORT.add(_kind(self.name), x.codes.raw.reshape(-1, k), self.weight.codes.raw, fields,
-                   c, overflow)
+        EXPORT.add(
+            _kind(self.name), x.codes.raw.reshape(-1, k), self.weight.codes.raw, fields, c, overflow
+        )
         TILES.add(_kind(self.name), x.codes.raw.reshape(-1, k), self.weight.codes.raw, fields)
         return output
 
@@ -241,33 +275,41 @@ def install_checks():
     def checked_call(self, hidden_states, attention_mask=None):
         capture.clear()
         context = original_call(self, hidden_states, attention_mask)
-        _, q, k, v = capture["quantized"]           # x, then Q, K, V per head
+        _, q, k, v = capture["quantized"]  # x, then Q, K, V per head
         probabilities = capture["probabilities"]
         inverse_total = capture["inverse_total"]
         out = self.layers_output
         scores = np.rint(out[f"{self.prefix}.scores"] * (1 << FRAC_BITS)).astype(np.int64)
         batch, seq = hidden_states.shape[:2]
-        expected_context = (np.rint(out[f"{self.prefix}.output"] * (1 << FRAC_BITS))
-                            .astype(np.int64)
-                            .reshape(batch, seq, NUM_HEADS, HEAD_DIM).transpose(0, 2, 1, 3))
+        expected_context = (
+            np.rint(out[f"{self.prefix}.output"] * (1 << FRAC_BITS))
+            .astype(np.int64)
+            .reshape(batch, seq, NUM_HEADS, HEAD_DIM)
+            .transpose(0, 2, 1, 3)
+        )
 
         sf = score_fields(q.scale, k.scale)
         cf = context_fields(inverse_total, v.scale)
         for b in range(batch):
             for h in range(NUM_HEADS):
-                fields = {n: (np.asarray(val)[b, h].reshape(-1) if val is not None else None)
-                          for n, val in sf.items()}
+                fields = {
+                    n: (np.asarray(val)[b, h].reshape(-1) if val is not None else None)
+                    for n, val in sf.items()
+                }
                 c, overflow = gemm_job(q.codes.raw[b, h], k.codes.raw[b, h].T, **fields)
                 STATS.record("score", c, overflow, scores[b, h], fields)
                 EXPORT.add("score", q.codes.raw[b, h], k.codes.raw[b, h].T, fields, c, overflow)
                 TILES.add("score", q.codes.raw[b, h], k.codes.raw[b, h].T, fields)
 
-                fields = {n: (np.asarray(val)[b, h].reshape(-1) if val is not None else None)
-                          for n, val in cf.items()}
+                fields = {
+                    n: (np.asarray(val)[b, h].reshape(-1) if val is not None else None)
+                    for n, val in cf.items()
+                }
                 c, overflow = gemm_job(probabilities.raw[b, h], v.codes.raw[b, h], **fields)
                 STATS.record("context", c, overflow, expected_context[b, h], fields)
-                EXPORT.add("context", probabilities.raw[b, h], v.codes.raw[b, h], fields, c,
-                           overflow)
+                EXPORT.add(
+                    "context", probabilities.raw[b, h], v.codes.raw[b, h], fields, c, overflow
+                )
                 TILES.add("context", probabilities.raw[b, h], v.codes.raw[b, h], fields)
         return context
 
@@ -276,6 +318,7 @@ def install_checks():
 
 def tokenize():
     from transformers import AutoTokenizer
+
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
     batches = [tokenizer(s, return_tensors="np") for s in SENTENCES]
     # One padded batch of two sentences, to cover masked tokens.
@@ -287,11 +330,12 @@ def synthetic_check(trials=200, seed=1):
     """Random jobs over the whole shift range s in [-16, 61] (real data only uses
     3..27), against the model's own Scale.rescale. Returns the mismatch count."""
     from .hwtypes import Fixed, Scale
+
     rng = np.random.default_rng(seed)
     mismatches = 0
     for t in range(trials):
         m_size, k_size, n_size = rng.integers(1, 17, size=3)
-        small = t % 2 == 0                          # small values exercise left shifts
+        small = t % 2 == 0  # small values exercise left shifts
         code = 3 if small else 127
         a = rng.integers(-code, code + 1, size=(m_size, k_size))
         b = rng.integers(-code, code + 1, size=(k_size, n_size))
@@ -299,13 +343,15 @@ def synthetic_check(trials=200, seed=1):
         s_row = rng.integers(-16, 1 if small else 30, size=m_size)
         m_col = rng.integers(0, 8 if small else 128, size=n_size)
         n_col = rng.integers(0, 32, size=n_size)
-        s_row = np.maximum(s_row, -16 - n_col.min())          # keep s >= -16
+        s_row = np.maximum(s_row, -16 - n_col.min())  # keep s >= -16
         bias = rng.integers(-(1 << 20), 1 << 20, size=n_size)
 
         c, _ = gemm_job(a, b, m_row, s_row, m_col, n_col, bias)
         acc = Fixed(a @ b, 32)
-        scale = Scale(Fixed(m_row[:, None] * m_col[None, :], 28, signed=False),
-                      Fixed(s_row[:, None] + n_col[None, :] + FRAC_BITS, 7, signed=False))
+        scale = Scale(
+            Fixed(m_row[:, None] * m_col[None, :], 28, signed=False),
+            Fixed(s_row[:, None] + n_col[None, :] + FRAC_BITS, 7, signed=False),
+        )
         expected = scale.rescale(acc, FRAC_BITS).raw + bias[None, :]
         mismatches += int(np.count_nonzero(c != expected))
     print(f"synthetic: {trials} random jobs, shift -16..61, {mismatches} mismatches")
@@ -328,13 +374,18 @@ def main():
     install_checks()
     model = SentenceEmbeddingModel(MODEL_PATH, trace=True)
     for inputs in tokenize():
-        model(inputs["input_ids"], attention_mask=inputs["attention_mask"],
-              token_type_ids=inputs.get("token_type_ids"))
+        model(
+            inputs["input_ids"],
+            attention_mask=inputs["attention_mask"],
+            token_type_ids=inputs.get("token_type_ids"),
+        )
 
     print(f"{'job':8} {'jobs':>6} {'elements':>10} {'mismatch':>9} {'overflow':>9}")
     for kind in STATS.jobs:
-        print(f"{kind:8} {STATS.jobs[kind]:6} {STATS.elements[kind]:10} "
-              f"{STATS.mismatches[kind]:9} {STATS.overflows[kind]:9}")
+        print(
+            f"{kind:8} {STATS.jobs[kind]:6} {STATS.elements[kind]:10} "
+            f"{STATS.mismatches[kind]:9} {STATS.overflows[kind]:9}"
+        )
     print("\nfield ranges (min .. max)")
     for name, (low, high) in STATS.ranges.items():
         print(f"  {name:16} {int(low):>9} .. {int(high)}")

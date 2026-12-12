@@ -788,7 +788,7 @@ error back down after each block. See the detailed tables in `model/report.md` a
 
 ## 16. Running and testing
 
-Needs the file `pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx`. Create the environment with `uv`:
+Needs the file `pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx` (path set in `config.py`). Create the environment with `uv`:
 
 ```bash
 uv venv model/.venv --python 3.12

@@ -1,10 +1,10 @@
 import numpy as np
 
 from .config import NUM_LAYERS
-from .weights import load_initializers
 from .layers.bert_embedding import BertEmbeddings
 from .layers.encoder_layer import EncoderLayer
 from .layers.mean_pooling import MeanPooling
+from .weights import load_initializers
 
 
 class SentenceEmbeddingModel:
@@ -16,7 +16,9 @@ class SentenceEmbeddingModel:
         self.tensors = load_initializers(model_path)
         self.layers_output = {}
         self.bert_embeddings = BertEmbeddings(
-            self.tensors, trace=trace, layers_output=self.layers_output,
+            self.tensors,
+            trace=trace,
+            layers_output=self.layers_output,
         )
         self.layers = [
             EncoderLayer(self.tensors, index, trace=trace, layers_output=self.layers_output)
@@ -43,10 +45,12 @@ class SentenceEmbeddingModel:
             hidden_states = layer(hidden_states, attention_mask)
         result = self.pooling(hidden_states, attention_mask)
         if self.trace:
-            self.layers_output.update({
-                "encoder.output": hidden_states.to_float(),
-                "pooling.output": result.to_float(),
-            })
+            self.layers_output.update(
+                {
+                    "encoder.output": hidden_states.to_float(),
+                    "pooling.output": result.to_float(),
+                }
+            )
         return result.raw.astype(np.int32)
 
     def display_trace(self):

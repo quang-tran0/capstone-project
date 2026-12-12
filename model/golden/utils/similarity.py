@@ -1,9 +1,8 @@
 import numpy as np
 
-from ..hwtypes import Fixed, Scale, leading_one
+from ..hwtypes import Fixed, leading_one
 from .fixed import FRAC_BITS
 from .rsqrt import prepare_rsqrt_lut, rsqrt_fixed
-
 
 # Vectors are reduced to 16 signed bits before the dot product.
 VECTOR_BITS = 16

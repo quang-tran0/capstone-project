@@ -8,16 +8,13 @@ from transformers import AutoTokenizer
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from model.float_ref.main import MODEL_PATH as PYTORCH_MODEL_PATH
+from model.float_ref.main import SentenceEmbeddingModel as PytorchModel
+from model.float_ref.main import load_model_from_onnx
 from model.golden.config import MODEL_PATH
 from model.golden.model import SentenceEmbeddingModel as NumpyModel
 from model.golden.utils.fixed import to_float
 from model.golden.utils.similarity import SCORE_FRAC_BITS, cosine_fixed
-from model.float_ref.main import (
-    MODEL_PATH as PYTORCH_MODEL_PATH,
-    SentenceEmbeddingModel as PytorchModel,
-    load_model_from_onnx,
-)
-
 
 MODEL_ID = "onnx-community/paraphrase-multilingual-MiniLM-L12-v2-ONNX"
 REPORT_PATH = Path(__file__).resolve().parent / "report.md"
@@ -50,10 +47,13 @@ DEFAULT_PASSAGES = (
     "người có quyền yêu cầu biết hoặc phải biết quyền và lợi ích hợp pháp của mình bị xâm phạm. "
     "Hết thời hiệu, người khởi kiện có thể mất quyền yêu cầu Tòa án bảo vệ.",
     "Di sản thừa kế được chia theo di chúc nếu người chết để lại di chúc hợp pháp. Khi không có di "
-    "chúc hoặc di chúc không hợp pháp, di sản được chia theo pháp luật cho những người thừa kế cùng "
+    "chúc hoặc di chúc không hợp pháp, di sản được chia theo pháp luật cho những người thừa kế "
+    "cùng "
     "hàng, trong đó hàng thứ nhất gồm vợ, chồng, cha mẹ và con của người chết.",
-    "Giao dịch dân sự do người chưa thành niên xác lập, thực hiện mà theo quy định phải có người đại "
-    "diện đồng ý nhưng lại không có sự đồng ý đó thì có thể bị Tòa án tuyên bố vô hiệu theo yêu cầu "
+    "Giao dịch dân sự do người chưa thành niên xác lập, thực hiện mà theo quy định phải có người "
+    "đại "
+    "diện đồng ý nhưng lại không có sự đồng ý đó thì có thể bị Tòa án tuyên bố vô hiệu theo yêu "
+    "cầu "
     "của người đại diện. Khi giao dịch vô hiệu, các bên phải hoàn trả cho nhau những gì đã nhận.",
     # Chủ đề khác
     "Hôm nay trời mưa từ sáng sớm nên tôi quyết định ở nhà đọc sách. Tôi pha một ấm trà nóng, ngồi "
@@ -61,7 +61,8 @@ DEFAULT_PASSAGES = (
     "Phở bò Hà Nội nổi tiếng với nước dùng trong, được ninh nhiều giờ từ xương bò cùng quế, hồi, "
     "thảo quả và gừng nướng. Bát phở ngon cần bánh phở mềm, thịt bò thái mỏng và thêm hành lá, "
     "rau thơm khi ăn.",
-    "Đội tuyển bóng đá Việt Nam giành chiến thắng trong trận chung kết sau khi ghi bàn quyết định ở "
+    "Đội tuyển bóng đá Việt Nam giành chiến thắng trong trận chung kết sau khi ghi bàn quyết định "
+    "ở "
     "những phút cuối. Hàng nghìn cổ động viên đổ ra đường ăn mừng, cờ đỏ sao vàng rợp khắp các "
     "tuyến phố trung tâm.",
     "Giá vàng trong nước tăng mạnh theo xu hướng của thị trường thế giới khi nhà đầu tư tìm đến "
@@ -85,8 +86,10 @@ DEFAULT_PASSAGES = (
     "Python là ngôn ngữ lập trình phổ biến trong học máy nhờ cú pháp dễ đọc và hệ sinh thái thư "
     "viện phong phú. Các thư viện như NumPy, PyTorch và scikit-learn giúp xây dựng, huấn luyện và "
     "đánh giá mô hình nhanh chóng.",
-    "Chó là động vật có vú được con người thuần hóa từ hàng nghìn năm trước. Chúng có khứu giác rất "
-    "nhạy, trung thành với chủ và dễ huấn luyện, nên thường được nuôi để giữ nhà, chăn gia súc, tìm "
+    "Chó là động vật có vú được con người thuần hóa từ hàng nghìn năm trước. Chúng có khứu giác "
+    "rất "
+    "nhạy, trung thành với chủ và dễ huấn luyện, nên thường được nuôi để giữ nhà, chăn gia súc, "
+    "tìm "
     "kiếm cứu nạn hoặc làm bạn đồng hành trong gia đình.",
 )
 
@@ -138,6 +141,7 @@ def trace_pytorch(sentence_model, inputs):
     def save_output(name):
         def hook(module, args, output):
             trace[name] = output.detach().cpu().numpy().copy()
+
         return hook
 
     def save_sum(module, args):
@@ -159,6 +163,7 @@ def trace_pytorch(sentence_model, inputs):
 
 def markdown_table(headers, rows, align):
     """align: one of 'l'/'r' per column."""
+
     def cell(value):
         return str(value).replace("|", "\\|").replace("\n", " ")
 
@@ -176,8 +181,15 @@ def error_row(name, reference, actual):
     mean_error, max_error = percentage_errors(reference, actual)
     absolute = np.abs(actual - reference)
     cosine = cosine_similarity(actual.ravel(), reference.ravel())
-    return [f"`{name}`", str(reference.shape), f"{mean_error:.4f}", f"{max_error:.4f}",
-            f"{absolute.mean():.5g}", f"{absolute.max():.5g}", f"{cosine:.6f}"]
+    return [
+        f"`{name}`",
+        str(reference.shape),
+        f"{mean_error:.4f}",
+        f"{max_error:.4f}",
+        f"{absolute.mean():.5g}",
+        f"{absolute.max():.5g}",
+        f"{cosine:.6f}",
+    ]
 
 
 ERROR_HEADERS = ["Layer", "Shape", "Mean err (%)", "Max err (%)", "MAE", "Max abs", "Cosine"]
@@ -238,16 +250,20 @@ def main():
     for sentence in texts:
         sentence_inputs = tokenize(tokenizer, sentence)
         with torch.inference_mode():
-            pytorch_outputs.append(sentence_model(
-                **{name: torch.from_numpy(value) for name, value in sentence_inputs.items()}
-            ).numpy()[0])
+            pytorch_outputs.append(
+                sentence_model(
+                    **{name: torch.from_numpy(value) for name, value in sentence_inputs.items()}
+                ).numpy()[0]
+            )
         numpy_fixed.append(numpy_model(**sentence_inputs)[0])
     pytorch_outputs = np.stack(pytorch_outputs)
     numpy_fixed = np.stack(numpy_fixed)
     numpy_outputs = to_float(numpy_fixed)
 
     # RAG score: cosine(query, passage). NumPy uses the integer cosine in Q.15.
-    pytorch_scores = np.array([cosine_similarity(pytorch_outputs[0], passage) for passage in pytorch_outputs[1:]])
+    pytorch_scores = np.array(
+        [cosine_similarity(pytorch_outputs[0], passage) for passage in pytorch_outputs[1:]]
+    )
     numpy_scores = cosine_fixed(numpy_fixed[:1], numpy_fixed[1:]) / (1 << SCORE_FRAC_BITS)
     pytorch_rank = np.argsort(-pytorch_scores, kind="stable")
     numpy_rank = np.argsort(-numpy_scores, kind="stable")
@@ -266,15 +282,22 @@ def main():
     report = [
         "# So sánh NumPy (integer) với PyTorch (float32)",
         "",
-        markdown_table(["Mục", "Giá trị"], [
-            ["Query", text],
-            ["Số token của query", inputs["input_ids"].shape[1]],
-            ["Số passage", len(passages)],
-            ["Trọng số", f"`{MODEL_PATH.name}` (cả hai model, cùng tokenizer)"],
-            ["Thứ hạng giống nhau", "Có" if ranking_identical else "**Không**"],
-            ["Sai số score tuyệt đối (mean / max)", f"{score_errors.mean():.5f} / {score_errors.max():.5f}"],
-            ["Cosine embedding nhỏ nhất (PyTorch vs NumPy)", f"{min(embedding_cosines):.6f}"],
-        ], "ll"),
+        markdown_table(
+            ["Mục", "Giá trị"],
+            [
+                ["Query", text],
+                ["Số token của query", inputs["input_ids"].shape[1]],
+                ["Số passage", len(passages)],
+                ["Trọng số", f"`{MODEL_PATH.name}` (cả hai model, cùng tokenizer)"],
+                ["Thứ hạng giống nhau", "Có" if ranking_identical else "**Không**"],
+                [
+                    "Sai số score tuyệt đối (mean / max)",
+                    f"{score_errors.mean():.5f} / {score_errors.max():.5f}",
+                ],
+                ["Cosine embedding nhỏ nhất (PyTorch vs NumPy)", f"{min(embedding_cosines):.6f}"],
+            ],
+            "ll",
+        ),
         "",
         "## 1. Kết quả query",
         "",
@@ -296,12 +319,18 @@ def main():
         markdown_table(
             ["#", "PyTorch", "NumPy", "Abs error", "Error (%)", "Hạng PT", "Hạng NP", "Passage"],
             [
-                [index + 1, f"{pytorch_scores[index]:.5f}", f"{numpy_scores[index]:.5f}",
-                 f"{score_errors[index]:.5f}", f"{100 * score_errors[index] / score_range:.4f}",
-                 pytorch_position[index],
-                 numpy_position[index] if numpy_position[index] == pytorch_position[index]
-                 else f"**{numpy_position[index]}**",
-                 passage]
+                [
+                    index + 1,
+                    f"{pytorch_scores[index]:.5f}",
+                    f"{numpy_scores[index]:.5f}",
+                    f"{score_errors[index]:.5f}",
+                    f"{100 * score_errors[index] / score_range:.4f}",
+                    pytorch_position[index],
+                    numpy_position[index]
+                    if numpy_position[index] == pytorch_position[index]
+                    else f"**{numpy_position[index]}**",
+                    passage,
+                ]
                 for index, passage in enumerate(passages)
             ],
             "rrrrrrrl",
@@ -314,10 +343,17 @@ def main():
         markdown_table(
             ["#", "Mean err (%)", "Max err (%)", "MAE", "Max abs", "Cosine", "Text"],
             [
-                [index, *(f"{value:.4f}" for value in percentage_errors(pytorch_outputs[index], numpy_outputs[index])),
-                 f"{np.abs(numpy_outputs[index] - pytorch_outputs[index]).mean():.5g}",
-                 f"{np.abs(numpy_outputs[index] - pytorch_outputs[index]).max():.5g}",
-                 f"{embedding_cosines[index]:.6f}", sentence]
+                [
+                    index,
+                    *(
+                        f"{value:.4f}"
+                        for value in percentage_errors(pytorch_outputs[index], numpy_outputs[index])
+                    ),
+                    f"{np.abs(numpy_outputs[index] - pytorch_outputs[index]).mean():.5g}",
+                    f"{np.abs(numpy_outputs[index] - pytorch_outputs[index]).max():.5g}",
+                    f"{embedding_cosines[index]:.6f}",
+                    sentence,
+                ]
                 for index, sentence in enumerate(texts)
             ],
             "rrrrrrl",
@@ -327,8 +363,10 @@ def main():
         "",
         markdown_table(
             ["", *(f"[{i}]" for i in range(8))],
-            [["PyTorch", *(f"{v:.5f}" for v in pytorch_outputs[0, :8])],
-             ["NumPy", *(f"{v:.5f}" for v in numpy_outputs[0, :8])]],
+            [
+                ["PyTorch", *(f"{v:.5f}" for v in pytorch_outputs[0, :8])],
+                ["NumPy", *(f"{v:.5f}" for v in numpy_outputs[0, :8])],
+            ],
             "l" + "r" * 8,
         ),
         "",
@@ -337,13 +375,21 @@ def main():
         "Tóm tắt output của từng khối:",
         "",
     ]
-    summary = ["embeddings.output", *(f"encoder.layer.{i}.output" for i in range(len(pytorch_model.layers))),
-               "pooling.output"]
-    report.append(markdown_table(
-        ERROR_HEADERS,
-        [error_row(name, pytorch_trace[name], numpy_model.layers_output[name]) for name in summary],
-        ERROR_ALIGN,
-    ))
+    summary = [
+        "embeddings.output",
+        *(f"encoder.layer.{i}.output" for i in range(len(pytorch_model.layers))),
+        "pooling.output",
+    ]
+    report.append(
+        markdown_table(
+            ERROR_HEADERS,
+            [
+                error_row(name, pytorch_trace[name], numpy_model.layers_output[name])
+                for name in summary
+            ],
+            ERROR_ALIGN,
+        )
+    )
 
     groups = {"embeddings": []}
     for name in pytorch_trace:
@@ -352,16 +398,26 @@ def main():
         elif name.startswith("embeddings."):
             groups["embeddings"].append(name)
     for group, names in groups.items():
-        report += ["", f"#### `{group}`", "", markdown_table(
-            ERROR_HEADERS,
-            [error_row(name.removeprefix(f"{group}."), pytorch_trace[name], numpy_model.layers_output[name])
-             for name in names],
-            ERROR_ALIGN,
-        )]
+        report += [
+            "",
+            f"#### `{group}`",
+            "",
+            markdown_table(
+                ERROR_HEADERS,
+                [
+                    error_row(
+                        name.removeprefix(f"{group}."),
+                        pytorch_trace[name],
+                        numpy_model.layers_output[name],
+                    )
+                    for name in names
+                ],
+                ERROR_ALIGN,
+            ),
+        ]
 
     REPORT_PATH.write_text("\n".join(report) + "\n", encoding="utf-8")
-    print(f"Ranking identical: {ranking_identical}; "
-          f"max abs score error: {score_errors.max():.5f}")
+    print(f"Ranking identical: {ranking_identical}; max abs score error: {score_errors.max():.5f}")
     print(f"Report written to {REPORT_PATH}")
 
 

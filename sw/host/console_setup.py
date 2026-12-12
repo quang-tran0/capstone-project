@@ -1,12 +1,12 @@
 """Prepare the KV260 question console (sw/src/console.c) over JTAG, then use it on the UART.
 
-  1. Load the bitstream and the runner (skip with --no-load if the board still runs it).
-  2. Write the model image and the tokenizer tables to DDR (skipped when already there).
-  3. Split the document into chunks (sw/host/chunker.py) and write their texts.
-  4. The board tokenizes and embeds every chunk (CMD_INDEX), then waits for questions.
+1. Load the bitstream and the runner (skip with --no-load if the board still runs it).
+2. Write the model image and the tokenizer tables to DDR (skipped when already there).
+3. Split the document into chunks (sw/host/chunker.py) and write their texts.
+4. The board tokenizes and embeds every chunk (CMD_INDEX), then waits for questions.
 
-    python sw/host/console_setup.py [document.txt] [--no-load]
-    picocom -b 115200 /dev/ttyUSB1          then type a question
+  python sw/host/console_setup.py [document.txt] [--no-load]
+  picocom -b 115200 /dev/ttyUSB1          then type a question
 """
 
 import argparse
@@ -35,8 +35,9 @@ def db_image(texts):
     for d in data:
         offsets.append(offsets[-1] + len(d))
     offsets += [offsets[-1]] * (DB_MAX + 1 - len(offsets))
-    blob = struct.pack(f"<4I{DB_MAX + 1}I", DB_TEXT_MAGIC, len(texts), 0, offsets[len(texts)],
-                       *offsets) + b"".join(data)
+    blob = struct.pack(
+        f"<4I{DB_MAX + 1}I", DB_TEXT_MAGIC, len(texts), 0, offsets[len(texts)], *offsets
+    ) + b"".join(data)
     if len(texts) > DB_MAX or len(blob) > DB_TEXT_SIZE:
         raise ValueError("database too large")
     return blob
@@ -50,6 +51,7 @@ def main():
     args = parser.parse_args()
 
     from transformers import AutoTokenizer
+
     hf = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
     chunks = chunk_file(args.document, hf)
     print(f"{args.document}: {len(chunks)} chunks")
@@ -77,9 +79,11 @@ def main():
         print(f"  {mb['done']} chunks indexed in {time.time() - t0:.1f} s")
     finally:
         board.close()
-    print("\nThe board is ready. Open the console and type a question:\n"
-          "    picocom -b 115200 /dev/ttyUSB1\n"
-          "(:help for commands; exit picocom with Ctrl-A Ctrl-X)")
+    print(
+        "\nThe board is ready. Open the console and type a question:\n"
+        "    picocom -b 115200 /dev/ttyUSB1\n"
+        "(:help for commands; exit picocom with Ctrl-A Ctrl-X)"
+    )
 
 
 if __name__ == "__main__":

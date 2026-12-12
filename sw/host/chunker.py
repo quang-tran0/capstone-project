@@ -24,15 +24,19 @@ def _sections(text):
     sections, title, body = [], "", []
     i = 0
     while i < len(lines):
-        if i + 1 < len(lines) and lines[i].strip() and re.fullmatch(r"[-=]{3,}", lines[i + 1].strip()):
-            if title or any(l.strip() for l in body):
+        if (
+            i + 1 < len(lines)
+            and lines[i].strip()
+            and re.fullmatch(r"[-=]{3,}", lines[i + 1].strip())
+        ):
+            if title or any(line.strip() for line in body):
                 sections.append((title, body))
             title, body = lines[i].strip(), []
             i += 2
             continue
         body.append(lines[i])
         i += 1
-    if title or any(l.strip() for l in body):
+    if title or any(line.strip() for line in body):
         sections.append((title, body))
     return sections
 
@@ -46,8 +50,9 @@ def _items(body):
                 items.append(current)
                 current = []
             continue
-        top = line.startswith("- ") or (not line.startswith(" ") and current and
-                                         not current[0].startswith("- "))
+        top = line.startswith("- ") or (
+            not line.startswith(" ") and current and not current[0].startswith("- ")
+        )
         if top and current and line.startswith("- "):
             items.append(current)
             current = []
@@ -70,7 +75,7 @@ def chunk_text(text, tokenizer, max_tokens=MAX_TOKENS):
             if size(head + block) <= max_tokens:
                 units.append(block)
                 continue
-            for line in item:                       # too long: by lines, then by words
+            for line in item:  # too long: by lines, then by words
                 if size(head + line) <= max_tokens:
                     units.append(line)
                     continue
@@ -105,9 +110,12 @@ def chunk_file(path, tokenizer, max_tokens=MAX_TOKENS):
 
 if __name__ == "__main__":
     import sys
+
     from transformers import AutoTokenizer
+
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from model.golden.config import MODEL_ID
+
     tok = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
     chunks = chunk_file(sys.argv[1], tok)
     for i, c in enumerate(chunks):

@@ -15,25 +15,20 @@ def main():
     text = input("Enter text (or press Enter to use default): ") or DEFAULT_TEXT
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-    inputs = tokenizer(
-        text,
-        return_tensors="np",
-        padding=True,
-        truncation=True,
-        max_length=128
-    )
+    inputs = tokenizer(text, return_tensors="np", padding=True, truncation=True, max_length=128)
 
     model = SentenceEmbeddingModel(MODEL_PATH, trace=True)
     embedding_output = model(
         inputs["input_ids"],
         attention_mask=inputs["attention_mask"],
-        token_type_ids=inputs.get("token_type_ids")
+        token_type_ids=inputs.get("token_type_ids"),
     )
 
     print("Sentence embedding shape:", embedding_output.shape)
     print("Sentence embedding dtype:", embedding_output.dtype, f"(Q.{FRAC_BITS})")
     print("Sentence embedding[:8]:", embedding_output[0, :8])
     model.display_trace()
+
 
 if __name__ == "__main__":
     main()

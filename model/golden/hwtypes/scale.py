@@ -6,7 +6,6 @@ import numpy as np
 
 from .fixed import Fixed
 
-
 # 1/code_max in Q.24, rounded up so a scale never falls below peak / code_max.
 RECIP_CODE_BITS = 24
 
@@ -31,8 +30,10 @@ class ScaleFormat:
 
     def scale(self, m, n):
         """Wrap raw field values, checking they fit this format."""
-        return Scale(Fixed(m, self.m_bits, signed=False, name="scale m"),
-                     Fixed(n, self.n_bits, signed=False, name="scale n"))
+        return Scale(
+            Fixed(m, self.m_bits, signed=False, name="scale m"),
+            Fixed(n, self.n_bits, signed=False, name="scale n"),
+        )
 
     def from_float(self, scale):
         """Offline: largest n whose m still fits, with m rounded up (never below scale)."""
@@ -115,8 +116,9 @@ class Scale:
         """{m, n} concatenated into one unsigned word of m.bits + n.bits."""
         if self.m.signed or self.n.signed:
             raise ValueError("Only unsigned fields can be packed")
-        return Fixed((self.m.raw << self.n.bits) | self.n.raw,
-                     self.m.bits + self.n.bits, signed=False)
+        return Fixed(
+            (self.m.raw << self.n.bits) | self.n.raw, self.m.bits + self.n.bits, signed=False
+        )
 
     def rescale(self, value, frac):
         """value * m * 2**-n as a Q.frac Fixed: one multiply, one rounding shift."""

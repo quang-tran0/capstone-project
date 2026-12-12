@@ -4,7 +4,6 @@ import numpy as np
 
 from ..hwtypes import Fixed, QTensor, ScaleFormat
 
-
 # A scale is m * 2**-n with m in [1, 127] (7 bits) and n in [0, 31] (5 bits).
 # Per-channel weight scales go below 2**-15, so n needs five bits.
 SCALE_FORMAT = ScaleFormat(m_bits=7, n_bits=5)

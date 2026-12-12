@@ -16,9 +16,21 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "sw/results"
 OUT = ROOT / "docs/report/tables"
-TIMES = ["total", "embedding lookup", "LayerNorm", "quantization", "softmax and $1/E$", "GELU",
-         "residual additions", "stream packing", "GEMM jobs (PL)", "cache maintenance",
-         "result unpacking", "mean pooling", "cosine search"]
+TIMES = [
+    "total",
+    "embedding lookup",
+    "LayerNorm",
+    "quantization",
+    "softmax and $1/E$",
+    "GELU",
+    "residual additions",
+    "stream packing",
+    "GEMM jobs (PL)",
+    "cache maintenance",
+    "result unpacking",
+    "mean pooling",
+    "cosine search",
+]
 JOBS = ["QKV", "Score", "Context", "Attention output", "FFN1", "FFN2"]
 
 
@@ -35,16 +47,20 @@ def latency(b):
     rows = []
     for r in b["rows"]:
         p, a, l1, la = r["board_pspl"], r["board_arm"], r["laptop_1t"], r["laptop_all"]
-        rows.append(f"{r['tokens']} & {f(p['total'])} & {f(a['total'], 0)} & "
-                    f"{a['total'] / p['total']:.0f} & {f(l1['torch_fp32'])} & "
-                    f"{f(l1['torch_int8'])} & {f(l1['ort_int8'])} & {f(la['ort_int8'])}\\\\")
+        rows.append(
+            f"{r['tokens']} & {f(p['total'])} & {f(a['total'], 0)} & "
+            f"{a['total'] / p['total']:.0f} & {f(l1['torch_fp32'])} & "
+            f"{f(l1['torch_int8'])} & {f(l1['ort_int8'])} & {f(la['ort_int8'])}\\\\"
+        )
     write("latency.tex", "\n".join(rows) + "\n")
     rows = []
     for r in b["rows"]:
         p, a = r["board_pspl"], r["board_arm"]
-        rows.append(f"{r['tokens']} & {f(p['ps'])} & {f(p['gemm'])} & "
-                    f"{f(r['board_pspl']['pl_cycles'], 0)} & {f(a['ps'])} & {f(a['gemm'], 0)} & "
-                    f"{a['gemm'] / p['gemm']:.0f}\\\\")
+        rows.append(
+            f"{r['tokens']} & {f(p['ps'])} & {f(p['gemm'])} & "
+            f"{f(r['board_pspl']['pl_cycles'], 0)} & {f(a['ps'])} & {f(a['gemm'], 0)} & "
+            f"{a['gemm'] / p['gemm']:.0f}\\\\"
+        )
     write("split.tex", "\n".join(rows) + "\n")
 
 
@@ -67,8 +83,10 @@ def jobs(r, name):
     rows = []
     for k in range(6):
         cyc, tk, by = r["job_cycles"][k], r["job_ticks"][k], r["job_bytes"][k]
-        rows.append(f"{JOBS[k]} & {f(cyc, 0)} & {f(cyc / 200e3)} & {f(1e3 * tk / hz)} & "
-                    f"{f(by / 1e6)} & {f(by / (tk / hz) / 1e9)}\\\\")
+        rows.append(
+            f"{JOBS[k]} & {f(cyc, 0)} & {f(cyc / 200e3)} & {f(1e3 * tk / hz)} & "
+            f"{f(by / 1e6)} & {f(by / (tk / hz) / 1e9)}\\\\"
+        )
     write(name, "\n".join(rows) + "\n")
 
 
@@ -97,20 +115,32 @@ def main():
     a = d["accuracy"]
     toks = np.array(a["tokens_per_text"])
     c = np.array(a["cos_per_text"])
-    lines = [f"Sentences compared & {a['sentences']}\\\\",
-             f"Bit-exact with the golden model & {d['check']['embeddings'] if d['check']['bit_exact'] else 'no'} of {a['sentences']}\\\\",
-             f"Cosine with PyTorch float32, minimum & {a['cos_min']:.5f}\\\\",
-             f"Cosine with PyTorch float32, mean & {a['cos_mean']:.5f}\\\\",
-             f"Sentences below 0.998 & {a['below_0998']} of {a['sentences']}"
-             + (f" ({int(toks[c < 0.998].min())} to {int(toks[c < 0.998].max())} tokens)" if (c < 0.998).any() else "")
-             + "\\\\"]
+    lines = [
+        f"Sentences compared & {a['sentences']}\\\\",
+        f"Bit-exact with the golden model & "
+        f"{d['check']['embeddings'] if d['check']['bit_exact'] else 'no'} of {a['sentences']}\\\\",
+        f"Cosine with PyTorch float32, minimum & {a['cos_min']:.5f}\\\\",
+        f"Cosine with PyTorch float32, mean & {a['cos_mean']:.5f}\\\\",
+        f"Sentences below 0.998 & {a['below_0998']} of {a['sentences']}"
+        + (
+            f" ({int(toks[c < 0.998].min())} to {int(toks[c < 0.998].max())} tokens)"
+            if (c < 0.998).any()
+            else ""
+        )
+        + "\\\\",
+    ]
     for qi, q in enumerate(a["queries"]):
-        lines.append(f"Query {qi + 1}: best chunk as with float32 & {'yes' if q['top1_same'] else 'no'}"
-                     f" (first {q['leading_ranks_identical']} ranks identical)\\\\")
+        lines.append(
+            f"Query {qi + 1}: best chunk as with float32 & {'yes' if q['top1_same'] else 'no'}"
+            f" (first {q['leading_ranks_identical']} ranks identical)\\\\"
+        )
     write("accuracy-board.tex", "\n".join(lines) + "\n")
-    meta = dict(longest_tokens=longest["tokens"], query_tokens=d["query_results"][0]["tokens"],
-                index_total_s=sum(r["ticks"][0] / r["hz"] for r in d["chunk_results"]),
-                chunks=len(d["chunks"]))
+    meta = dict(
+        longest_tokens=longest["tokens"],
+        query_tokens=d["query_results"][0]["tokens"],
+        index_total_s=sum(r["ticks"][0] / r["hz"] for r in d["chunk_results"]),
+        chunks=len(d["chunks"]),
+    )
     print(json.dumps(meta, indent=1))
 
 

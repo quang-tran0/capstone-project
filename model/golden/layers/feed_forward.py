@@ -18,23 +18,29 @@ class FeedForward:
             tensors[f"{self.prefix}.intermediate.dense.weight"],
             tensors[f"{self.prefix}.intermediate.dense.bias"],
             name=f"{layer_index}.intermediate.dense",
-            trace=trace, layers_output=layers_output,
+            trace=trace,
+            layers_output=layers_output,
         )
         self.dense2 = Linear(
             tensors[f"{self.prefix}.output.dense.weight"],
             tensors[f"{self.prefix}.output.dense.bias"],
-            name=f"{layer_index}.output.dense", trace=trace, layers_output=layers_output,
+            name=f"{layer_index}.output.dense",
+            trace=trace,
+            layers_output=layers_output,
         )
         self.layer_norm = IntLayerNorm(
-            tensors, prefix=f"{self.prefix}.output.LayerNorm",
-            trace=trace, layers_output=layers_output,
+            tensors,
+            prefix=f"{self.prefix}.output.LayerNorm",
+            trace=trace,
+            layers_output=layers_output,
         )
         self.phi_lut = prepare_phi_lut()
 
     def __call__(self, hidden_states):
         # GELU works on the Q.16 accumulator output, before any INT8 rounding.
         activation = gelu_fixed(self.dense1(hidden_states), self.phi_lut).resize(
-            WIDE_BITS, name="GELU output")
+            WIDE_BITS, name="GELU output"
+        )
         if self.trace and self.layers_output is not None:
             self.layers_output[f"{self.prefix}.intermediate.gelu.output"] = activation.to_float()
         projected = self.dense2(activation)

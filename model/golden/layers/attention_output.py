@@ -11,13 +11,17 @@ class AttentionOutput:
             raise ValueError(f"layer_index must be between 0 and {NUM_LAYERS - 1}")
         prefix = f"encoder.layer.{layer_index}.attention.output"
         self.dense = Linear(
-            tensors[f"{prefix}.dense.weight"], tensors[f"{prefix}.dense.bias"],
+            tensors[f"{prefix}.dense.weight"],
+            tensors[f"{prefix}.dense.bias"],
             name=f"{layer_index}.attention.output.dense",
-            trace=trace, layers_output=layers_output,
+            trace=trace,
+            layers_output=layers_output,
         )
         self.layer_norm = IntLayerNorm(
-            tensors, prefix=f"{prefix}.LayerNorm",
-            trace=trace, layers_output=layers_output,
+            tensors,
+            prefix=f"{prefix}.LayerNorm",
+            trace=trace,
+            layers_output=layers_output,
         )
 
     def __call__(self, attention_output, hidden_states):

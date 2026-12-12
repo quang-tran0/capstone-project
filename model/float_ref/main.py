@@ -1,5 +1,4 @@
 import math
-import sys
 from pathlib import Path
 
 import onnx
@@ -8,10 +7,9 @@ import torch.nn as nn
 from onnx import numpy_helper
 from transformers import AutoTokenizer
 
-
 HIDDEN_SIZE = 384
 NUM_HEADS = 12
-HEAD_DIM = HIDDEN_SIZE // NUM_HEADS # 384 / 12 = 32
+HEAD_DIM = HIDDEN_SIZE // NUM_HEADS  # 384 / 12 = 32
 INTERMEDIATE_SIZE = 1536
 NUM_LAYERS = 12
 VOCAB_SIZE = 250037
@@ -19,12 +17,18 @@ MAX_POSITION = 512
 TYPE_VOCAB_SIZE = 2
 LAYER_NORM_EPS = 1e-12
 MODEL_ID = "onnx-community/paraphrase-multilingual-MiniLM-L12-v2-ONNX"
-MODEL_PATH = Path(__file__).resolve().parents[2] / "pretrained" / "paraphrase-multilingual-MiniLM-L12-v2" / "onnx" / "model.onnx"
+# FP32 graph of the pre-trained model in pretrained/ (same file as model/golden/config.py).
+MODEL_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "pretrained"
+    / "paraphrase-multilingual-MiniLM-L12-v2"
+    / "onnx"
+    / "model.onnx"
+)
 DEFAULT_TEXT = "Tôi đang làm đồ án FPGA."
 
 
 class BertEmbeddings(nn.Module):
-
     def __init__(self):
         super().__init__()
 
@@ -74,9 +78,7 @@ class BertEmbeddings(nn.Module):
         return self.layer_norm(x)
 
 
-
 class SelfAttention(nn.Module):
-
     def __init__(self):
         super().__init__()
 
@@ -106,20 +108,19 @@ class SelfAttention(nn.Module):
             HEAD_DIM,  # 32
         )
 
-        return x.transpose(1, 2) # (1, 12, seq length, 32)
+        return x.transpose(1, 2)  # (1, 12, seq length, 32)
 
     def forward(self, x, attention_mask=None):
         # x: (1, seq length, 384)
         Q = self.split_heads(self.query(x))
         K = self.split_heads(self.key(x))
-        V = self.split_heads(self.value(x)) # (1, 12, seq length, 32)
+        V = self.split_heads(self.value(x))  # (1, 12, seq length, 32)
 
-        scores = Q @ K.transpose(-2, -1) # (1, 12, seq length, seq length)
+        scores = Q @ K.transpose(-2, -1)  # (1, 12, seq length, seq length)
 
         scores = scores / math.sqrt(HEAD_DIM)
 
         if attention_mask is not None:
-
             mask = attention_mask[:, None, None, :]
 
             scores = scores.masked_fill(
@@ -132,23 +133,22 @@ class SelfAttention(nn.Module):
             dim=-1,
         )
 
-        context = probabilities @ V # (1, 12, seq length, 32)
+        context = probabilities @ V  # (1, 12, seq length, 32)
 
-        context = context.transpose(1, 2) # (1, seq length, 12, 32)
+        context = context.transpose(1, 2)  # (1, seq length, 12, 32)
 
         batch_size, seq_len, _, _ = context.shape
 
         context = context.reshape(
             batch_size,
             seq_len,
-            HIDDEN_SIZE, # 384
+            HIDDEN_SIZE,  # 384
         )
 
         return context
 
 
 class AttentionOutput(nn.Module):
-
     def __init__(self):
         super().__init__()
 
@@ -171,9 +171,7 @@ class AttentionOutput(nn.Module):
         return self.layer_norm(x)
 
 
-
 class FeedForward(nn.Module):
-
     def __init__(self):
         super().__init__()
 
@@ -209,9 +207,7 @@ class FeedForward(nn.Module):
         return self.layer_norm(x)
 
 
-
 class EncoderLayer(nn.Module):
-
     def __init__(self):
         super().__init__()
 
@@ -238,20 +234,13 @@ class EncoderLayer(nn.Module):
         return x
 
 
-
 class MiniLM(nn.Module):
-
     def __init__(self):
         super().__init__()
 
         self.embeddings = BertEmbeddings()
 
-        self.layers = nn.ModuleList(
-            [
-                EncoderLayer()
-                for _ in range(NUM_LAYERS)
-            ]
-        )
+        self.layers = nn.ModuleList([EncoderLayer() for _ in range(NUM_LAYERS)])
 
     def forward(
         self,
@@ -266,7 +255,6 @@ class MiniLM(nn.Module):
         )
 
         for layer in self.layers:
-
             x = layer(
                 x,
                 attention_mask,
@@ -345,8 +333,7 @@ def load_model_from_onnx(path: str | Path):
     """Load the float32 ONNX encoder, transposing MatMul weights for nn.Linear."""
     graph = onnx.load(str(path)).graph
     tensors = {
-        initializer.name: numpy_helper.to_array(initializer)
-        for initializer in graph.initializer
+        initializer.name: numpy_helper.to_array(initializer) for initializer in graph.initializer
     }
     state_dict = {}
 

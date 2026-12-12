@@ -17,10 +17,7 @@ Plain Python ints and integer NumPy arrays act as HDL literals: in + and -
 they take the other operand's fraction; in * they are integers (frac 0).
 """
 
-import math
-
 import numpy as np
-
 
 # Widest format whose raw values (and a rounding offset) still fit int64.
 MAX_BITS = 63
@@ -263,8 +260,9 @@ class Fixed:
         current_low, current_high = format_range(self.bits, self.signed)
         low = current_low if low is None else max(int(low), current_low)
         high = current_high if high is None else min(int(high), current_high)
-        return Fixed(np.clip(self.raw, low, high), bits_for(low, high, self.signed),
-                     self.frac, self.signed)
+        return Fixed(
+            np.clip(self.raw, low, high), bits_for(low, high, self.signed), self.frac, self.signed
+        )
 
     # ----- shifts -----
 
@@ -313,8 +311,9 @@ class Fixed:
         """Shift right rounding half up (negative = left); see floor_shift for frac."""
         low, high = _shift_range(shift)
         grow = 1 if low > 0 else 0
-        bits = self._check_sim(max(self.bits - low + grow, 1),
-                               max(self.required_bits() - low + grow, 1))
+        bits = self._check_sim(
+            max(self.bits - low + grow, 1), max(self.required_bits() - low + grow, 1)
+        )
         raw_shift = _raw(shift)
         right = np.maximum(raw_shift, 0)
         half = np.where(right > 0, np.int64(1) << np.maximum(right - 1, 0), 0)
@@ -386,10 +385,19 @@ def fixed_type(name, bits, frac=0, signed=True):
         return cls(raw, overflow, name)
 
     doc = f"{'Signed' if signed else 'Unsigned'} {bits}-bit register, {frac} fraction bits."
-    return type(name, (Fixed,), {
-        "__init__": __init__, "from_float": from_float, "__slots__": (), "__doc__": doc,
-        "BITS": bits, "FRAC": frac, "SIGNED": signed,
-    })
+    return type(
+        name,
+        (Fixed,),
+        {
+            "__init__": __init__,
+            "from_float": from_float,
+            "__slots__": (),
+            "__doc__": doc,
+            "BITS": bits,
+            "FRAC": frac,
+            "SIGNED": signed,
+        },
+    )
 
 
 Int8 = fixed_type("Int8", 8)

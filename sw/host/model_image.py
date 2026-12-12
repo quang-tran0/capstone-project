@@ -28,8 +28,8 @@ from sw.host.tpu_stream import SubJob, _col_packets, tiles  # noqa: E402
 
 MODEL_DESC_ADDR = 0x1F000000
 IMAGE_HEADER_ADDR = 0x1F001000
-IMAGE_MAGIC = 0x31474D49            # "IMG1"
-MODEL_MAGIC = 0x314C444D            # "MDL1"
+IMAGE_MAGIC = 0x31474D49  # "IMG1"
+MODEL_MAGIC = 0x314C444D  # "MDL1"
 WEIGHT_ADDR = 0x20000000
 EMBED_ADDR = 0x22000000
 PARAM_ADDR = 0x28000000
@@ -39,7 +39,7 @@ DESC_WORDS = 2 + 4 + 9 + 5 + 2 * NUM_LN + 8 * LAYERS
 
 class Image:
     def __init__(self):
-        self.segments = []          # (addr, bytes)
+        self.segments = []  # (addr, bytes)
 
     def place(self, addr, data):
         data = bytes(data)
@@ -59,9 +59,15 @@ class Image:
 
 def _weight_packets(lin: Linear):
     w = lin.weight
-    sub = SubJob(np.zeros((1, w.codes.shape[0]), np.int64), w.codes.raw, np.zeros(1),
-                 np.zeros(1), np.asarray(w.scale.m.raw).reshape(-1),
-                 np.asarray(w.scale.n.raw).reshape(-1), lin.bias.raw)
+    sub = SubJob(
+        np.zeros((1, w.codes.shape[0]), np.int64),
+        w.codes.raw,
+        np.zeros(1),
+        np.zeros(1),
+        np.asarray(w.scale.m.raw).reshape(-1),
+        np.asarray(w.scale.n.raw).reshape(-1),
+        lin.bias.raw,
+    )
     return b"".join(_col_packets(sub, tiles(w.codes.shape[1])))
 
 
@@ -93,9 +99,11 @@ def build(model):
     for name in ("word_embeddings", "position_embeddings", "token_type_embeddings"):
         table = model.bert_embeddings.tables[name]
         fields = []
-        for data in (table.codes.raw.astype(np.int8).tobytes(),
-                     np.asarray(table.scale.m.raw).reshape(-1).astype(np.uint8).tobytes(),
-                     np.asarray(table.scale.n.raw).reshape(-1).astype(np.uint8).tobytes()):
+        for data in (
+            table.codes.raw.astype(np.int8).tobytes(),
+            np.asarray(table.scale.m.raw).reshape(-1).astype(np.uint8).tobytes(),
+            np.asarray(table.scale.n.raw).reshape(-1).astype(np.uint8).tobytes(),
+        ):
             fields.append(addr)
             addr = img.place(addr, data)
         emb.append((fields, table.codes.shape[0]))
@@ -112,14 +120,27 @@ def build(model):
         addr = img.place(addr, _i32(ln.beta.raw))
 
     luts = []
-    for table in (prepare_rsqrt_lut(), prepare_reciprocal_lut(), prepare_exp2_lut(),
-                  prepare_phi_lut(), reciprocal_m_lut()):
+    for table in (
+        prepare_rsqrt_lut(),
+        prepare_reciprocal_lut(),
+        prepare_exp2_lut(),
+        prepare_phi_lut(),
+        reciprocal_m_lut(),
+    ):
         luts.append(addr)
         addr = img.place(addr, _u32(table.raw))
 
     (word, vocab), (pos, max_pos), (typ, type_vocab) = emb
-    desc = ([MODEL_MAGIC, 4 * DESC_WORDS, vocab, max_pos, type_vocab, 0] + word + pos + typ
-            + luts + gammas + betas + [v for entry in layers for v in entry])
+    desc = (
+        [MODEL_MAGIC, 4 * DESC_WORDS, vocab, max_pos, type_vocab, 0]
+        + word
+        + pos
+        + typ
+        + luts
+        + gammas
+        + betas
+        + [v for entry in layers for v in entry]
+    )
     assert len(desc) == DESC_WORDS, len(desc)
     img.place(MODEL_DESC_ADDR, _u32(desc))
     return img
@@ -127,7 +148,7 @@ def build(model):
 
 MAX_SEGMENTS = 160
 CMD_SYNC = 1
-SYNC_CHECKSUM_ERROR = 0xFFFFFFEC        # -20 from the runner: DDR does not hold the image
+SYNC_CHECKSUM_ERROR = 0xFFFFFFEC  # -20 from the runner: DDR does not hold the image
 
 
 def checksum(segments):
@@ -137,7 +158,9 @@ def checksum(segments):
     for _, data in segments:
         data = data + bytes(-len(data) % 8)
         words = np.frombuffer(data, dtype="<u8")
-        weights = np.arange(index, index + words.size, dtype=np.uint64) * np.uint64(2) + np.uint64(1)
+        weights = np.arange(index, index + words.size, dtype=np.uint64) * np.uint64(2) + np.uint64(
+            1
+        )
         with np.errstate(over="ignore"):
             total = (total + int((words * weights).sum(dtype=np.uint64))) & (2**64 - 1)
         index += words.size
@@ -150,8 +173,11 @@ def header(img):
     if len(segs) > MAX_SEGMENTS:
         raise ValueError("too many image segments")
     flat = [v for s in segs for v in s] + [0] * (2 * (MAX_SEGMENTS - len(segs)))
-    return (struct.pack("<II", IMAGE_MAGIC, img.size()) + img.digest()
-            + struct.pack(f"<IIIQ{2 * MAX_SEGMENTS}I", len(segs), 0, 0, checksum(img.segments), *flat))
+    return (
+        struct.pack("<II", IMAGE_MAGIC, img.size())
+        + img.digest()
+        + struct.pack(f"<IIIQ{2 * MAX_SEGMENTS}I", len(segs), 0, 0, checksum(img.segments), *flat)
+    )
 
 
 def upload(board, img, force=False):
@@ -170,6 +196,7 @@ def ensure(board, img, log=print):
     """Image in DDR and accepted by the runner (CMD_SYNC checks the checksum of every segment,
     so a stale DDR after a board reset is caught). Returns the CMD_SYNC answer (0 = ready)."""
     import time
+
     t0 = time.time()
     wrote = upload(board, img)
     r = board.command(CMD_SYNC)["done"]
@@ -177,8 +204,10 @@ def ensure(board, img, log=print):
         log("DDR content does not match the image: writing it again")
         wrote = upload(board, img, force=True)
         r = board.command(CMD_SYNC)["done"]
-    log(f"model image {img.size() / 1e6:.1f} MB: "
-        + (f"written in {time.time() - t0:.0f} s" if wrote else "already in DDR, checksum ok"))
+    log(
+        f"model image {img.size() / 1e6:.1f} MB: "
+        + (f"written in {time.time() - t0:.0f} s" if wrote else "already in DDR, checksum ok")
+    )
     return r
 
 
@@ -187,5 +216,5 @@ def write_file(img, path, base):
     end = max(a + len(d) for a, d in img.segments)
     buf = bytearray(end - base)
     for addr, data in img.segments:
-        buf[addr - base:addr - base + len(data)] = data
+        buf[addr - base : addr - base + len(data)] = data
     Path(path).write_bytes(buf)

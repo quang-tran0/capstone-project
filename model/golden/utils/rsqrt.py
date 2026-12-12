@@ -2,7 +2,6 @@ import numpy as np
 
 from ..hwtypes import Fixed, Scale, leading_one
 
-
 # 1/sqrt(m) LUT for m in [1, 4): 3 * 2**RSQRT_INDEX_BITS entries.
 RSQRT_INDEX_BITS = 8
 RSQRT_FRAC_BITS = 16
@@ -14,8 +13,11 @@ def prepare_rsqrt_lut(index_bits=RSQRT_INDEX_BITS, fraction_bits=RSQRT_FRAC_BITS
     """Offline: ROM of 1/sqrt(m) sampled at the center of each m interval."""
     steps = 1 << index_bits
     centers = 1 + (np.arange(3 * steps) + 0.5) / steps
-    return Fixed(np.round((1 << fraction_bits) / np.sqrt(centers)).astype(np.int64),
-                 fraction_bits + 1, signed=False)
+    return Fixed(
+        np.round((1 << fraction_bits) / np.sqrt(centers)).astype(np.int64),
+        fraction_bits + 1,
+        signed=False,
+    )
 
 
 def rsqrt_fixed(value, lut, index_bits=RSQRT_INDEX_BITS, fraction_bits=RSQRT_FRAC_BITS):
@@ -43,5 +45,7 @@ def rsqrt_fixed(value, lut, index_bits=RSQRT_INDEX_BITS, fraction_bits=RSQRT_FRA
     error = (m * y_squared) >> fraction_bits
     y = (y * ((3 << fraction_bits) - error)) >> (fraction_bits + 1)
 
-    return Scale(y.resize(RSQRT_MANTISSA_BITS, signed=False, name="rsqrt mantissa"),
-                 (exponent >> 1) + (fraction_bits - half_frac))
+    return Scale(
+        y.resize(RSQRT_MANTISSA_BITS, signed=False, name="rsqrt mantissa"),
+        (exponent >> 1) + (fraction_bits - half_frac),
+    )

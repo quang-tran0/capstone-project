@@ -4,7 +4,6 @@ import numpy as np
 
 from ..hwtypes import Fixed, where
 
-
 # log2(e) in Q.15: exp(-t) = 2**(-t * log2(e)).
 LOG2E_BITS = 15
 LOG2E = Fixed.const(round(math.log2(math.e) * (1 << LOG2E_BITS)), frac=LOG2E_BITS)

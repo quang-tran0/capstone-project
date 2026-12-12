@@ -1,5 +1,10 @@
 """Systematic search on OpenAlex: keyword queries + citation snowballing from seed papers."""
-import json, re, sys, time, urllib.parse, urllib.request
+
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 OUT = Path(sys.argv[1])
@@ -9,16 +14,35 @@ BASE = "https://api.openalex.org/works"
 SELECT = "id,doi,title,publication_year,primary_location,cited_by_count,abstract_inverted_index,type,referenced_works"
 
 QUERIES = [
-    "FPGA BERT accelerator", "FPGA transformer accelerator", "FPGA transformer encoder inference",
-    "FPGA attention accelerator", "FPGA self-attention hardware", "integer-only transformer hardware",
-    "quantized BERT FPGA", "INT8 transformer FPGA", "FPGA sentence embedding",
-    "FPGA sentence-BERT", "FPGA semantic search transformer", "FPGA retrieval augmented generation",
-    "edge transformer accelerator Zynq", "Zynq UltraScale+ transformer", "KV260 accelerator",
-    "systolic array transformer FPGA", "softmax hardware FPGA transformer", "layer normalization hardware accelerator transformer",
-    "GELU hardware approximation FPGA", "FPGA NLP accelerator", "FPGA language model inference edge",
-    "MiniLM hardware accelerator", "DistilBERT FPGA", "TinyBERT FPGA", "MobileBERT accelerator FPGA",
-    "FPGA vision transformer accelerator quantized", "heterogeneous CPU FPGA transformer",
-    "bit-accurate fixed-point transformer FPGA", "dynamic quantization per-token hardware accelerator",
+    "FPGA BERT accelerator",
+    "FPGA transformer accelerator",
+    "FPGA transformer encoder inference",
+    "FPGA attention accelerator",
+    "FPGA self-attention hardware",
+    "integer-only transformer hardware",
+    "quantized BERT FPGA",
+    "INT8 transformer FPGA",
+    "FPGA sentence embedding",
+    "FPGA sentence-BERT",
+    "FPGA semantic search transformer",
+    "FPGA retrieval augmented generation",
+    "edge transformer accelerator Zynq",
+    "Zynq UltraScale+ transformer",
+    "KV260 accelerator",
+    "systolic array transformer FPGA",
+    "softmax hardware FPGA transformer",
+    "layer normalization hardware accelerator transformer",
+    "GELU hardware approximation FPGA",
+    "FPGA NLP accelerator",
+    "FPGA language model inference edge",
+    "MiniLM hardware accelerator",
+    "DistilBERT FPGA",
+    "TinyBERT FPGA",
+    "MobileBERT accelerator FPGA",
+    "FPGA vision transformer accelerator quantized",
+    "heterogeneous CPU FPGA transformer",
+    "bit-accurate fixed-point transformer FPGA",
+    "dynamic quantization per-token hardware accelerator",
 ]
 SEEDS = {  # title search to locate seed works
     "I-BERT": "I-BERT: Integer-only BERT Quantization",
@@ -39,7 +63,7 @@ def get(params):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
                 return json.load(r)
-        except Exception as e:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             time.sleep(5 * (attempt + 1))
     print("FAILED", url, file=sys.stderr)
     return {"results": []}
@@ -59,9 +83,15 @@ def norm(w, source):
     loc = w.get("primary_location") or {}
     src = (loc.get("source") or {}).get("display_name") or ""
     return {
-        "id": w["id"], "doi": w.get("doi"), "title": w.get("title") or "", "year": w.get("publication_year"),
-        "venue": src, "cites": w.get("cited_by_count", 0), "type": w.get("type"),
-        "abstract": abstract(w.get("abstract_inverted_index")), "found_by": [source],
+        "id": w["id"],
+        "doi": w.get("doi"),
+        "title": w.get("title") or "",
+        "year": w.get("publication_year"),
+        "venue": src,
+        "cites": w.get("cited_by_count", 0),
+        "type": w.get("type"),
+        "abstract": abstract(w.get("abstract_inverted_index")),
+        "found_by": [source],
         "refs": w.get("referenced_works") or [],
     }
 
@@ -99,16 +129,25 @@ for name, title in SEEDS.items():
         w = d["results"][0]
         seed_ids[name] = w["id"]
         add(w, f"seed:{name}")
-        print(f"seed {name}: {w['title']} ({w['publication_year']}) cites={w['cited_by_count']}", flush=True)
+        print(
+            f"seed {name}: {w['title']} ({w['publication_year']}) cites={w['cited_by_count']}",
+            flush=True,
+        )
 
 for name, wid in seed_ids.items():
     if name == "Sentence-BERT":
         # too many citers; restrict to hardware-ish ones
-        paged({"filter": f"cites:{wid.split('/')[-1]}", "search": "FPGA OR accelerator OR hardware"}, f"cites:{name}", 2)
+        paged(
+            {"filter": f"cites:{wid.split('/')[-1]}", "search": "FPGA OR accelerator OR hardware"},
+            f"cites:{name}",
+            2,
+        )
     else:
         paged({"filter": f"cites:{wid.split('/')[-1]}"}, f"cites:{name}", 3)
     print(f"citers of {name}: total {len(works)}", flush=True)
 
 (OUT / "seeds.json").write_text(json.dumps(seed_ids, indent=1), encoding="utf-8")
-(OUT / "works.json").write_text(json.dumps(list(works.values()), ensure_ascii=False), encoding="utf-8")
+(OUT / "works.json").write_text(
+    json.dumps(list(works.values()), ensure_ascii=False), encoding="utf-8"
+)
 print("done", len(works))

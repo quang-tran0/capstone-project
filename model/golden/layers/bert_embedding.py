@@ -1,8 +1,8 @@
 import numpy as np
 
-from .int_layer_norm import IntLayerNorm
 from ..utils.fixed import FRAC_BITS, WIDE_BITS
 from ..utils.int_quantize import quantize_weight
+from .int_layer_norm import IntLayerNorm
 
 EMBEDDING_NAMES = ("word_embeddings", "position_embeddings", "token_type_embeddings")
 
@@ -24,8 +24,11 @@ class BertEmbeddings:
     def _lookup(self, name, ids):
         """Read INT8 rows with their scales and rescale them to Q.16: q * m * 2**(16 - n)."""
         table = self.tables[name]
-        return table.scale[ids].rescale(table.codes[ids], FRAC_BITS).resize(
-            WIDE_BITS, name=f"{name} lookup")
+        return (
+            table.scale[ids]
+            .rescale(table.codes[ids], FRAC_BITS)
+            .resize(WIDE_BITS, name=f"{name} lookup")
+        )
 
     def forward(self, input_ids, token_type_ids=None):
         input_ids = np.asarray(input_ids)
@@ -42,7 +45,9 @@ class BertEmbeddings:
         if token_type_ids is None:
             token_type_ids = np.zeros_like(input_ids)
         token_type_ids = np.asarray(token_type_ids)
-        if token_type_ids.shape != input_ids.shape or not np.issubdtype(token_type_ids.dtype, np.integer):
+        if token_type_ids.shape != input_ids.shape or not np.issubdtype(
+            token_type_ids.dtype, np.integer
+        ):
             raise ValueError("token_type_ids must have integer shape (B, N)")
         type_count = self.tables["token_type_embeddings"].codes.shape[0]
         if np.any(token_type_ids < 0) or np.any(token_type_ids >= type_count):
@@ -58,13 +63,15 @@ class BertEmbeddings:
 
         # TRACE
         if self.trace and self.layers_output is not None:
-            self.layers_output.update({
-                "embeddings.word": word.to_float(),
-                "embeddings.position": position.broadcast_to(word.shape).to_float(),
-                "embeddings.token_type": token_type.to_float(),
-                "embeddings.sum": summed.to_float(),
-                "embeddings.output": output.to_float(),
-            })
+            self.layers_output.update(
+                {
+                    "embeddings.word": word.to_float(),
+                    "embeddings.position": position.broadcast_to(word.shape).to_float(),
+                    "embeddings.token_type": token_type.to_float(),
+                    "embeddings.sum": summed.to_float(),
+                    "embeddings.output": output.to_float(),
+                }
+            )
         return output
 
     def display_trace(self):

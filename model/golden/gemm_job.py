@@ -16,10 +16,10 @@ from .layers.self_attention import INV_SQRT_HEAD_DIM
 from .utils.fixed import FRAC_BITS, WIDE_BITS
 
 # Field widths of the job (spec, Table "Data formats" / stream format).
-M_ROW_BITS = 20      # unsigned
-S_ROW_BITS = 7       # signed
-M_COL_BITS = 7       # unsigned
-N_COL_BITS = 5       # unsigned
+M_ROW_BITS = 20  # unsigned
+S_ROW_BITS = 7  # signed
+M_COL_BITS = 7  # unsigned
+N_COL_BITS = 5  # unsigned
 BIAS_BITS = WIDE_BITS
 CODE_MIN, CODE_MAX = -128, 127
 
@@ -27,8 +27,7 @@ CODE_MIN, CODE_MAX = -128, 127
 def _check_range(name, value, low, high):
     value = np.asarray(value)
     if value.size and (value.min() < low or value.max() > high):
-        raise OverflowError(f"{name} out of range [{low}, {high}]: "
-                            f"[{value.min()}, {value.max()}]")
+        raise OverflowError(f"{name} out of range [{low}, {high}]: [{value.min()}, {value.max()}]")
 
 
 def gemm_job(a, b, m_row, s_row, m_col, n_col, bias=None):
@@ -44,8 +43,11 @@ def gemm_job(a, b, m_row, s_row, m_col, n_col, bias=None):
     s_row = np.asarray(s_row, dtype=np.int64).reshape(-1)
     m_col = np.asarray(m_col, dtype=np.int64).reshape(-1)
     n_col = np.asarray(n_col, dtype=np.int64).reshape(-1)
-    bias = (np.zeros(b.shape[1], dtype=np.int64) if bias is None
-            else np.asarray(bias, dtype=np.int64).reshape(-1))
+    bias = (
+        np.zeros(b.shape[1], dtype=np.int64)
+        if bias is None
+        else np.asarray(bias, dtype=np.int64).reshape(-1)
+    )
     if a.ndim != 2 or b.ndim != 2 or a.shape[1] != b.shape[0]:
         raise ValueError(f"bad shapes A {a.shape}, B {b.shape}")
     if m_row.shape != (a.shape[0],) or s_row.shape != (a.shape[0],):
@@ -61,7 +63,7 @@ def gemm_job(a, b, m_row, s_row, m_col, n_col, bias=None):
     _check_range("n_col", n_col, 0, (1 << N_COL_BITS) - 1)
     _check_range("bias", bias, -(1 << (BIAS_BITS - 1)), (1 << (BIAS_BITS - 1)) - 1)
 
-    acc = a @ b                                     # array + drain: 32-bit accumulators
+    acc = a @ b  # array + drain: 32-bit accumulators
     product = acc * (m_row[:, None] * m_col[None, :])
     shift = s_row[:, None] + n_col[None, :]
     right = np.maximum(shift, 0)
@@ -83,8 +85,11 @@ def _raw(scale_field):
 def linear_fields(x: QTensor, weight: QTensor, bias):
     """Q/K/V, attention dense, FFN dense1/dense2: m_row = m_x, s_row = n_x - 16."""
     return dict(
-        m_row=_raw(x.scale.m), s_row=_raw(x.scale.n) - FRAC_BITS,
-        m_col=_raw(weight.scale.m), n_col=_raw(weight.scale.n), bias=bias.raw,
+        m_row=_raw(x.scale.m),
+        s_row=_raw(x.scale.n) - FRAC_BITS,
+        m_col=_raw(weight.scale.m),
+        n_col=_raw(weight.scale.n),
+        bias=bias.raw,
     )
 
 
@@ -92,14 +97,20 @@ def score_fields(q_scale: Scale, k_scale: Scale):
     """Scores of one head: 1/sqrt(32) = 5793 * 2**-15 folded into the row fields."""
     inv_m, inv_n = int(INV_SQRT_HEAD_DIM.m.raw), int(INV_SQRT_HEAD_DIM.n.raw)
     return dict(
-        m_row=_raw(q_scale.m) * inv_m, s_row=_raw(q_scale.n) + inv_n - FRAC_BITS,
-        m_col=_raw(k_scale.m), n_col=_raw(k_scale.n), bias=None,
+        m_row=_raw(q_scale.m) * inv_m,
+        s_row=_raw(q_scale.n) + inv_n - FRAC_BITS,
+        m_col=_raw(k_scale.m),
+        n_col=_raw(k_scale.n),
+        bias=None,
     )
 
 
 def context_fields(inverse_total: Scale, v_scale: Scale):
     """Context of one head: row = 1/(127 E) mantissa, column = V channel scale."""
     return dict(
-        m_row=_raw(inverse_total.m), s_row=_raw(inverse_total.n) - FRAC_BITS,
-        m_col=_raw(v_scale.m), n_col=_raw(v_scale.n), bias=None,
+        m_row=_raw(inverse_total.m),
+        s_row=_raw(inverse_total.n) - FRAC_BITS,
+        m_col=_raw(v_scale.m),
+        n_col=_raw(v_scale.n),
+        bias=None,
     )

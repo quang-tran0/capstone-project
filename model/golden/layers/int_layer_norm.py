@@ -6,7 +6,6 @@ from ..hwtypes import Fixed, leading_one, where
 from ..utils.fixed import FRAC_BITS, WIDE_BITS
 from ..utils.rsqrt import prepare_rsqrt_lut, rsqrt_fixed
 
-
 # e = d >> shift fits the 18-bit DSP48E2 port before squaring.
 SQUARE_BITS = 18
 # Sum of squares, the width of the DSP48E2 accumulator.
@@ -27,15 +26,15 @@ class IntLayerNorm:
     and eps (1e-12) is ignored. The output is the Q.16 residual stream.
     """
 
-    def __init__(self, tensors, prefix="embeddings.LayerNorm",
-                 trace=False, layers_output=None):
+    def __init__(self, tensors, prefix="embeddings.LayerNorm", trace=False, layers_output=None):
         weight = np.asarray(tensors[f"{prefix}.weight"], dtype=np.float64)
         bias = np.asarray(tensors[f"{prefix}.bias"], dtype=np.float64)
         self.width = weight.size
 
         # Offline constants: G = gamma * sqrt(N) in Q.10, B = beta in Q.16.
-        self.gamma = Fixed.from_float(weight * math.sqrt(self.width), SQUARE_BITS,
-                                      GAMMA_FRAC_BITS, name="gamma")
+        self.gamma = Fixed.from_float(
+            weight * math.sqrt(self.width), SQUARE_BITS, GAMMA_FRAC_BITS, name="gamma"
+        )
         self.beta = Fixed.from_float(bias, WIDE_BITS, OUTPUT_FRAC_BITS, name="beta")
         self.lut = prepare_rsqrt_lut()
 
@@ -53,8 +52,11 @@ class IntLayerNorm:
         peak = abs(deviation).max(axis=-1, keepdims=True)
         shift_down = (leading_one(peak) + (1 - SQUARE_BITS)).clip(0)
         reduced = (deviation >> shift_down).with_frac(0).resize(SQUARE_BITS, name="deviation")
-        square_sum = (reduced * reduced).sum(axis=-1, keepdims=True).resize(
-            ACCUMULATOR_BITS, name="sum of squares")
+        square_sum = (
+            (reduced * reduced)
+            .sum(axis=-1, keepdims=True)
+            .resize(ACCUMULATOR_BITS, name="sum of squares")
+        )
 
         # A constant vector has d = 0, leaving only beta.
         constant = square_sum == 0
@@ -65,7 +67,9 @@ class IntLayerNorm:
         norm = inverse_norm.rescale(reduced, NORM_FRAC_BITS).clip(-norm_limit, norm_limit)
         norm = where(constant, 0, norm)
 
-        scaled = (norm * self.gamma).round_shift(NORM_FRAC_BITS + GAMMA_FRAC_BITS - OUTPUT_FRAC_BITS)
+        scaled = (norm * self.gamma).round_shift(
+            NORM_FRAC_BITS + GAMMA_FRAC_BITS - OUTPUT_FRAC_BITS
+        )
         return (scaled + self.beta).resize(WIDE_BITS, name="LayerNorm output")
 
     def __call__(self, hidden_states):
