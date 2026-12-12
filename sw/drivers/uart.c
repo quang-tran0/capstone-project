@@ -9,6 +9,7 @@
 #define CR_TXDIS   (1u << 5)
 #define SR_TXFULL  (1u << 4)
 #define SR_TXEMPTY (1u << 3)
+#define SR_RXEMPTY (1u << 1)
 
 /* The boot firmware (FSBL/U-Boot) or psu_init already set the baud rate (115200 8N1);
  * only make sure the transmitter is enabled. */
@@ -73,4 +74,11 @@ void uart_puthex(uint64_t v, int digits) {
     for (int i = digits - 1; i >= 0; i--) {
         uart_putc(hex[(v >> (4 * i)) & 0xFu]);
     }
+}
+
+int uart_getc(void) {
+    if (reg_read(UART_BASE + UART_SR) & SR_RXEMPTY) {
+        return -1;
+    }
+    return (int)(reg_read(UART_BASE + UART_FIFO) & 0xFFu);
 }

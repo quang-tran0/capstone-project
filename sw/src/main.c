@@ -15,6 +15,8 @@
 #include "gemm_job.h"
 #include "mailbox.h"
 #include "minilm.h"
+#include "console.h"
+#include "tokenizer.h"
 #include "tpu.h"
 #include "uart.h"
 
@@ -189,10 +191,24 @@ static int model_ready;
 
 static void do_sync(volatile struct mailbox *mb) {
     dcache_flush_all();
-    int r       = ml_init((const struct model_desc *)MODEL_DESC_ADDR);
+    int r = ml_init((const struct model_desc *)MODEL_DESC_ADDR);
+    if (r == 0 && tok_init((const struct tok_desc *)TOK_DESC_ADDR) != 0) {
+        r = -10;
+    }
     model_ready = r == 0;
     mb->done    = (uint32_t)r;
-    uart_puts(model_ready ? "Model ready\n" : "Model description not valid\n");
+    console_ready(model_ready);
+    uart_puts(model_ready ? "Model and tokenizer ready\n" : "Model description not valid\n");
+}
+
+static void do_index(volatile struct mailbox *mb) {
+    /* the host just wrote the texts: drop any cached copy (CMD_SYNC flushed it before) */
+    dcache_inval_range((const void *)(uintptr_t)DB_TEXT_ADDR, DB_TEXT_SIZE);
+    uart_puts("Indexing the database ...\n");
+    int r      = console_index(1);
+    mb->done   = r > 0 ? (uint32_t)r : 0;
+    mb->failed = r < 0 ? (uint32_t)-r : 0;
+    uart_puts("Ready. Type a question, or :help\nminilm> ");
 }
 
 static void do_embed(volatile struct mailbox *mb) {
@@ -215,11 +231,15 @@ static void serve(volatile struct mailbox *mb) {
         uint32_t seq = mb->seq;
         if (seq == mb->ack) {
             mb->heartbeat = mb->heartbeat + 1;
+            console_poll();
             continue;
         }
-        if (mb->cmd == CMD_SYNC || mb->cmd == CMD_EMBED) {
+        if (mb->cmd == CMD_SYNC || mb->cmd == CMD_EMBED || mb->cmd == CMD_INDEX) {
             if (mb->cmd == CMD_SYNC) {
                 do_sync(mb);
+            }
+            else if (mb->cmd == CMD_INDEX) {
+                do_index(mb);
             }
             else {
                 do_embed(mb);

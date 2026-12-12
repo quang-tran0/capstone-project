@@ -2,7 +2,7 @@
  *
  * Identity map, 32-bit physical space:
  *   0x0000_0000 - 0x7FFF_FFFF  DDR, normal write-back cached, except
- *   0x1080_0000 - 0x10FF_FFFF  mailbox, commands, results, log, db: normal non-cacheable,
+ *   0x1080_0000 - 0x10FF_FFFF  mailbox, commands, results, log: normal non-cacheable,
  *                              shared with the host over JTAG
  *   0x8000_0000 - 0xFFFF_FFFF  PL and PS peripherals, device memory
  * The HP0 port of the DMA is not coherent: job_run cleans and invalidates its buffers.

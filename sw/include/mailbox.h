@@ -4,7 +4,8 @@
  * seq != ack. The host writes the job descriptors (struct job_desc) and their data into
  * DDR, then njobs and jobs_addr, and increments seq last. The runner runs the jobs in
  * order, stops at the first failing one, fills done/failed/cycles and sets ack = seq.
- * CMD_SYNC answers in done (0 = model usable); CMD_EMBED in failed (result status).
+ * CMD_SYNC answers in done (0 = model usable); CMD_EMBED in failed (result status);
+ * CMD_INDEX in done (texts embedded) and failed (status of the first failure).
  *
  * Offsets are fixed: sw/host/tpu_jtag.py uses the same layout.
  */
@@ -19,6 +20,7 @@ enum mailbox_cmd {
     CMD_JOBS  = 0, /* run njobs job descriptors at jobs_addr */
     CMD_SYNC  = 1, /* the host wrote the model: flush the caches, check the description */
     CMD_EMBED = 2, /* embed the sentence at CMD_ADDR (sw/include/minilm.h) */
+    CMD_INDEX = 3, /* tokenize and embed every text of the db (sw/include/console.h) */
 };
 
 struct mailbox {

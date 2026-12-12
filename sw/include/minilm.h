@@ -45,7 +45,7 @@ struct model_desc {
 
 #define CMD_ADDR    0x10900000u
 #define RESULT_ADDR 0x10910000u
-#define DB_ADDR     0x10E00000u /* int32[DB_MAX][384] stored embeddings */
+#define DB_ADDR     0x2F000000u /* int32[DB_MAX][384] stored embeddings (cached) */
 #define DB_MAX      1000u
 
 struct embed_cmd {
