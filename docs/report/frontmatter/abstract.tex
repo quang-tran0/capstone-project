@@ -1,50 +1,31 @@
 % Abstract. Keep the figures in step with chapters 4 and 6 when they change.
+% IEEE style: one self-contained paragraph of 150-250 words, no citations, no displayed
+% equations or tables, abbreviations only where common or spelled out (guidelines/02-appearance.md).
 
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 \markboth{Abstract}{Abstract}
 
-A retrieval-augmented generation (RAG) system turns every user question into a sentence embedding
-before it searches its document store. On an embedded platform, this step is dominated by the
-matrix multiplications of a transformer encoder, which a general-purpose processor executes
-slowly. This report presents the design, implementation and verification of an FPGA accelerator
-for the multilingual sentence-embedding model \modelname{}
-(12 encoder layers, 384-dimensional output) on the AMD Kria KV260 board.
-
-The model is executed in an integer-only form. Matrix operands are symmetric INT8 codes with
-per-token and per-channel scales of the form $m\cdot2^{-n}$, and all wide values are 32-bit
-fixed-point numbers with 16 fractional bits, so that every run-time operation is an integer
-addition, multiplication, shift, comparison or table lookup. A NumPy golden model defines this
-arithmetic bit by bit and serves as the reference for the hardware. On the 22 sentences evaluated
-so far, its embeddings keep a cosine similarity of at least 0.998 with those of the floating-point
-PyTorch model.
-
-The work is partitioned between the two halves of the device. The programmable logic contains one
-generic GEMM engine that executes every matrix product of the encoder as a \emph{job}: a
-$16\times16$ output-stationary systolic array of INT8 processing elements, fed by skew buffers and
-followed by an array drain and sixteen rescale units that convert the accumulators to fixed point
-with per-row and per-column scales and a bias. UltraRAM buffers keep the whole activation matrix
-of a job on chip, so that every weight byte is read from DDR memory only once per job. The
-processing system is responsible for tokenization, activation quantization, softmax, LayerNorm,
-GELU and pooling, and drives the engine through AXI4-Lite registers and an AXI DMA; in this phase
-it runs as bare-metal C on one Cortex-A53 core.
-
-All blocks of the programmable-logic core are implemented in SystemVerilog and verified in
-simulation, block by block and as a whole; sixteen real MiniLM tiles of every job type pass through
-the complete core over its AXI interfaces bit-exactly against the golden model. After place and
-route on the \texttt{xck26-sfvc784-2LV-c} device, the core meets its \SI{200}{\mega\hertz} target
-with \SI{0.490}{\nano\second} of setup slack and uses 14\,011 LUTs (\SI{12.0}{\percent}), 13\,060
-flip-flops (\SI{5.6}{\percent}), 304 DSP slices (\SI{24.4}{\percent}) and 8 UltraRAM blocks
-(\SI{12.5}{\percent}); the complete design with the DMA meets the same clock with
-\SI{0.240}{\nano\second} of slack. On the board, the complete model runs bit-exactly with the
-golden model on every sentence tested. A sentence of 127 tokens takes \SI{390}{\milli\second}
-end to end, of which \SI{72}{\milli\second} in the programmable logic, within the targets of
-\SI{500}{\milli\second} and \SI{100}{\milli\second}; the programmable logic executes the matrix
-products about 100 times faster than a Cortex-A53 core. A question console on the board answers
-questions against a document in 34 to \SI{316}{\milli\second}. The operators on the processor now
-dominate the latency, and the plan for the second phase addresses them first.
+Retrieval-augmented generation (RAG) systems turn every user question into a sentence
+embedding, a step dominated by the matrix multiplications of a transformer encoder that run slowly
+on embedded processors. This report presents an FPGA accelerator for the multilingual
+sentence-embedding model \modelname{} on the AMD Kria KV260 board. The model runs in an
+integer-only form, with INT8 matrix operands, per-token and per-channel scales and 32-bit
+fixed-point wide values. A bit-exact NumPy golden model defines this arithmetic; on the 22
+sentences evaluated so far, its embeddings keep a cosine similarity of at least 0.998 with the
+floating-point model. The programmable logic holds one generic GEMM engine, a $16\times16$
+output-stationary systolic array of INT8 processing elements followed by sixteen rescale units,
+with on-chip UltraRAM buffers so that every weight byte is read from DDR memory once per job. The
+processing system runs tokenization, quantization and the nonlinear operators as bare-metal C on
+one Cortex-A53 core. After place and route, the core meets its \SI{200}{\mega\hertz} target with
+\SI{0.490}{\nano\second} of setup slack and uses \SI{12.0}{\percent} of the LUTs,
+\SI{24.4}{\percent} of the DSP slices and \SI{12.5}{\percent} of the UltraRAM blocks. On the
+board, the complete model runs bit-exactly with the golden model. A sentence of 127 tokens takes
+\SI{390}{\milli\second} end to end, of which \SI{72}{\milli\second} in the programmable logic,
+within the targets of \SI{500}{\milli\second} and \SI{100}{\milli\second}; the matrix products
+run about 100 times faster than on a Cortex-A53 core. The processor operators now dominate the
+latency and are the first target of the second phase.
 
 \vspace{1em}
-\noindent\textbf{Keywords:} FPGA accelerator, sentence embedding, transformer, integer-only
-inference, INT8 quantization, systolic array, hardware/software co-design, bare-metal software,
-AMD Kria KV260.
+\noindent\textbf{Keywords:} FPGA accelerator, sentence embedding, integer-only inference,
+systolic array, hardware/software co-design, AMD Kria KV260.
