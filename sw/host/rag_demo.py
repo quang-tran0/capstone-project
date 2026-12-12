@@ -9,9 +9,11 @@ host only tokenizes, sends token ids over JTAG and reads the results back.
   2. The chunks are embedded on the board and stored in a db in board memory.
   3. The query is embedded on the board and scored against the db (cosine on the PS).
 
-    python sw/host/rag_demo.py [--query "..."] [--chunks 10] [--check] [--no-load]
+    python sw/host/rag_demo.py [--query "..."]... [--chunks 10 | --doc FILE] [--check] [--torch]
+                               [--no-load] [--json FILE]
 
---check recomputes every embedding and score with the NumPy golden model (bit exact).
+--check recomputes every embedding and score with the NumPy golden model (bit exact);
+--torch compares the embeddings and the rankings with PyTorch float32.
 """
 
 import argparse
@@ -102,24 +104,52 @@ def report(r, title):
     print("\nper layer (ms): " + " ".join(f"{ms(v, hz):.2f}" for v in r["layer"]))
 
 
+def torch_embeddings(texts_ids):
+    """PyTorch float32 embeddings (model/pytorch) of every token-id list."""
+    import torch
+    sys.path.insert(0, str(ROOT / "model/pytorch"))
+    from main import SentenceEmbeddingModel as TorchModel, load_model_from_onnx
+    fp32 = TorchModel(load_model_from_onnx(ROOT / "model/weights/model.onnx")).eval()
+    out = []
+    with torch.inference_mode():
+        for ids in texts_ids:
+            x = torch.tensor([ids])
+            out.append(fp32(x, attention_mask=torch.ones_like(x))[0].numpy().astype(np.float64))
+    return out
+
+
+def cos(a, b):
+    a, b = np.asarray(a, np.float64), np.asarray(b, np.float64)
+    return float(a @ b / np.linalg.norm(a) / np.linalg.norm(b))
+
+
 def main():
     chunks, default_query = default_chunks()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--query", default=default_query)
+    parser.add_argument("--query", action="append", help="query (repeat for several); default: "
+                        "the default text of model/main.py")
     parser.add_argument("--chunks", type=int, default=10, help="first N passages of model/main.py")
+    parser.add_argument("--doc", help="take the chunks from this document (sw/host/chunker.py)")
     parser.add_argument("--check", action="store_true", help="compare with the NumPy model")
+    parser.add_argument("--torch", action="store_true",
+                        help="also compare with PyTorch float32 (cosine, ranking)")
     parser.add_argument("--no-load", action="store_true", help="runner already loaded")
     parser.add_argument("--json", help="write all measurements to this file")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
-    chunks = chunks[:args.chunks]
+    queries = args.query or [default_query]
 
     from transformers import AutoTokenizer
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
+    if args.doc:
+        from sw.host.chunker import chunk_file
+        chunks = [c.text for c in chunk_file(args.doc, tokenizer)]
+    else:
+        chunks = chunks[:args.chunks]
     t0 = time.time()
     chunk_ids = [tokenizer(c, truncation=True, max_length=MAX_TOKENS)["input_ids"] for c in chunks]
-    query_ids = tokenizer(args.query, truncation=True, max_length=MAX_TOKENS)["input_ids"]
-    tokenize_ms = 1e3 * (time.time() - t0) / (len(chunks) + 1)
+    query_ids = [tokenizer(q, truncation=True, max_length=MAX_TOKENS)["input_ids"] for q in queries]
+    tokenize_ms = 1e3 * (time.time() - t0) / (len(chunks) + len(queries))
 
     model = SentenceEmbeddingModel(MODEL_PATH)
     img = model_image.build(model)
@@ -141,43 +171,68 @@ def main():
             r = embed(board, ids, store=i + 1)
             chunk_res.append(r)
             print(f"  chunk {i:2}: {r['tokens']:3} tokens, {ms(r['ticks'][0], r['hz']):7.2f} ms "
-                  f"on board  | {chunks[i][:60]}")
-        query = embed(board, query_ids, compare=len(chunks))
+                  f"on board  | {chunks[i][:60]!r}")
+        query_res = [embed(board, ids, compare=len(chunks)) for ids in query_ids]
     finally:
         board.close()
 
-    scores = query["scores"] / 32768
-    print(f"\nquery: \"{args.query}\"")
-    print(f"{'rank':>4} {'#':>3} {'cosine':>8}  chunk")
-    for rank, i in enumerate(np.argsort(-scores, kind="stable"), 1):
-        print(f"{rank:4} {i:3} {scores[i]:8.4f}  {chunks[i][:80]}")
-
-    report(query, "query")
+    for q, query in zip(queries, query_res):
+        scores = query["scores"] / 32768
+        print(f"\nquery: \"{q}\"")
+        print(f"{'rank':>4} {'#':>3} {'cosine':>8}  chunk")
+        for rank, i in enumerate(np.argsort(-scores, kind="stable")[:5], 1):
+            print(f"{rank:4} {i:3} {scores[i]:8.4f}  {chunks[i][:80]!r}")
+        report(query, "query")
     lat = [ms(r["ticks"][0], r["hz"]) for r in chunk_res]
     toks = [r["tokens"] for r in chunk_res]
     print(f"\nchunks: {min(toks)}..{max(toks)} tokens, on-board latency {min(lat):.1f}..{max(lat):.1f} "
-          f"ms, mean {np.mean(lat):.1f} ms; host tokenizer {tokenize_ms:.2f} ms per text")
+          f"ms, mean {np.mean(lat):.1f} ms, total {sum(lat) / 1e3:.2f} s; "
+          f"host tokenizer {tokenize_ms:.2f} ms per text")
 
-    ok = True
+    ok, check, accuracy = True, None, None
+    all_res, all_ids = chunk_res + query_res, chunk_ids + query_ids
     if args.check:
-        golden = [model(np.array([ids]))[0].astype(np.int64) for ids in chunk_ids + [query_ids]]
-        for i, r in enumerate(chunk_res + [query]):
-            if not np.array_equal(r["embedding"], golden[i]):
-                ok = False
-                print(f"embedding {i} differs from NumPy")
-        ref_scores = [int(cosine_fixed(golden[-1], g)) for g in golden[:-1]]
-        if list(query["scores"]) != ref_scores:
-            ok = False
-            print("cosine scores differ from NumPy")
-        print("\nCHECK:", "PASS, every embedding and score bit exact with NumPy" if ok else "FAIL")
+        golden = [model(np.array([ids]))[0].astype(np.int64) for ids in all_ids]
+        bad = [i for i, r in enumerate(all_res) if not np.array_equal(r["embedding"], golden[i])]
+        for qi, query in enumerate(query_res):
+            g = golden[len(chunks) + qi]
+            if list(query["scores"]) != [int(cosine_fixed(g, c)) for c in golden[:len(chunks)]]:
+                bad.append(f"scores of query {qi}")
+        ok = not bad
+        check = dict(embeddings=len(all_res), bit_exact=ok, mismatches=[str(b) for b in bad])
+        print("\nCHECK:", f"PASS, all {len(all_res)} embeddings and every score bit exact with "
+              "NumPy" if ok else f"FAIL {bad}")
+    if args.torch:
+        ref = torch_embeddings(all_ids)
+        c = np.array([cos(r["embedding"], f) for r, f in zip(all_res, ref)])
+        ranks = []
+        for qi in range(len(queries)):
+            board_order = np.argsort(-query_res[qi]["scores"], kind="stable")
+            fq = ref[len(chunks) + qi]
+            float_scores = np.array([cos(fq, ref[i]) for i in range(len(chunks))])
+            float_order = np.argsort(-float_scores, kind="stable")
+            same = 0
+            while same < len(chunks) and board_order[same] == float_order[same]:
+                same += 1
+            ranks.append(dict(top1_same=bool(board_order[0] == float_order[0]),
+                              leading_ranks_identical=same,
+                              max_score_error=float(np.max(np.abs(
+                                  query_res[qi]["scores"] / 32768 - float_scores)))))
+        accuracy = dict(sentences=len(c), cos_min=float(c.min()), cos_mean=float(c.mean()),
+                        below_0998=int((c < 0.998).sum()), cos_per_text=c.tolist(),
+                        tokens_per_text=[r["tokens"] for r in all_res], queries=ranks)
+        print(f"\nvs PyTorch float32 on {len(c)} sentences: cosine min {c.min():.5f}, "
+              f"mean {c.mean():.5f}, {int((c < 0.998).sum())} below 0.998; rankings {ranks}")
 
     if args.json:
         def clean(r):
             return {k: (v.tolist() if isinstance(v, np.ndarray) else list(v)
                         if isinstance(v, tuple) else v) for k, v in r.items()}
         Path(args.json).write_text(json.dumps(
-            dict(query=args.query, chunks=chunks, query_result=clean(query),
-                 chunk_results=[clean(r) for r in chunk_res]), ensure_ascii=False, indent=1))
+            dict(date=time.strftime("%Y-%m-%d %H:%M"), document=args.doc, queries=queries,
+                 chunks=chunks, query_results=[clean(q) for q in query_res],
+                 chunk_results=[clean(r) for r in chunk_res], check=check, accuracy=accuracy,
+                 host_tokenizer_ms=tokenize_ms), ensure_ascii=False, indent=1))
     return 0 if ok else 1
 
 

@@ -133,6 +133,19 @@ def laptop(texts_ids, runs):
     return results, all_threads
 
 
+def setup(threads):
+    """Conditions of the measurement, stored with the results."""
+    import platform
+    import onnxruntime
+    import torch
+    cpu = next((l.split(":", 1)[1].strip() for l in Path("/proc/cpuinfo").read_text().splitlines()
+                if l.startswith("model name")), platform.processor())
+    return dict(date=time.strftime("%Y-%m-%d %H:%M"), laptop_cpu=cpu, laptop_threads=threads,
+                torch=torch.__version__, onnxruntime=onnxruntime.__version__,
+                board="KV260, bare-metal runner on one Cortex-A53 at 1333 MHz, PL at 200 MHz",
+                board_timer="PS generic timer, 99.999 MHz", tokenizer="excluded everywhere")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--no-load", action="store_true", help="runner already loaded")
@@ -189,7 +202,11 @@ def main():
               f"{b1['total'] if b1 else float('nan'):10.2f} | {l1['torch_fp32']:8.2f} "
               f"{l1['torch_int8']:8.2f} {l1['ort_int8']:8.2f} | {la['torch_fp32']:8.2f} "
               f"{la['torch_int8']:8.2f} {la['ort_int8']:8.2f}")
-        rows.append(dict(tokens=n, board_pspl=b0 and {k: v for k, v in b0.items() if k != "emb"},
+        ours = b0["emb"] if b0 else g
+        accuracy = dict(cos_board=cos(ours, l1["emb_fp32"]), cos_torch_int8=cos(l1["emb_int8"], l1["emb_fp32"]),
+                        cos_ort_int8=cos(l1["emb_ort"], l1["emb_fp32"]))
+        rows.append(dict(tokens=n, accuracy_vs_fp32=accuracy,
+                         board_pspl=b0 and {k: v for k, v in b0.items() if k != "emb"},
                          board_arm=b1 and {k: v for k, v in b1.items() if k != "emb"},
                          laptop_1t={k: v for k, v in l1.items() if not k.startswith("emb")},
                          laptop_all={k: v for k, v in la.items() if not k.startswith("emb")}))
@@ -214,8 +231,8 @@ def main():
               f"PyTorch INT8 {cos(l['emb_int8'], l['emb_fp32']):.5f}   "
               f"ORT INT8 {cos(l['emb_ort'], l['emb_fp32']):.5f}")
     if args.json:
-        Path(args.json).write_text(json.dumps(dict(texts=texts, threads=all_threads, rows=rows),
-                                              indent=1))
+        Path(args.json).write_text(json.dumps(dict(setup=setup(all_threads), texts=texts,
+                                                   threads=all_threads, rows=rows), indent=1))
 
 
 if __name__ == "__main__":

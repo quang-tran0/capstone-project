@@ -1,0 +1,215 @@
+{
+ "setup": {
+  "date": "2026-12-12 15:03",
+  "laptop_cpu": "Intel(R) Core(TM) Ultra 7 255HX",
+  "laptop_threads": 20,
+  "torch": "2.14.1+cu130",
+  "onnxruntime": "1.30.0",
+  "board": "KV260, bare-metal runner on one Cortex-A53 at 1333 MHz, PL at 200 MHz",
+  "board_timer": "PS generic timer, 99.999 MHz",
+  "tokenizer": "excluded everywhere"
+ },
+ "texts": [
+  "What is a zombie process?",
+  "How do two processes communicate with each other through an ordinary pipe?",
+  "Selecting a child with waitpid()\n    Child proc id = 9716, groupid = 9715\n    Parent proc id = 9715",
+  "Named pipes\n- Named pipes are more powerful than ordinary pipes\n- Communication is bidirectional\n- No parent-child relationship is necessary between the communicating processes\n- Several processes can use the named pipe for communication\n- Provided on both UNIX and Windows systems",
+  "When a parent process creates a child process with fork() and the child later terminates, what exactly happens to the child if the parent never calls wait() or waitpid() to collect its exit status, what is such a process called, and what happens to a child process that keeps running after its parent has already terminated, including how operating systems such as Linux handle these processes through cascading termination or by assigning them a new parent?",
+  "Reading status with wait()\n    #include <sys/types.h>\n    #include <sys/wait.h>\n    pid_t wait(int *status);\n    #include <stdio.h>\n    #include <unistd.h>\n    #include <sys/wait.h>\n    int main(int argc, char *argv[]) {\n        int return_code;\n        int status;\n        /* Create a new process. */\n        return_code = fork();\n        if (return_code > 0) {\n            int id = wait(&status);"
+ ],
+ "threads": 20,
+ "rows": [
+  {
+   "tokens": 8,
+   "accuracy_vs_fp32": {
+    "cos_board": 0.9993430437839949,
+    "cos_torch_int8": 0.9784624575969427,
+    "cos_ort_int8": 0.992560157245016
+   },
+   "board_pspl": {
+    "total": 26.73095704226085,
+    "gemm": 8.541145326041807,
+    "ps": 18.189811716219044,
+    "pl_cycles": 1586395,
+    "bit_exact": true
+   },
+   "board_arm": {
+    "total": 861.1246626353798,
+    "gemm": 844.2401239588384,
+    "ps": 16.88453867654138,
+    "pl_cycles": 0,
+    "bit_exact": true
+   },
+   "laptop_1t": {
+    "torch_fp32": 13.38534200021968,
+    "torch_int8": 5.182109000088531,
+    "ort_int8": 3.303772000435856
+   },
+   "laptop_all": {
+    "torch_fp32": 10.993011499977001,
+    "torch_int8": 14.852703499855124,
+    "ort_int8": 6.058961999769963
+   }
+  },
+  {
+   "tokens": 19,
+   "accuracy_vs_fp32": {
+    "cos_board": 0.9994467931294622,
+    "cos_torch_int8": 0.9581266450701049,
+    "cos_ort_int8": 0.9928793970780424
+   },
+   "board_pspl": {
+    "total": 57.048459914114545,
+    "gemm": 16.805477886724088,
+    "ps": 40.242982027390454,
+    "pl_cycles": 3139022,
+    "bit_exact": true
+   },
+   "board_arm": {
+    "total": 1736.910931740208,
+    "gemm": 1697.6285493092075,
+    "ps": 39.282382431000485,
+    "pl_cycles": 0,
+    "bit_exact": true
+   },
+   "laptop_1t": {
+    "torch_fp32": 17.98759049961518,
+    "torch_int8": 7.151945500027068,
+    "ort_int8": 4.720309500044095
+   },
+   "laptop_all": {
+    "torch_fp32": 12.67166100024042,
+    "torch_int8": 10.280175499701727,
+    "ort_int8": 11.353591999977652
+   }
+  },
+  {
+   "tokens": 29,
+   "accuracy_vs_fp32": {
+    "cos_board": 0.9992279375839385,
+    "cos_torch_int8": 0.9676144843887939,
+    "cos_ort_int8": 0.9880121134206082
+   },
+   "board_pspl": {
+    "total": 74.24599171745726,
+    "gemm": 16.86789851030612,
+    "ps": 57.37809320715114,
+    "pl_cycles": 3149020,
+    "bit_exact": true
+   },
+   "board_arm": {
+    "total": 1759.2242246500043,
+    "gemm": 1701.1346043346973,
+    "ps": 58.08962031530695,
+    "pl_cycles": 0,
+    "bit_exact": true
+   },
+   "laptop_1t": {
+    "torch_fp32": 19.958975999998074,
+    "torch_int8": 8.143069000652758,
+    "ort_int8": 6.912093499977345
+   },
+   "laptop_all": {
+    "torch_fp32": 14.709438999943814,
+    "torch_int8": 17.654784000569634,
+    "ort_int8": 10.658956000042963
+   }
+  },
+  {
+   "tokens": 64,
+   "accuracy_vs_fp32": {
+    "cos_board": 0.9990134124188687,
+    "cos_torch_int8": 0.9712790792693891,
+    "cos_ort_int8": 0.9901141140592207
+   },
+   "board_pspl": {
+    "total": 171.39615224756096,
+    "gemm": 34.22895194722995,
+    "ps": 137.167200300331,
+    "pl_cycles": 6392123,
+    "bit_exact": true
+   },
+   "board_arm": {
+    "total": 3590.789471986825,
+    "gemm": 3452.886744338576,
+    "ps": 137.9027276482492,
+    "pl_cycles": 0,
+    "bit_exact": true
+   },
+   "laptop_1t": {
+    "torch_fp32": 33.4918129997277,
+    "torch_int8": 15.903100499599532,
+    "ort_int8": 11.417740999604575
+   },
+   "laptop_all": {
+    "torch_fp32": 43.08257200000298,
+    "torch_int8": 31.883673500033183,
+    "ort_int8": 15.42478450028284
+   }
+  },
+  {
+   "tokens": 100,
+   "accuracy_vs_fp32": {
+    "cos_board": 0.9982350364689032,
+    "cos_torch_int8": 0.971185473802542,
+    "cos_ort_int8": 0.9911638328373936
+   },
+   "board_pspl": {
+    "total": 308.7351442640912,
+    "gemm": 61.73395672222765,
+    "ps": 247.00118754186354,
+    "pl_cycles": 11493128,
+    "bit_exact": true
+   },
+   "board_arm": {
+    "total": 6401.346519451729,
+    "gemm": 6157.686095284092,
+    "ps": 243.66042416763744,
+    "pl_cycles": 0,
+    "bit_exact": true
+   },
+   "laptop_1t": {
+    "torch_fp32": 49.767352499657136,
+    "torch_int8": 25.130335499397916,
+    "ort_int8": 17.90787799973259
+   },
+   "laptop_all": {
+    "torch_fp32": 27.108345000215195,
+    "torch_int8": 44.54047650006032,
+    "ort_int8": 15.5063990000599
+   }
+  },
+  {
+   "tokens": 127,
+   "accuracy_vs_fp32": {
+    "cos_board": 0.9955560699682806,
+    "cos_torch_int8": 0.9226519111536441,
+    "cos_ort_int8": 0.9770029005870838
+   },
+   "board_pspl": {
+    "total": 390.4355904515486,
+    "gemm": 71.60740535797953,
+    "ps": 318.82818509356906,
+    "pl_cycles": 13314598,
+    "bit_exact": true
+   },
+   "board_arm": {
+    "total": 7421.299378780794,
+    "gemm": 7102.135150330152,
+    "ps": 319.1642284506422,
+    "pl_cycles": 0,
+    "bit_exact": true
+   },
+   "laptop_1t": {
+    "torch_fp32": 61.8542074994366,
+    "torch_int8": 32.58251450006355,
+    "ort_int8": 23.53478199984238
+   },
+   "laptop_all": {
+    "torch_fp32": 39.94294800031639,
+    "torch_int8": 35.698133499863616,
+    "ort_int8": 15.529590000369353
+   }
+  }
+ ]
+}

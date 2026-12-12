@@ -1,0 +1,160 @@
+Ready. Type a question, or :help
+minilm> 
+minilm> What is a zombie process?
+
+[1] chunk 34  cosine +0.4646
+    Cascading termination, zombies and orphans
+    - The parent process may wait for termination of a child process by using the wait()
+      system call. The call returns the PID and supplies the status of the terminated
+      process
+      - pid = wait(&status);
+      - waitpid() suspends execution of the calling process until a child specified by the
+        pid argument has changed state
+    - A terminated child whose parent has not collected its status is a zombie
+    - A child that continues running after the parent terminates is an orphan
+
+[2] chunk 33  cosine +0.3881
+    Cascading termination, zombies and orphans
+    - Some operating systems do not allow a child to exist if its parent has terminated. If
+      a process terminates, then all its children must also be terminated.
+      - Cascading termination. All children, grandchildren, etc. are terminated
+      - The termination is initiated by the operating system
+
+[3] chunk 4  cosine +0.3432
+    Programs and processes
+    - A program is a passive entity stored on disk (e.g., an executable file)
+    - A process is an active entity
+      - A program becomes a process when an executable file is loaded into memory
+    - Execution of a program can be started via GUI mouse clicks, command line (CLI) entry
+      of its name, etc.
+    - One program can run as several processes
+      - For example, consider multiple users executing the same program
+        ps -aux
+
+8 tokens | total 33.75 ms = tokenize 0.05 ms + embed 26.66 ms + search 7.03 ms (76 chunks)
+  embed: PS 18.59 ms, PL 8.07 ms (72 GEMM jobs)
+  embedding lookup 0.07 ms, LayerNorm 2.62 ms, quantize 6.12 ms, softmax 0.27 ms
+  GELU 2.56 ms, residual 0.35 ms, stream packing 2.63 ms, PL GEMM 8.07 ms
+  cache maint. 0.46 ms, unpacking 3.42 ms, mean pooling 0.01 ms, cosine 7.03 ms
+ 
+minilm> How do two processes communicate through a pipe?
+
+[1] chunk 63  cosine +0.7512
+    Pipes
+    - Acts as a conduit allowing two processes to communicate
+    - Design questions
+      - Is communication unidirectional or bidirectional?
+      - In the case of two-way communication, is it half or full-duplex?
+      - Must there exist a relationship (e.g., parent-child) between the communicating
+        processes?
+      - Can the pipes be used over a network?
+
+[2] chunk 64  cosine +0.6787
+    Pipes
+    - Ordinary pipes – cannot be accessed from outside the process that created it.
+      Typically, a parent process creates a pipe and uses it to communicate with a child
+      process that it created.
+    - Named pipes – can be accessed without a parent-child relationship.
+
+[3] chunk 65  cosine +0.6371
+    Ordinary pipes
+    - Ordinary pipes allow communication in standard producer-consumer style
+      - Producer writes to one end (the write end of the pipe)
+      - Consumer reads from the other end (the read end of the pipe)
+    - Ordinary pipes are therefore unidirectional
+    - The example uses a parent-child relationship between the processes
+
+14 tokens | total 42.67 ms = tokenize 0.09 ms + embed 35.54 ms + search 7.04 ms (76 chunks)
+  embed: PS 27.46 ms, PL 8.07 ms (72 GEMM jobs)
+  embedding lookup 0.12 ms, LayerNorm 4.55 ms, quantize 10.40 ms, softmax 0.76 ms
+  GELU 4.46 ms, residual 0.62 ms, stream packing 2.63 ms, PL GEMM 8.07 ms
+  cache maint. 0.47 ms, unpacking 3.36 ms, mean pooling 0.01 ms, cosine 7.03 ms
+ 
+minilm> Tiến trình con được tạo bằng lời gọi hệ thống nào?
+
+[1] chunk 23  cosine +0.6336
+    Process creation
+    - Parent processes create child processes that in turn create other processes, forming a
+      tree of processes
+    - The system identifies and manages each process using a Process Identifier (PID)
+    - Resource sharing options
+      - Parent and children share all resources
+      - Children share subset of parent’s resources
+      - Parent and child share no resources
+
+[2] chunk 22  cosine +0.6029
+    Operations on processes
+    - The system provides mechanisms for both operations
+      - process creation
+      - process termination
+
+[3] chunk 3  cosine +0.5977
+    Process concept
+    - An operating system executes a variety of programs that run as processes
+    - Process – a program in execution. Process execution must progress in sequential
+      fashion
+    - Multiple parts
+      - The program code, also called text section
+      - Current activity including program counter, and processor registers
+      - Stack section containing temporary data
+        - Function parameters, return addresses, local variables
+      - Data section containing global variables
+      - Heap section containing memory dynamically allocated during run time
+
+14 tokens | total 42.65 ms = tokenize 0.09 ms + embed 35.51 ms + search 7.04 ms (76 chunks)
+  embed: PS 27.44 ms, PL 8.07 ms (72 GEMM jobs)
+  embedding lookup 0.12 ms, LayerNorm 4.55 ms, quantize 10.38 ms, softmax 0.76 ms
+  GELU 4.46 ms, residual 0.63 ms, stream packing 2.63 ms, PL GEMM 8.07 ms
+  cache maint. 0.47 ms, unpacking 3.35 ms, mean pooling 0.01 ms, cosine 7.03 ms
+ 
+minilm> When a parent process creates a child process with fork() and the child later terminates, what exactly happens to the child if the parent never calls wait() or waitpid() to collect its exit status, what is such a process called, and what happens to a child process that keeps running after its parent has already terminated, including how operating systems such as Linux handle these processes through cascading termination or by assigning them a new parent?
+
+[1] chunk 26  cosine +0.8144
+    Process creation in UNIX
+    - system() executes a command from within a program.
+    - The fork() system call creates a new process.
+    - After a fork(), exec() replaces the process's memory space with a new program.
+    - The parent process calls wait() to wait for the child to terminate.
+        pid = fork()
+        |-- Parent (pid > 0)    wait() -> parent resumes after child exits
+        +-- Child  (pid = 0)    exec() -> exit()
+
+[2] chunk 32  cosine +0.7208
+    Process termination
+    - A process executes its last statement and then asks the operating system to delete it
+      using the exit() system call.
+      - Returns status data from child to parent (via wait())
+      - Process resources are deallocated by operating system
+    - The slide lists reasons for terminating a child process and mentions abort().
+      - Child has exceeded allocated resources
+      - Task assigned to child is no longer required
+      - The parent is exiting and the operating system does not allow a child to continue if
+        its parent terminates
+
+[3] chunk 30  cosine +0.7080
+    C program forking a separate process
+            /* Fork a child process. */
+            pid = fork();
+            if (pid < 0) {
+                fprintf(stderr, "Fork Failed");
+                return 1;
+            }
+            else if (pid == 0) {
+                /* Child process */
+                execlp("/bin/ls", "ls", NULL);
+            }
+            else {
+                /* The parent waits for the child to complete. */
+                wait(NULL);
+                printf("Child Complete");
+            }
+            return 0;
+        }
+
+100 tokens | total 316.27 ms = tokenize 0.60 ms + embed 308.62 ms + search 7.04 ms (76 chunks)
+  embed: PS 251.01 ms, PL 57.60 ms (72 GEMM jobs)
+  embedding lookup 0.88 ms, LayerNorm 32.41 ms, quantize 79.21 ms, softmax 34.20 ms
+  GELU 32.01 ms, residual 5.99 ms, stream packing 23.93 ms, PL GEMM 57.60 ms
+  cache maint. 4.13 ms, unpacking 37.94 ms, mean pooling 0.23 ms, cosine 7.04 ms
+ 
+minilm> 
