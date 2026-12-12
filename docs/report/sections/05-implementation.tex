@@ -20,7 +20,7 @@ model plays two roles: it shows that the integer arithmetic keeps the accuracy n
 \paragraph{Hardware data types.} Every run-time value is an object of the class \texttt{Fixed}: an
 integer array with a declared width and number of fractional bits. Arithmetic on \texttt{Fixed}
 follows the width-growth rules of a hardware description language, so that the width of every
-intermediate result is known, and the method \texttt{resize(bits)} plays the role of declaring a
+intermediate result is known, and the method \texttt{resize(bits)} plays the role of declaring a  % chktex 36
 register: it raises an error if a value does not fit. A second class, \texttt{Scale}, holds a scale
 $m\cdot2^{-n}$ and implements the rescale of \cref{eq:job}. Because no run-time value is a bare
 64-bit integer, an overflow anywhere in the model is detected instead of being silently absorbed.
@@ -42,7 +42,7 @@ integer-only in the golden model:
         $d_i = N x_i - \sum_j x_j$, scales the row to 18 bits so that each square fits a DSP48E2
         multiplier, and computes the reciprocal square root of the sum of squares once per row.
   \item \textbf{\ac{gelu}} multiplies its input by $\Phi(x)$ read from a 1024-entry table over
-        $[-8, 8)$.
+        $-8 \le x < 8$.
   \item \textbf{Reciprocal and reciprocal square root} normalize their input with a leading-one
         detector, read an initial value from a table and refine it with one Newton step, with a
         relative error below $10^{-4}$.
@@ -124,7 +124,7 @@ in the input stream without additional logic.
   \centering
   \input{figures/array_structure}
   \caption[Systolic array structure]{Systolic array structure, $3\times3$ instance. Orange: $A$ and
-           its valid, moving right; teal: $B$ and its valid, moving down; n.c.: not connected.}
+           its valid, moving right; teal: $B$ and its valid, moving down; n.c.: not connected.}  % chktex 12
   \label{fig:array-struct}
 \end{figure}
 
@@ -500,7 +500,7 @@ with $N = 1152$.
 
 \subsection{Integer Operators in C}\label{sec:impl-sw-ops}
 
-The operators of the \ac{ps} are a direct translation of the golden model into C: the embedding
+The operators of the \ac{ps} are a direct translation of the golden model into C\@: the embedding
 lookup, the runtime quantization with the reciprocal table of the scale mantissa, the integer
 LayerNorm with its $1/\sqrt{x}$ table and Newton step, the integer softmax with its $2^{-f}$ table,
 the reciprocal $1/(127E)$ that becomes the row field of the context job, the \ac{gelu} with its

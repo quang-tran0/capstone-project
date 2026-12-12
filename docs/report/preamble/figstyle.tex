@@ -54,8 +54,8 @@
   % clock triangle on the bottom edge of the node it is used in, centred by default
   % clk mark=<x shift> moves it off the centre when a wire leaves the middle of that edge
   clk mark/.style={path picture={
-      \draw[sharp corners] ([xshift=#1-1.3mm]path picture bounding box.south)
-         -- ++(1.3mm,1.8mm) -- ++(1.3mm,-1.8mm);}},
+      \draw[sharp corners] ([xshift=#1-1.3mm]path picture bounding box.south)  % chktex 8
+         -- ++(1.3mm,1.8mm) -- ++(1.3mm,-1.8mm);}},  % chktex 36
   clk mark/.default=0mm,
   % named register: a box with title (and optional \bdetail line)
   reg/.style   ={blk, fill=regfill, clk mark},

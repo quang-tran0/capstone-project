@@ -38,7 +38,7 @@ FQ-BERT~\cite{liu2021fqbert} quantizes the whole of BERT, including softmax and 
 weights and 8-bit activations, and runs it on ZCU102 and ZCU111 boards.
 
 Closest in platform, Li and Chen~\cite{li2025kv260} accelerate the $Q$, $K$ and $V$ projections of
-DistilBERT on the same KV260 board with PYNQ. They report a speedup of up to seven times for these
+DistilBERT on the same KV260 board with PYNQ\@. They report a speedup of up to seven times for these
 layers, but only about two times end to end, which they attribute largely to the cost of data
 transfers between the \ac{ps} and the \ac{pl}. This observation is relevant to the present design,
 which keeps the activation matrix of a job on chip so that each weight byte crosses the memory
@@ -97,9 +97,9 @@ here so that the conditions can be compared.
       length 128, batch 1; 4-bit weights, 8-bit activations, softmax and LayerNorm in the
       \acs{fpga}; 1\,751 of 2\,520 \acs{dsp} slices on ZCU102 & \SI{43.89}{\milli\second} at
       \SI{9.8}{\watt} (ZCU102); \SI{23.79}{\milli\second} at \SI{13.2}{\watt} (ZCU111);
-      \SI{145.06}{\milli\second} on an Intel Core i7-8700\\
+      \SI{145.06}{\milli\second} on an Intel Core i7-8700\\  % chktex 8
     Li and Chen~\cite{li2025kv260} & KV260, \SI{100}{\mega\hertz}, PYNQ & $Q$, $K$, $V$ projections
-      of DistilBERT; INT8 with a fixed scale; $32\times32$ \acs{mac} array, 1\,040 of 1\,248
+      of DistilBERT\@; INT8 with a fixed scale; $32\times32$ \acs{mac} array, 1\,040 of 1\,248
       \acs{dsp} slices & $768\times3072$ product in \SI{9.67}{\milli\second}, 7.0 times faster
       than PyTorch on the Cortex-A53; about 2 times end to end\\
     Feretzakis and Papaspyridis~\cite{feretzakis2026npu} & Raspberry Pi 5 with a Hailo-8L
@@ -138,7 +138,7 @@ power-of-two scales, vector-wise INT8 quantization, systolic arrays and transfor
 \acp{fpga}, including on the KV260. The project does not claim novelty for any of them.
 
 To check whether the combination had been addressed, the team surveyed the literature indexed by
-OpenAlex up to 2026-11-27; the search and the screened papers are kept in
+OpenAlex up to 2026-11-27; the search and the screened papers are kept in  % chktex 8
 \file{docs/research/related-work.md}. No \ac{fpga} accelerator was found for a sentence-embedding
 model used for retrieval, nor for a multilingual transformer model. The position of this project is
 therefore defined by three points:

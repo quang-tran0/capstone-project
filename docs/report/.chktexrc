@@ -12,6 +12,10 @@ CmdLine
     # 46: "use \( ... \) instead of $ ... $". $...$ is the usual inline-math
     # style; LaTeX Workshop runs ChkTeX with -wall, which would turn it on.
     -n46
+    # 24: "delete this space to maintain correct page references" before \label.
+    # Every \label here sits on its own line right after \caption or a heading,
+    # where the line break cannot move the reference to another page.
+    -n24
 }
 
 # A spaced en dash ("Low -- blocks") is used as a separator in tables.
@@ -26,4 +30,9 @@ Silent
     \theuniversity \theschool \thefaculty \thecourse \thesemester
     \theinstructor \thecity \thereporttype \theclasscode \thegroup
     \thetitle \themembercount
+    # Commands used on purpose before a line break or a space: page layout,
+    # longtable heads, break points inside \modelname, TikZ keys of figures,
+    # and the job-name test in main.tex.
+    \raggedbottom \mainmatter \endfirsthead \endhead \endfoot \allowbreak
+    \extracode \ReportPrintJob
 }

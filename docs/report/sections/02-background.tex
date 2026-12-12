@@ -9,7 +9,7 @@ efficiently. The chapter ends with the target platform.
 \section{Sentence Embeddings and Retrieval-Augmented Generation}\label{sec:bg-embedding}
 
 A sentence embedding is a fixed-length vector that represents the meaning of a sentence, such that
-sentences with similar meanings have vectors pointing in similar directions. Sentence-BERT
+sentences with similar meanings have vectors pointing in similar directions. Sentence-BERT~%
 \cite{reimers2019sbert} obtains such vectors by fine-tuning a pre-trained transformer encoder on
 pairs of sentences and taking the mean of the output token vectors, so that the cosine similarity
 of two embeddings measures how close the two sentences are in meaning. Reimers and Gurevych later
@@ -29,7 +29,7 @@ close to those of the original model.
 
 The model \modelname{}~\cite{hf2021minilmmodel} is a
 BERT-style~\cite{devlin2019bert} transformer encoder~\cite{vaswani2017attention} with the compact
-MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation of
+MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation of~%
 \cite{reimers2020multilingual}. A sentence is processed in four stages:
 
 \begin{enumerate}
@@ -125,7 +125,7 @@ suited to matrix multiplication in hardware: the memory bandwidth grows with the
 while the compute grows with its area.
 
 Chen et al.~\cite{chen2016eyeriss} classify the dataflows of such arrays by the data that stays in
-place in each \ac{pe}. In a \emph{weight-stationary} array, such as the one of the \ac{tpu}
+place in each \ac{pe}. In a \emph{weight-stationary} array, such as the one of the \ac{tpu}~%
 \cite{jouppi2017tpu}, each \ac{pe} holds a weight while activations and partial sums move. In an
 \emph{output-stationary} array, each \ac{pe} holds one element of the result, $C_{ij}$, in its
 accumulator, while the operands $A_{ik}$ and $B_{kj}$ move through the array: $A$ from left to right
@@ -154,7 +154,7 @@ dimension $K$ grows.
 \section{Target Platform}\label{sec:bg-platform}
 
 The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986} is built around a Zynq UltraScale+
-\ac{soc}, the device \texttt{xck26-sfvc784-2LV-c}. The chip combines two parts:
+\ac{soc}, the device \texttt{xck26-sfvc784-2LV-c}. The chip combines two parts:  % chktex 8
 
 \begin{itemize}
   \item a \ac{ps} with a quad-core Arm Cortex-A53, which runs Kria Ubuntu and the PYNQ framework,
@@ -164,7 +164,7 @@ The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986} is built around a Zynq
 
 \begin{table}[H]
   \centering
-  \caption{Resources of the \texttt{xck26-sfvc784-2LV-c} programmable logic}
+  \caption{Resources of the \texttt{xck26-sfvc784-2LV-c} programmable logic}  % chktex 8
   \label{tab:device}
   \small
   \begin{tabularx}{\linewidth}{@{}l r X@{}}

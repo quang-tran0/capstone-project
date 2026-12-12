@@ -14,7 +14,7 @@
 
 % Status markers. The submitted report should contain neither. Robust, so that
 % the capitals of a chapter title (\MakeUppercase) leave their colour name alone.
-\DeclareRobustCommand{\tbd}[1][]{\textcolor{plannedred}{\textbf{[TBD}\ifx&#1&\else: #1\fi\textbf{]}}}
+\DeclareRobustCommand{\tbd}[1][]{\textcolor{plannedred}{\textbf{[TBD}\ifx&#1&\else: #1\fi\textbf{]}}}  % chktex 9
 \DeclareRobustCommand{\planned}{\textcolor{plannedred}{\textmd{\textsc{(planned)}}}}
 
 % Status symbols for module tables.
@@ -57,5 +57,5 @@
 % Rows of a table generated into tables/ (sw/host/report_tables.py), inside tabular: the TeX
 % primitive \@@input is expandable, unlike \input, so it does not break the alignment.
 \makeatletter
-\newcommand{\inputtable}[1]{\@@input tables/#1.tex }
+\newcommand{\inputtable}[1]{\@@input tables/#1.tex }  % chktex 1
 \makeatother

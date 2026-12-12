@@ -106,7 +106,7 @@ topics, one of which answers the query; 22 sentences in total. \Cref{tab:accurac
     \midrule
     Cosine similarity of the embeddings, minimum over 22 sentences & 0.998461\\
     Cosine similarity of the embeddings, mean over 22 sentences    & 0.99923\\
-    Absolute error of the retrieval score (query--passage cosine), mean & 0.00456\\
+    Absolute error of the retrieval score (query--passage cosine), mean & 0.00456\\  % chktex 8
     Absolute error of the retrieval score, maximum                 & 0.01058\\
     Rank of the best passage                                       & identical\\
     Ranks 1 to 11                                                  & identical\\
@@ -163,7 +163,7 @@ of long sentences is discussed with the plan for phase 2 (\cref{sec:future-work}
 \section{Timing and Resource Utilization}\label{sec:eval-timing}
 
 \paragraph{Method.} Each block is synthesized, placed and routed \ac{ooc} with Vivado 2025.1 on the
-device \texttt{xck26-sfvc784-2LV-c}, at a clock period of \SI{5.000}{\nano\second}
+device \texttt{xck26-sfvc784-2LV-c}, at a clock period of \SI{5.000}{\nano\second}  % chktex 8
 (\SI{200}{\mega\hertz}). A wrapper registers every input and every output of the block, as its real
 neighbors will, so that every path through the block is timed from register to register. The clock
 is never lowered to make a block pass. The only methodology warning reported for any block is
@@ -397,7 +397,7 @@ board figures repeat to within \SI{0.1}{\milli\second}.
 \begin{table}[H]
   \centering
   \caption[Latency per sentence on the board and on a laptop processor]{Latency per sentence on
-           the board and on a laptop processor (ms). 1T: one thread; 20T: all 20 threads; ORT:
+           the board and on a laptop processor (ms). 1T\@: one thread; 20T\@: all 20 threads; ORT\@:
            ONNX Runtime with the published INT8 model.}
   \label{tab:latency-cpu}
   \small
