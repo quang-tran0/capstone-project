@@ -6,7 +6,7 @@ tags: [minilm, fpga, embedding]
 
 ← [[07 - Linear]] | Next: [[09 - Self-attention and softmax]] →
 
-Code: `model/numpy/layers/bert_embedding.py`
+Code: `model/golden/layers/bert_embedding.py`
 
 ## 8.1. Original formula
 

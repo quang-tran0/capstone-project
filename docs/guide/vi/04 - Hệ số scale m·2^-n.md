@@ -6,7 +6,7 @@ tags: [minilm, fpga, hwtypes, scale]
 
 ← [[03 - Kiểu dữ liệu phần cứng Fixed]] | Tiếp: [[05 - Lưu trữ số]] →
 
-Code: `model/numpy/hwtypes/scale.py`
+Code: `model/golden/hwtypes/scale.py`
 
 ## 4.1. Scale là gì
 

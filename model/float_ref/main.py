@@ -19,7 +19,7 @@ MAX_POSITION = 512
 TYPE_VOCAB_SIZE = 2
 LAYER_NORM_EPS = 1e-12
 MODEL_ID = "onnx-community/paraphrase-multilingual-MiniLM-L12-v2-ONNX"
-MODEL_PATH = Path(__file__).resolve().parents[1] / "weights" / "model.onnx"
+MODEL_PATH = Path(__file__).resolve().parents[2] / "pretrained" / "paraphrase-multilingual-MiniLM-L12-v2" / "onnx" / "model.onnx"
 DEFAULT_TEXT = "Tôi đang làm đồ án FPGA."
 
 

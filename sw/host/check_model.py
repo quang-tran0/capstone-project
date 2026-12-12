@@ -1,6 +1,6 @@
 """Run every GEMM job of one MiniLM sentence on the KV260 and check it bit for bit.
 
-The NumPy golden model (model/numpy) runs on the host. Every matrix product it computes
+The NumPy golden model (model/golden) runs on the host. Every matrix product it computes
 (Q, K, V, attention dense, FFN1, FFN2 per layer; the 12 score and 12 context heads as one
 batched job each) is captured with its fields, packed in the PL stream format, run on the
 board through the bare-metal runner over JTAG, and compared with gemm_job.
@@ -21,12 +21,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.config import DEFAULT_TEXT, MODEL_ID, MODEL_PATH, NUM_HEADS  # noqa: E402
-from model.numpy.gemm_job import (context_fields, gemm_job, linear_fields,  # noqa: E402
+from model.golden.config import DEFAULT_TEXT, MODEL_ID, MODEL_PATH, NUM_HEADS  # noqa: E402
+from model.golden.gemm_job import (context_fields, gemm_job, linear_fields,  # noqa: E402
                                   score_fields)
-from model.numpy.layers import linear as linear_module  # noqa: E402
-from model.numpy.layers import self_attention as attention_module  # noqa: E402
-from model.numpy.model import SentenceEmbeddingModel  # noqa: E402
+from model.golden.layers import linear as linear_module  # noqa: E402
+from model.golden.layers import self_attention as attention_module  # noqa: E402
+from model.golden.model import SentenceEmbeddingModel  # noqa: E402
 from sw.host.tpu_stream import SubJob, pack_job, unpack_job  # noqa: E402
 
 LINEAR_KINDS = {"attention.self.query": "query", "attention.self.key": "key",

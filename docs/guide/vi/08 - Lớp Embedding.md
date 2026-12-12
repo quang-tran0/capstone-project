@@ -6,7 +6,7 @@ tags: [minilm, fpga, embedding]
 
 ← [[07 - Lớp Linear]] | Tiếp: [[09 - Self-attention và softmax]] →
 
-Code: `model/numpy/layers/bert_embedding.py`
+Code: `model/golden/layers/bert_embedding.py`
 
 ## 8.1. Công thức gốc
 

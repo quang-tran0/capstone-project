@@ -1,4 +1,4 @@
-// T16 with real data: each of the 16 MiniLM tiles exported by model/numpy/check_gemm_job.py
+// T16 with real data: each of the 16 MiniLM tiles exported by model/golden/check_gemm_job.py
 // --export-tiles (Q, K, V, score, context, attention dense, FFN1, FFN2; K from 14 to 1536)
 // runs as a job of one tile through tpu_top. Every result equals NumPy, bit for bit.
 // +GT_VECTORS=<file>, default ../testcases/gemm_tile/vectors/gemm_tile_vectors.txt

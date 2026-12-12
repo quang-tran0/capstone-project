@@ -6,7 +6,7 @@ tags: [minilm, fpga, linear]
 
 ← [[06 - Lượng tử hóa]] | Tiếp: [[08 - Lớp Embedding]] →
 
-Code: `model/numpy/layers/linear.py`
+Code: `model/golden/layers/linear.py`
 
 `Linear` chiếm gần như toàn bộ khối lượng tính toán của MiniLM: mỗi lớp encoder có 6 lớp `Linear` (Q, K, V, attention output, FFN dense1, FFN dense2). Trên FPGA, đây là việc của **systolic array**.
 

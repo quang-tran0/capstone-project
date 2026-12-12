@@ -6,7 +6,7 @@ tags: [minilm, fpga, hwtypes]
 
 ← [[02 - Số dấu phẩy tĩnh và định dạng Q]] | Tiếp: [[04 - Hệ số scale m·2^-n]] →
 
-Code: `model/numpy/hwtypes/fixed.py`
+Code: `model/golden/hwtypes/fixed.py`
 
 ## 3.1. Vì sao cần một kiểu dữ liệu riêng
 
@@ -49,7 +49,7 @@ Fixed(raw, bits, frac=0, signed=True, overflow="error", name=None)
 Kiểu mới được tạo bằng `fixed_type`:
 
 ```python
-from model.numpy.hwtypes import Int8, Q16, fixed_type
+from model.golden.hwtypes import Int8, Q16, fixed_type
 
 a = Int8([100, -50])
 x = Q16.from_float([1.5, -0.25])        # raw = [98304, -16384]

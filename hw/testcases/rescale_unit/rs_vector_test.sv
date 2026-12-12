@@ -1,5 +1,5 @@
 // RS2, RS7: real MiniLM elements of every job type (Q, K, V, score, context,
-// attention dense, FFN1, FFN2) exported by model/numpy/check_gemm_job.py.
+// attention dense, FFN1, FFN2) exported by model/golden/check_gemm_job.py.
 // The NumPy result in the file must equal both the SV model and the RTL.
 // +RS_VECTORS=<file>, default ../testcases/rescale_unit/vectors/rescale_vectors.txt
 task automatic rs_vector_test();

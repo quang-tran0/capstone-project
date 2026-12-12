@@ -3,8 +3,8 @@
 Same sentences, same token ids, tokenizer excluded everywhere:
   board PS+PL     bare-metal C on one A53 (1333 MHz), GEMM jobs on the PL (200 MHz)
   board PS only   the same C, GEMM jobs on the A53 too (NEON, sw/src/gemm_cpu.c)
-  laptop          PyTorch FP32 (model/pytorch), PyTorch INT8 (dynamic quantization of every
-                  Linear), ONNX Runtime INT8 (model/weights/model_int8.onnx); 1 thread and
+  laptop          PyTorch FP32 (model/float_ref), PyTorch INT8 (dynamic quantization of every
+                  Linear), ONNX Runtime INT8 (pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quint8_avx2.onnx); 1 thread and
                   all threads
 Board times come from the PS timer (no JTAG); laptop times are the median of `--runs` runs.
 Every embedding is compared with PyTorch FP32 (cosine); the board ones also bit for bit with
@@ -26,8 +26,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.config import MODEL_ID, MODEL_PATH  # noqa: E402
-from model.numpy.model import SentenceEmbeddingModel  # noqa: E402
+from model.golden.config import MODEL_ID, MODEL_PATH  # noqa: E402
+from model.golden.model import SentenceEmbeddingModel  # noqa: E402
 from sw.host import model_image, tokenizer_image  # noqa: E402
 from sw.host.chunker import chunk_file  # noqa: E402
 from sw.host.tpu_jtag import Board  # noqa: E402
@@ -95,17 +95,17 @@ def cos(a, b):
 def laptop(texts_ids, runs):
     import onnxruntime as ort
     import torch
-    sys.path.insert(0, str(ROOT / "model/pytorch"))
+    sys.path.insert(0, str(ROOT / "model/float_ref"))
     from main import SentenceEmbeddingModel as TorchModel, load_model_from_onnx
 
-    fp32 = TorchModel(load_model_from_onnx(ROOT / "model/weights/model.onnx")).eval()
+    fp32 = TorchModel(load_model_from_onnx(ROOT / "pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx")).eval()
     int8 = torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8)
 
     def ort_session(threads):
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
         so.inter_op_num_threads = 1
-        return ort.InferenceSession(str(ROOT / "model/weights/model_int8.onnx"), so,
+        return ort.InferenceSession(str(ROOT / "pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quint8_avx2.onnx"), so,
                                     providers=["CPUExecutionProvider"])
 
     all_threads = torch.get_num_threads()

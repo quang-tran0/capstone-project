@@ -1,5 +1,5 @@
 /* Integer operators of the MiniLM model that run on the PS, bit exact with the NumPy golden
- * model (model/numpy). Pure functions on arrays; no board dependency, so they also build on
+ * model (model/golden). Pure functions on arrays; no board dependency, so they also build on
  * the host for testing (sw/host/test_ops.py).
  *
  * Q.16 tensors are int32. Scales are m * 2^-n.

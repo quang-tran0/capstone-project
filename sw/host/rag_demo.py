@@ -29,9 +29,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.config import MODEL_ID, MODEL_PATH  # noqa: E402
-from model.numpy.model import SentenceEmbeddingModel  # noqa: E402
-from model.numpy.utils.similarity import cosine_fixed  # noqa: E402
+from model.golden.config import MODEL_ID, MODEL_PATH  # noqa: E402
+from model.golden.model import SentenceEmbeddingModel  # noqa: E402
+from model.golden.utils.similarity import cosine_fixed  # noqa: E402
 from sw.host import model_image  # noqa: E402
 from sw.host.tpu_jtag import Board  # noqa: E402
 
@@ -105,11 +105,11 @@ def report(r, title):
 
 
 def torch_embeddings(texts_ids):
-    """PyTorch float32 embeddings (model/pytorch) of every token-id list."""
+    """PyTorch float32 embeddings (model/float_ref) of every token-id list."""
     import torch
-    sys.path.insert(0, str(ROOT / "model/pytorch"))
+    sys.path.insert(0, str(ROOT / "model/float_ref"))
     from main import SentenceEmbeddingModel as TorchModel, load_model_from_onnx
-    fp32 = TorchModel(load_model_from_onnx(ROOT / "model/weights/model.onnx")).eval()
+    fp32 = TorchModel(load_model_from_onnx(ROOT / "pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx")).eval()
     out = []
     with torch.inference_mode():
         for ids in texts_ids:

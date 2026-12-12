@@ -16,7 +16,7 @@ tags: [minilm, fpga, verification]
 
 ## 15.2. Float reference model
 
-`model/pytorch/main.py` rebuilds MiniLM in PyTorch and loads weights from `model.onnx`. To make sure
+`model/float_ref/main.py` rebuilds MiniLM in PyTorch and loads weights from `model.onnx`. To make sure
 it is correct, its output is compared with the ONNX graph itself (run with
 `onnx.reference.ReferenceEvaluator`):
 

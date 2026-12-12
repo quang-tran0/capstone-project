@@ -6,7 +6,7 @@ tags: [minilm, fpga, pooling, cosine, rag]
 
 ← [[11 - GELU và residual]] | Tiếp: [[13 - rsqrt và nghịch đảo]] →
 
-Code: `model/numpy/layers/mean_pooling.py`, `model/numpy/utils/similarity.py`
+Code: `model/golden/layers/mean_pooling.py`, `model/golden/utils/similarity.py`
 
 Sau 12 lớp encoder, mỗi token có một vector 384 chiều. Chương này gộp chúng thành **một vector cho mỗi câu**, rồi so sánh hai câu bằng cosine để có điểm RAG.
 

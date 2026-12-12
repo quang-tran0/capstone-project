@@ -17,9 +17,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.config import MODEL_ID, MODEL_PATH  # noqa: E402
-from model.numpy.model import SentenceEmbeddingModel  # noqa: E402
-from model.numpy.utils.similarity import cosine_fixed  # noqa: E402
+from model.golden.config import MODEL_ID, MODEL_PATH  # noqa: E402
+from model.golden.model import SentenceEmbeddingModel  # noqa: E402
+from model.golden.utils.similarity import cosine_fixed  # noqa: E402
 from sw.host import model_image  # noqa: E402
 
 SW = ROOT / "sw"

@@ -1,5 +1,5 @@
 /* MiniLM encoder: integer operators on the PS (ops.c), GEMM jobs on the PL.
- * Same order of operations as model/numpy (model.py, layers/), so the embedding is bit exact.
+ * Same order of operations as model/golden (model.py, layers/), so the embedding is bit exact.
  * One sentence at a time, all tokens valid (no padding).
  */
 #include "minilm.h"

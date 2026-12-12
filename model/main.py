@@ -8,11 +8,11 @@ from transformers import AutoTokenizer
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from model.numpy.config import MODEL_PATH
-from model.numpy.model import SentenceEmbeddingModel as NumpyModel
-from model.numpy.utils.fixed import to_float
-from model.numpy.utils.similarity import SCORE_FRAC_BITS, cosine_fixed
-from model.pytorch.main import (
+from model.golden.config import MODEL_PATH
+from model.golden.model import SentenceEmbeddingModel as NumpyModel
+from model.golden.utils.fixed import to_float
+from model.golden.utils.similarity import SCORE_FRAC_BITS, cosine_fixed
+from model.float_ref.main import (
     MODEL_PATH as PYTORCH_MODEL_PATH,
     SentenceEmbeddingModel as PytorchModel,
     load_model_from_onnx,

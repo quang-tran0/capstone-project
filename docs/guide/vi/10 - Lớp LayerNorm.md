@@ -6,7 +6,7 @@ tags: [minilm, fpga, layernorm]
 
 ← [[09 - Self-attention và softmax]] | Tiếp: [[11 - GELU và residual]] →
 
-Code: `model/numpy/layers/int_layer_norm.py`
+Code: `model/golden/layers/int_layer_norm.py`
 
 LayerNorm xuất hiện 25 lần trong MiniLM (1 lần sau embedding, 2 lần trong mỗi lớp encoder). Công thức gốc cần một phép chia và một phép căn bậc hai, cả hai đều không có trên đường dữ liệu số nguyên. Chương này trình bày cách loại bỏ cả hai.
 

@@ -107,7 +107,7 @@ if __name__ == "__main__":
     import sys
     from transformers import AutoTokenizer
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from model.numpy.config import MODEL_ID
+    from model.golden.config import MODEL_ID
     tok = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
     chunks = chunk_file(sys.argv[1], tok)
     for i, c in enumerate(chunks):

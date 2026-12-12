@@ -6,7 +6,7 @@ tags: [minilm, fpga, index]
 
 These notes explain how the project computes the **sentence embedding** and the **RAG score**
 of MiniLM (`paraphrase-multilingual-MiniLM-L12-v2`) **using integers only**, exactly the way the
-hardware on the KV260 board will. The NumPy model in the repo (`model/numpy/`) is the golden
+hardware on the KV260 board will. The NumPy model in the repo (`model/golden/`) is the golden
 model for the RTL.
 
 Read the chapters in order; each one builds on the previous ones.
@@ -43,6 +43,6 @@ Read the chapters in order; each one builds on the previous ones.
 - [[16 - Glossary]] — quick definitions of the terms used in these notes
 
 > [!info] Matching code
-> Repo: `capstone-project/model/`. Data types in `model/numpy/hwtypes/`, layers in
-> `model/numpy/layers/`, arithmetic helpers in `model/numpy/utils/`. The code-oriented summary is
-> `model/numpy/README.md`. Hardware module specs are in [[00 - Hardware Index]].
+> Repo: `capstone-project/model/`. Data types in `model/golden/hwtypes/`, layers in
+> `model/golden/layers/`, arithmetic helpers in `model/golden/utils/`. The code-oriented summary is
+> `model/golden/README.md`. Hardware module specs are in [[00 - Hardware Index]].

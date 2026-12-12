@@ -4,7 +4,7 @@ tags: [minilm, fpga, index]
 
 # MiniLM chỉ dùng số nguyên trên FPGA
 
-Bộ ghi chú này giải thích cách dự án tính **sentence embedding** và **điểm RAG** của MiniLM (`paraphrase-multilingual-MiniLM-L12-v2`) **chỉ bằng số nguyên**, đúng như phần cứng trên board KV260 sẽ làm. Mô hình NumPy trong repo (`model/numpy/`) là golden model cho RTL.
+Bộ ghi chú này giải thích cách dự án tính **sentence embedding** và **điểm RAG** của MiniLM (`paraphrase-multilingual-MiniLM-L12-v2`) **chỉ bằng số nguyên**, đúng như phần cứng trên board KV260 sẽ làm. Mô hình NumPy trong repo (`model/golden/`) là golden model cho RTL.
 
 Nên đọc các chương theo thứ tự, vì chương sau dựa trên các chương trước.
 
@@ -40,4 +40,4 @@ Nên đọc các chương theo thứ tự, vì chương sau dựa trên các ch�
 - [[16 - Thuật ngữ]] — định nghĩa nhanh các thuật ngữ dùng trong bộ ghi chú
 
 > [!info] Code tương ứng
-> Repo: `capstone-project/model/`. Kiểu dữ liệu nằm trong `model/numpy/hwtypes/`, các lớp nằm trong `model/numpy/layers/`, các hàm số học nằm trong `model/numpy/utils/`. Bản tóm tắt theo hướng code là `model/numpy/README.md`. Đặc tả các module phần cứng nằm trong [[00 - Hardware Index]].
+> Repo: `capstone-project/model/`. Kiểu dữ liệu nằm trong `model/golden/hwtypes/`, các lớp nằm trong `model/golden/layers/`, các hàm số học nằm trong `model/golden/utils/`. Bản tóm tắt theo hướng code là `model/golden/README.md`. Đặc tả các module phần cứng nằm trong [[00 - Hardware Index]].

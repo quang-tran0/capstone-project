@@ -12,7 +12,7 @@ This document describes how the software on the PS, written in Python with PYNQ 
 
 ## Offline Preparation
 
-The offline preparation is done once, on a PC, with the golden model in `model/numpy/`. Its purpose is to put the weights in the exact form in which the PL consumes them, so that no reformatting is needed at run time:
+The offline preparation is done once, on a PC, with the golden model in `model/golden/`. Its purpose is to put the weights in the exact form in which the PL consumes them, so that no reformatting is needed at run time:
 
 1. Quantize every weight matrix per output channel (`quantize_weight`).
 2. Build the *weight blob*: for every layer, the COL packets of table "Input stream, repeated `BATCH` times" (column scales, bias, $B$ beats) ready to stream, so a weight job is one zero-copy MM2S transfer. Layer $l$ starts at $l\cdot\mathtt{0x20\_0000}$ (table "Weight blob layout per layer").

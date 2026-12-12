@@ -139,7 +139,7 @@ uint32_t job_pack(const struct job_fields *f, uint8_t *dst) {
     return (uint32_t)(p - dst);
 }
 
-/* ---------------- reference (model/numpy/gemm_job.py) ---------------- */
+/* ---------------- reference (model/golden/gemm_job.py) ---------------- */
 
 uint32_t job_reference(const struct job_fields *f, int32_t *c) {
     uint32_t overflows = 0;

@@ -21,7 +21,7 @@ DESC_FMT = "<IIQ" + "I" * 18
 
 def tokenizer_json():
     from huggingface_hub import hf_hub_download
-    from model.numpy.config import MODEL_ID
+    from model.golden.config import MODEL_ID
     return Path(hf_hub_download(MODEL_ID, "tokenizer.json", local_files_only=True))
 
 

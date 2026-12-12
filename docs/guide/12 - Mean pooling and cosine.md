@@ -6,7 +6,7 @@ tags: [minilm, fpga, pooling, cosine, rag]
 
 ← [[11 - GELU and residual]] | Next: [[13 - rsqrt and reciprocal]] →
 
-Code: `model/numpy/layers/mean_pooling.py`, `model/numpy/utils/similarity.py`
+Code: `model/golden/layers/mean_pooling.py`, `model/golden/utils/similarity.py`
 
 After the 12 encoder layers, every token has a 384-dimensional vector. This chapter combines them
 into **one vector per sentence**, then compares two sentences with cosine to get the RAG score.

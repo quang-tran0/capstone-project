@@ -18,12 +18,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.layers.linear import Linear  # noqa: E402
-from model.numpy.utils.gelu import prepare_phi_lut  # noqa: E402
-from model.numpy.utils.int_quantize import reciprocal_m_lut  # noqa: E402
-from model.numpy.utils.reciprocal import prepare_reciprocal_lut  # noqa: E402
-from model.numpy.utils.rsqrt import prepare_rsqrt_lut  # noqa: E402
-from model.numpy.utils.softmax import prepare_exp2_lut  # noqa: E402
+from model.golden.layers.linear import Linear  # noqa: E402
+from model.golden.utils.gelu import prepare_phi_lut  # noqa: E402
+from model.golden.utils.int_quantize import reciprocal_m_lut  # noqa: E402
+from model.golden.utils.reciprocal import prepare_reciprocal_lut  # noqa: E402
+from model.golden.utils.rsqrt import prepare_rsqrt_lut  # noqa: E402
+from model.golden.utils.softmax import prepare_exp2_lut  # noqa: E402
 from sw.host.tpu_stream import SubJob, _col_packets, tiles  # noqa: E402
 
 MODEL_DESC_ADDR = 0x1F000000
@@ -74,7 +74,7 @@ def _i32(values):
 
 
 def build(model):
-    """model: model.numpy.model.SentenceEmbeddingModel. Returns an Image (desc included)."""
+    """model: model.golden.model.SentenceEmbeddingModel. Returns an Image (desc included)."""
     img = Image()
 
     # weights: [Wq | Wk | Wv] back to back is one job of N = 1152

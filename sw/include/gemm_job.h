@@ -1,5 +1,5 @@
 /* One GEMM job: stream packing (spec, section "Stream Format"), a C reference of the job
- * (spec Eq. 3.1, model/numpy/gemm_job.py) and the runner that drives tpu_top and axi_dma.
+ * (spec Eq. 3.1, model/golden/gemm_job.py) and the runner that drives tpu_top and axi_dma.
  */
 #ifndef GEMM_JOB_H
 #define GEMM_JOB_H

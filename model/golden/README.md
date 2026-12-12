@@ -2,7 +2,7 @@
 
 This folder simulates, **bit for bit**, how the FPGA (KV260) computes the sentence embedding and
 the RAG score of MiniLM (`paraphrase-multilingual-MiniLM-L12-v2`, weights taken from the float32
-`model/weights/model.onnx`). This model is the reference model (golden model) for the RTL.
+`pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx`). This model is the reference model (golden model) for the RTL.
 
 - **At run time only integer operations are used:** add, subtract, multiply, bit shift, compare,
   table lookup (LUT/ROM).
@@ -80,7 +80,7 @@ on bits.
 | `Q16` | signed 32 bits, `frac = 16`: the format of the residual stream |
 
 ```python
-from model.numpy.hwtypes import Int8, Q16, fixed_type
+from model.golden.hwtypes import Int8, Q16, fixed_type
 
 a = Int8([100, -50])
 x = Q16.from_float([1.5, -0.25])         # raw = [98304, -16384]
@@ -201,7 +201,7 @@ debugging.
 ### 1.8. Example: one element of `Linear`
 
 ```python
-from model.numpy.hwtypes import Fixed, Scale
+from model.golden.hwtypes import Fixed, Scale
 
 acc = Fixed.const(-26375)                         # INT8 x INT8 MAC sum
 scale = Scale.const(76, 12) * Scale.const(80, 16) # S_x * S_w -> m = 6080, n = 28
@@ -788,7 +788,7 @@ error back down after each block. See the detailed tables in `model/report.md` a
 
 ## 16. Running and testing
 
-Needs the file `model/weights/model.onnx`. Create the environment with `uv`:
+Needs the file `pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx`. Create the environment with `uv`:
 
 ```bash
 uv venv model/.venv --python 3.12
@@ -811,7 +811,7 @@ each encoder layer.
 **Run only the NumPy model and print a trace:**
 
 ```bash
-python model/numpy/main.py
+python model/golden/main.py
 ```
 
 **Tests:**

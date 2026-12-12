@@ -1,5 +1,5 @@
 // GT2: real MiniLM tiles of every job type (Q, K, V, score, context, attention dense,
-// FFN1, FFN2), exported by model/numpy/check_gemm_job.py --export-tiles. The NumPy
+// FFN1, FFN2), exported by model/golden/check_gemm_job.py --export-tiles. The NumPy
 // result in the file must equal both the SV model and the RTL, bit for bit.
 // +GT_VECTORS=<file>, default ../testcases/gemm_tile/vectors/gemm_tile_vectors.txt
 task automatic gt_vector_test();

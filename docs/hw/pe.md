@@ -163,7 +163,7 @@ $$
 
 i.e. **26 signed bits** are needed. 32 bits leave 6 bits of margin, so the accumulator **never
 overflows** with model data; R9 only describes behavior beyond this bound. The matching accumulator
-in the NumPy model is declared 32 bits (`ACCUMULATOR_BITS` in `model/numpy/layers/linear.py`).
+in the NumPy model is declared 32 bits (`ACCUMULATOR_BITS` in `model/golden/layers/linear.py`).
 
 **Hardware mapping:** the `(* use_dsp = "yes" *)` attribute asks Vivado to place the
 multiply-accumulate in a **DSP48E2** (27 × 18 multiply, 48-bit accumulate). Each PE uses 1 DSP; a

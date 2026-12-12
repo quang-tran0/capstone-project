@@ -15,7 +15,7 @@ This document describes how the accelerator is verified. Every block is verified
 Verification is organized in four levels, from single blocks to whole sentences on the board. Each level relies on the one below it, so that an error is found at the smallest level at which it can appear.
 
 - **Block level.** Self-checking SystemVerilog tests in `hw/testcases/<block>/`, each with a reference model written in SystemVerilog, run on one common testbench `hw/tb/testbench.sv` that instantiates the blocks and selects the test with `+TESTNAME`. Directed tests cover every requirement ID; they are followed by long random runs with random stalls, resets and clears, at several block sizes.
-- **Reference level.** `gemm_job` in `model/numpy` computes Eq. (job) from exactly the job fields and reproduces every `Linear`, score and context output of the golden model bit for bit on real tensors (T09, `model/numpy/check_gemm_job.py`).
+- **Reference level.** `gemm_job` in `model/golden` computes Eq. (job) from exactly the job fields and reproduces every `Linear`, score and context output of the golden model bit for bit on real tensors (T09, `model/golden/check_gemm_job.py`).
 - **Datapath level.** `gemm_tile` and above read input and expected-output vectors exported from the NumPy model (`hw/testcases/<block>/vectors/`) and compare every output word (figure "Golden-vector testbench for `gemm_tile` and above").
 - **System level.** Software on the PS runs whole sentences through the accelerator and compares the final embeddings of a fixed set of 100 sentences with the NumPy model (bit-exact, Q5) and with PyTorch (cosine $\ge 0.998$, Q6; minimum and mean reported).
 

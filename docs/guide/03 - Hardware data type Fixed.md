@@ -6,7 +6,7 @@ tags: [minilm, fpga, hwtypes]
 
 ← [[02 - Fixed-point numbers and Q format]] | Next: [[04 - Scale m·2^-n]] →
 
-Code: `model/numpy/hwtypes/fixed.py`
+Code: `model/golden/hwtypes/fixed.py`
 
 ## 3.1. Why a dedicated data type
 
@@ -52,7 +52,7 @@ The format is only metadata. Every operation works on `raw`, exactly as RTL work
 New types are made with `fixed_type`:
 
 ```python
-from model.numpy.hwtypes import Int8, Q16, fixed_type
+from model.golden.hwtypes import Int8, Q16, fixed_type
 
 a = Int8([100, -50])
 x = Q16.from_float([1.5, -0.25])        # raw = [98304, -16384]

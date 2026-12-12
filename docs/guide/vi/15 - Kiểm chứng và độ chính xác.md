@@ -16,7 +16,7 @@ tags: [minilm, fpga, verification]
 
 ## 15.2. Mô hình tham chiếu float
 
-`model/pytorch/main.py` dựng lại MiniLM bằng PyTorch và nạp trọng số từ `model.onnx`. Để chắc chắn mô hình này đúng, đầu ra của nó được so sánh với chính đồ thị ONNX (chạy bằng `onnx.reference.ReferenceEvaluator`):
+`model/float_ref/main.py` dựng lại MiniLM bằng PyTorch và nạp trọng số từ `model.onnx`. Để chắc chắn mô hình này đúng, đầu ra của nó được so sánh với chính đồ thị ONNX (chạy bằng `onnx.reference.ReferenceEvaluator`):
 
 | So sánh | Sai số tuyệt đối lớn nhất |
 |---|---|

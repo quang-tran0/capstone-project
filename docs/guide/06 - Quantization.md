@@ -6,7 +6,7 @@ tags: [minilm, fpga, quantization]
 
 ← [[05 - Number storage]] | Next: [[07 - Linear]] →
 
-Code: `model/numpy/utils/int_quantize.py`, `model/numpy/hwtypes/scale.py`
+Code: `model/golden/utils/int_quantize.py`, `model/golden/hwtypes/scale.py`
 
 **Quantization** converts a tensor into INT8 codes plus scales. This chapter answers three
 questions: how to choose a scale, how to compute the codes, and which elements share a scale.

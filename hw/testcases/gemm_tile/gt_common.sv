@@ -211,7 +211,7 @@ task automatic gt_run(input int valid_pct = 100, input int ready_pct = 100, inpu
     gt_tiles.delete();
 endtask
 
-// Read NumPy tiles written by model/numpy/check_gemm_job.py --export-tiles.
+// Read NumPy tiles written by model/golden/check_gemm_job.py --export-tiles.
 task automatic gt_read_vectors(input string path);
     int fd, n = 0, ka = 0, kb = 0, rr = 0, cc = 0, ee = 0;
     string line, full, tag, kind;

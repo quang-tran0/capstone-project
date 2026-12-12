@@ -1,6 +1,6 @@
 """Run the whole MiniLM sentence embedding with every matrix product on the KV260.
 
-The NumPy golden model (model/numpy) runs on the host and does what the PS does in the
+The NumPy golden model (model/golden) runs on the host and does what the PS does in the
 MVP: tokenizer, embedding, quantization, softmax, LayerNorm, GELU, residual and pooling.
 Every GEMM job (Q, K, V, score, context, attention dense, FFN1, FFN2 of the 12 layers) is
 sent to the board over JTAG and its result is used by the next step, so the embedding is
@@ -24,14 +24,14 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.config import DEFAULT_TEXT, HIDDEN_SIZE, MODEL_ID, MODEL_PATH  # noqa: E402
-from model.numpy.gemm_job import context_fields, linear_fields, score_fields  # noqa: E402
-from model.numpy.hwtypes import Fixed  # noqa: E402
-from model.numpy.layers import linear as linear_module  # noqa: E402
-from model.numpy.layers import self_attention as sa  # noqa: E402
-from model.numpy.model import SentenceEmbeddingModel  # noqa: E402
-from model.numpy.utils.fixed import FRAC_BITS, WIDE_BITS  # noqa: E402
-from model.numpy.utils.similarity import cosine_fixed  # noqa: E402
+from model.golden.config import DEFAULT_TEXT, HIDDEN_SIZE, MODEL_ID, MODEL_PATH  # noqa: E402
+from model.golden.gemm_job import context_fields, linear_fields, score_fields  # noqa: E402
+from model.golden.hwtypes import Fixed  # noqa: E402
+from model.golden.layers import linear as linear_module  # noqa: E402
+from model.golden.layers import self_attention as sa  # noqa: E402
+from model.golden.model import SentenceEmbeddingModel  # noqa: E402
+from model.golden.utils.fixed import FRAC_BITS, WIDE_BITS  # noqa: E402
+from model.golden.utils.similarity import cosine_fixed  # noqa: E402
 from sw.host.tpu_jtag import Board  # noqa: E402
 from sw.host.tpu_stream import (PackedJob, SubJob, _col_packets, _row_packets,  # noqa: E402
                                 pack_job, tiles, unpack_job)

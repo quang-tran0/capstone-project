@@ -18,10 +18,10 @@ The work has four layers, and they must stay consistent with each other:
 
 | Layer | Location | Role |
 | --- | --- | --- |
-| Golden model | `model/numpy/` | Bit-exact integer simulation of the FPGA datapath. RTL must match it. `gemm_job.py` is the reference for one GEMM job. |
+| Golden model | `model/golden/` | Bit-exact integer simulation of the FPGA datapath. RTL must match it. `gemm_job.py` is the reference for one GEMM job. |
 | RTL | `hw/rtl/` | SystemVerilog implementation of the PL core (`tpu_top`). |
 | Hardware specification | `docs/hw/` (Markdown) | System docs (interface, architecture and stream format, register map, programming model, verification plan, open issues) and one spec per block: interface, operation, requirement tables, results. |
-| Float baseline | `model/pytorch/`, `model/main.py` | Float32 reference and NumPy-vs-PyTorch report (`model/report.md`). |
+| Float baseline | `model/float_ref/`, `model/main.py` | Float32 reference and NumPy-vs-PyTorch report (`model/report.md`). |
 
 `docs/report/` is the capstone report (see Documents). `docs/decisions/` records the team's
 decisions and `docs/howto/` the procedures to redo (see Rules). `docs/guide/` explains the integer
@@ -179,18 +179,19 @@ make synth BLOCK=<block> [MHZ=200]
 ### Python
 
 ```bash
-# model/ (golden model + float baseline): requires model/weights/model.onnx (not tracked)
+# model/ (golden model + float baseline): requires pretrained/paraphrase-multilingual-MiniLM-L12-v2/
+#   (Hugging Face download, not tracked; paths in model/golden/config.py)
 uv venv model/.venv --python 3.12
 uv pip install --python model/.venv -r model/requirements.txt
 python model/main.py                 # interactive prompts; writes model/report.md
-python model/numpy/main.py           # golden model only, prints a trace
-python model/numpy/check_gemm_job.py # GEMM job reference checks
+python model/golden/main.py           # golden model only, prints a trace
+python -m model.golden.check_gemm_job # GEMM job reference checks (run as a module)
 ```
 
 `model/requirements.txt` pins `transformers` 5.x. `model/pyproject.toml` / `uv.lock` belong to the
 `model_quant` study and need `transformers` <5, so the two dependency sets conflict; keep them in
-separate environments. Scripts never download weights: local weights are in `models/` and
-`model/weights/`.
+separate environments. Scripts never download weights: the pre-trained models downloaded from Hugging Face are in
+`pretrained/` (untracked, kept unmodified), and `model/golden/config.py` holds their paths.
 
 ### Documents (LaTeX, pdfLaTeX + BibTeX)
 
@@ -212,12 +213,12 @@ make distclean        # all of the above
 ```
 
 None of them touches tracked files, `hw/synth/reports/`, `temp/`, virtual environments or weights.
-Do not use `git clean -X` at the root: it would delete `.venv/`, `models/`, `model/weights/` and
+Do not use `git clean -X` at the root: it would delete `.venv/`, `pretrained/` and
 the maintainer's ignored notes in `docs/`.
 
 ### Stale material to ignore
 
-- `model/numpy/README.md` mentions `model.test_numpy_model` and `docs/integer_arithmetic.md`, which
+- `model/golden/README.md` mentions `model.test_numpy_model` and `docs/integer_arithmetic.md`, which
   are not in the repo. The arithmetic write-up lives in `docs/guide/`.
 - The LaTeX design specification `docs/draft/` was removed; its content now lives in `docs/hw/`
   and its last version is in commit `95bce58`.
@@ -236,12 +237,12 @@ the maintainer's ignored notes in `docs/`.
 - At runtime, only integer add/sub/mul/shift/compare/LUT are allowed. Division, sqrt, `exp` and
   floats belong only in offline preparation (`prepare_*`, `quantize_weight`, layer `__init__`).
 
-### Golden model (`model/numpy/`)
+### Golden model (`model/golden/`)
 
 `hwtypes/` provides `Fixed` and `Scale`: every runtime value carries a declared width and follows
 HDL width-growth rules, and `.resize(bits, name=...)` is the equivalent of declaring a register
 (raises on overflow by default). Bare `int64` arithmetic in the runtime path defeats this check.
-`model/numpy/README.md` maps each layer to its formulas, registers, LUTs and widths.
+`model/golden/README.md` maps each layer to its formulas, registers, LUTs and widths.
 
 When RTL needs to deviate (for example narrowing the ~55-bit quantizer product to fit a DSP48E2's
 27x18 multiplier), change the NumPy model first so the two stay bit-exact.
@@ -290,6 +291,6 @@ standing decision from the team goes into those files in the same change.
 ### Integrity (report and specs)
 
 Numbers come only from the repo: `hw/synth/reports/` for timing and resources, `model/report.md`
-for accuracy, `model/numpy/` for formats and widths. Cite only sources that have been verified to
+for accuracy, `model/golden/` for formats and widths. Cite only sources that have been verified to
 exist, and only for what they contain. Never invent facts about people (acknowledgements, lenders,
 committee); leave a `\note{}` instead.

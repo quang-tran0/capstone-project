@@ -6,7 +6,7 @@ tags: [minilm, fpga, rsqrt, reciprocal]
 
 ← [[12 - Mean pooling và cosine]] | Tiếp: [[14 - Độ rộng bit và ánh xạ lên FPGA]] →
 
-Code: `model/numpy/utils/rsqrt.py`, `model/numpy/utils/reciprocal.py`
+Code: `model/golden/utils/rsqrt.py`, `model/golden/utils/reciprocal.py`
 
 Mô hình cần hai phép toán mà FPGA không có:
 

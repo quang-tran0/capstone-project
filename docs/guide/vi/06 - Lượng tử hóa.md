@@ -6,7 +6,7 @@ tags: [minilm, fpga, quantization]
 
 ← [[05 - Lưu trữ số]] | Tiếp: [[07 - Lớp Linear]] →
 
-Code: `model/numpy/utils/int_quantize.py`, `model/numpy/hwtypes/scale.py`
+Code: `model/golden/utils/int_quantize.py`, `model/golden/hwtypes/scale.py`
 
 **Lượng tử hóa** (quantization) chuyển một tensor thành các mã INT8 kèm scale. Chương này trả lời ba câu hỏi: chọn scale thế nào, tính mã thế nào, và những phần tử nào dùng chung một scale.
 

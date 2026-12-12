@@ -6,9 +6,9 @@ from transformers import AutoTokenizer
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from model.numpy.config import DEFAULT_TEXT, MODEL_ID, MODEL_PATH
-from model.numpy.model import SentenceEmbeddingModel
-from model.numpy.utils.fixed import FRAC_BITS
+from model.golden.config import DEFAULT_TEXT, MODEL_ID, MODEL_PATH
+from model.golden.model import SentenceEmbeddingModel
+from model.golden.utils.fixed import FRAC_BITS
 
 
 def main():

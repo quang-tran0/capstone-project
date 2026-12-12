@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.numpy.config import MODEL_ID  # noqa: E402
+from model.golden.config import MODEL_ID  # noqa: E402
 from sw.host import tokenizer_image  # noqa: E402
 from sw.host.chunker import chunk_file  # noqa: E402
 

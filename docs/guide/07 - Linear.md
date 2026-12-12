@@ -6,7 +6,7 @@ tags: [minilm, fpga, linear]
 
 ← [[06 - Quantization]] | Next: [[08 - Embedding]] →
 
-Code: `model/numpy/layers/linear.py`
+Code: `model/golden/layers/linear.py`
 
 `Linear` accounts for almost all of MiniLM's computation: each encoder layer has 6 of them (Q, K,
 V, attention output, FFN dense1, FFN dense2). On the FPGA this is the job of the **systolic array**.

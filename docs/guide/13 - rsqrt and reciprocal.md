@@ -6,7 +6,7 @@ tags: [minilm, fpga, rsqrt, reciprocal]
 
 ← [[12 - Mean pooling and cosine]] | Next: [[14 - Bit widths and FPGA mapping]] →
 
-Code: `model/numpy/utils/rsqrt.py`, `model/numpy/utils/reciprocal.py`
+Code: `model/golden/utils/rsqrt.py`, `model/golden/utils/reciprocal.py`
 
 The model needs two operations the FPGA does not have:
 

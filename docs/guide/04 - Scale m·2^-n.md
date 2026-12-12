@@ -6,7 +6,7 @@ tags: [minilm, fpga, hwtypes, scale]
 
 ← [[03 - Hardware data type Fixed]] | Next: [[05 - Number storage]] →
 
-Code: `model/numpy/hwtypes/scale.py`
+Code: `model/golden/hwtypes/scale.py`
 
 ## 4.1. What a scale is
 

@@ -47,10 +47,11 @@ model/model_quant/outputs/*
 
 # Python environments and caches
 .venv/
+.venv-gpu/
 .pytest_cache/
 __pycache__/
 *.py[cod]
 
-# Local Hugging Face weights (large, reproducible external input)
-/models/
+# Pre-trained models downloaded from Hugging Face (large, reproducible external input)
+/pretrained/
 

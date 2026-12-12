@@ -6,7 +6,7 @@ tags: [minilm, fpga, layernorm]
 
 ← [[09 - Self-attention and softmax]] | Next: [[11 - GELU and residual]] →
 
-Code: `model/numpy/layers/int_layer_norm.py`
+Code: `model/golden/layers/int_layer_norm.py`
 
 LayerNorm appears 25 times in MiniLM (1 after the embedding, 2 in each encoder layer). The
 original formula needs a division and a square root, neither of which exists on the integer

@@ -6,8 +6,8 @@ tags: [minilm, fpga, gelu, residual]
 
 ← [[10 - LayerNorm]] | Next: [[12 - Mean pooling and cosine]] →
 
-Code: `model/numpy/utils/gelu.py`, `model/numpy/layers/feed_forward.py`,
-`model/numpy/layers/attention_output.py`
+Code: `model/golden/utils/gelu.py`, `model/golden/layers/feed_forward.py`,
+`model/golden/layers/attention_output.py`
 
 ## 11.1. The FFN block
 

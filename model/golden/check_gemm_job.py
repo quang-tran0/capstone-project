@@ -6,8 +6,8 @@ attention dense, FFN dense1, dense2), every attention score and every context.
 Each result must equal the model bit for bit. Also reports the range of every
 field, to check the widths of the job registers.
 
-    python -m model.numpy.check_gemm_job          (from the repository root)
-    python -m model.numpy.check_gemm_job --export hw/testcases/rescale_unit/vectors/rescale_vectors.txt
+    python -m model.golden.check_gemm_job          (from the repository root)
+    python -m model.golden.check_gemm_job --export hw/testcases/rescale_unit/vectors/rescale_vectors.txt
 
 --export also writes PER_KIND random elements of every job type (acc, fields,
 bias, expected result) as test vectors for the rescale_unit RTL (T12).

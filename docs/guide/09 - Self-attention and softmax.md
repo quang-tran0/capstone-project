@@ -6,7 +6,7 @@ tags: [minilm, fpga, attention, softmax]
 
 ← [[08 - Embedding]] | Next: [[10 - LayerNorm]] →
 
-Code: `model/numpy/layers/self_attention.py`, `model/numpy/utils/softmax.py`
+Code: `model/golden/layers/self_attention.py`, `model/golden/utils/softmax.py`
 
 ## 9.1. Original formula
 
