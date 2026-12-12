@@ -85,6 +85,9 @@ DEFAULT_PASSAGES = (
     "Python là ngôn ngữ lập trình phổ biến trong học máy nhờ cú pháp dễ đọc và hệ sinh thái thư "
     "viện phong phú. Các thư viện như NumPy, PyTorch và scikit-learn giúp xây dựng, huấn luyện và "
     "đánh giá mô hình nhanh chóng.",
+    "Chó là động vật có vú được con người thuần hóa từ hàng nghìn năm trước. Chúng có khứu giác rất "
+    "nhạy, trung thành với chủ và dễ huấn luyện, nên thường được nuôi để giữ nhà, chăn gia súc, tìm "
+    "kiếm cứu nạn hoặc làm bạn đồng hành trong gia đình.",
 )
 
 
