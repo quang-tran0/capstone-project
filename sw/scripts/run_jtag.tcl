@@ -58,6 +58,19 @@ proc tpu_load {{xsa ""} {elf ""}} {
     puts "runner started on A53 #0"
 }
 
+# Only the runner on A53 #0 (bitstream, PS setup and DDR content kept).
+proc tpu_load_runner {{elf ""}} {
+    global _tpu_sw_dir
+    if {$elf eq ""} { set elf "$_tpu_sw_dir/build/tpu_runner.elf" }
+    if {[catch {targets}]} { connect }
+    targets -set -nocase -filter {name =~ "*A53*#0"}
+    catch {stop}
+    rst -processor
+    dow $elf
+    con
+    puts "runner reloaded on A53 #0"
+}
+
 # Run directly; the host tool sets ::tpu_no_autorun before sourcing this file.
 if {![info exists ::tpu_no_autorun]} {
     tpu_load

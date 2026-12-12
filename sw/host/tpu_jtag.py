@@ -95,6 +95,12 @@ class Board:
         self.x.run(f"set ::tpu_no_autorun 1; source {{{script}}}")
         self.x.run(f"tpu_load {{{xsa or ''}}} {{{elf or ''}}}", timeout=300)
 
+    def load_runner(self, elf=None):
+        """Only the runner (bitstream, PS setup and DDR content are kept)."""
+        script = SW_DIR / "scripts/run_jtag.tcl"
+        self.x.run(f"set ::tpu_no_autorun 1; source {{{script}}}")
+        self.x.run(f"tpu_load_runner {{{elf or ''}}}", timeout=120)
+
     def _mem_target(self):
         self.x.run('targets -set -nocase -filter {name =~ "APU*"}')
 
