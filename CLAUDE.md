@@ -23,7 +23,8 @@ The work has four layers, and they must stay consistent with each other:
 | Hardware specification | `docs/hw/` (Markdown) | System docs (interface, architecture and stream format, register map, programming model, verification plan, open issues) and one spec per block: interface, operation, requirement tables, results. |
 | Float baseline | `model/pytorch/`, `model/main.py` | Float32 reference and NumPy-vs-PyTorch report (`model/report.md`). |
 
-`docs/report/` is the capstone report (see Documents). `docs/guide/` explains the integer
+`docs/report/` is the capstone report (see Documents). `docs/decisions/` records the team's
+decisions and `docs/howto/` the procedures to redo (see Rules). `docs/guide/` explains the integer
 arithmetic in Vietnamese. `docs/hw/00 - Hardware Index.md` is the entry point of the hardware specs and the module status table.
 
 `model/model_quant/` is a separate, earlier-stage CPU study of a different scheme (static per-tensor
@@ -68,6 +69,27 @@ modules are verified, synthesized and reported as above.
 The repo owner (the configured git user) is the only author. Do not add `Co-Authored-By` or any
 AI attribution line (such as "Generated with Claude Code") to commit messages or PR descriptions.
 Commit or push only when asked.
+
+### Write down what others must be able to redo
+
+Other members run their own agents, which see only the repository: not this chat, not personal
+memory (`~/.claude/`), not `CLAUDE.local.md`, not the ignored `docs/TODO.md`. When a piece of
+work is important, record it in a tracked Markdown file in the same commit:
+
+- A **decision** (a design, interface, format, tool or team-rule choice, or anything someone
+  might later ask "why?" about) goes in `docs/decisions/NNNN-<topic>.md`, NNNN being the next
+  free four-digit number: date, context, decision, reasons, consequences, affected files.
+  Template and index: `docs/decisions/README.md`. A replaced decision gets a new record; the old
+  one is marked `Superseded by NNNN`, never rewritten.
+- A **procedure** that took effort to get right (board bring-up, block design, tool setup,
+  workarounds) goes in `docs/howto/<topic>.md`: tool versions, exact commands, expected output,
+  problems met and their fixes. Template and index: `docs/howto/README.md`.
+- Hardware specs stay in `docs/hw/`, report decisions in `docs/report/guidelines/`; link to them
+  instead of copying. A standing rule for agents also goes in this file.
+
+Write so that an agent with no prior context can redo the work from the file alone. Update the
+index of the folder in the same commit. Never put passwords, keys, tokens or personal data in
+these files. Say in the reply which file was written.
 
 ## Commands
 

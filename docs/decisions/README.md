@@ -1,0 +1,52 @@
+# Decision records
+
+One short file per important decision: a design, interface, format, tool or team-rule choice, or
+anything someone might later ask "why?" about. Each file lets a member, or an agent on another
+machine, understand the decision and act on it without the chat in which it was taken.
+
+## Naming
+
+`NNNN-<topic>.md`: a four-digit sequence number (the next free one), then a few words in
+kebab-case. Numbers are never reused or changed. When a decision is replaced, write a new record
+and set the old one's status to `Superseded by NNNN`.
+
+## Index
+
+| No. | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-spec-in-markdown.md) | Hardware specs in Markdown in `docs/hw/`; LaTeX draft removed | Accepted |
+| [0002](0002-rtl-comment-only-changes.md) | Comment-only RTL changes need no new post-route run | Accepted |
+| [0003](0003-pdf-name-group-code.md) | Report PDF named after the group code `HK261-DAGD1-579` | Accepted |
+
+Add a row here in the same commit as the new record.
+
+## Template
+
+```markdown
+# NNNN. <Decision in a few words>
+
+- Date: YYYY-MM-DD
+- Status: Accepted | Superseded by NNNN
+- Decided by: <the team / who asked>
+
+## Context
+
+What problem or question led to the decision; what was true at the time.
+
+## Decision
+
+What was chosen, stated so that it can be applied without the chat.
+
+## Reasons
+
+Why this option and not the alternatives that were considered.
+
+## Consequences
+
+What changes because of it: files, rules, commands; what to watch out for.
+
+## Affected files
+
+- `path/one`
+- `path/two`
+```
