@@ -408,55 +408,138 @@ of \SI{0.490}{\nano\second} and uses 14\,011 \acp{lut}, 13\,060 \acp{ff}, 304 \a
 
 \section{Software}\label{sec:impl-software}
 
-The software on the \ac{ps} has been designed but not yet implemented on the board; this section
-describes the flow that it follows. It is written in Python with PYNQ and works in three phases.
+The software of this phase runs on the \ac{ps} without an operating system. The board was used
+without a boot medium for Kria Ubuntu, so the design of \cref{sec:design-overview}, with Python and
+PYNQ, was replaced by a bare-metal program in C, the \emph{runner}, which is loaded over the
+\ac{jtag} port of the board. The runner executes the complete model: it computes every integer
+operator of the golden model on one Cortex-A53 core and sends every matrix product to the \ac{pl}
+as a \ac{gemm} job. A host PC is needed only to load the board and, in the measurements, to send
+token identifiers and read the results back. The source code is in \file{sw/}.
 
-\paragraph{Offline preparation.} Once, on a PC, the golden model quantizes every weight matrix per
-output channel and builds the \emph{weight blob}: for every layer, the COL packets of
-\cref{tab:stream-in} for the four weight products, ready to stream, so that a weight job is a
-single zero-copy \ac{mm2s} transfer (\cref{tab:blob}). The embedding tables, the LayerNorm
-constants and the lookup tables stay in ordinary \ac{ps} memory; the \ac{pl} never reads them.
+\subsection{Loading the Board}\label{sec:impl-sw-load}
+
+\Cref{tab:sw-load} lists the steps that load the board, which are those of a bare-metal debug
+session in the Vitis tools. They work in any boot mode, so the board needs nothing but its
+power supply and the \ac{jtag} cable.
 
 \begin{table}[H]
   \centering
-  \caption{Weight blob layout per layer}
+  \caption{Loading the board over JTAG}
+  \label{tab:sw-load}
+  \small
+  \begin{tabularx}{\linewidth}{@{}r X@{}}
+    \toprule
+    \textbf{Step} & \textbf{Action}\\
+    \midrule
+    1 & Reset the whole \acs{soc} and program the bitstream into the \acs{pl}.\\
+    2 & Initialize the \acs{ps} (clocks, \acs{ddr} controller, multiplexed I/O) with the
+        \texttt{psu\_init} script exported with the hardware, then remove the isolation between
+        \acs{ps} and \acs{pl} and release the \acs{pl} reset.\\
+    3 & Load the runner (an ELF file) into \acs{ddr} at
+        \hex{1000_0000} and start it on core 0 at the highest exception level.\\
+    4 & The runner starts the system counter, enables the \acs{mmu} and the caches, and runs a
+        self-test of seven random \acs{gemm} jobs against a C reference of the job.\\
+    5 & The host writes the model image into \acs{ddr} (\cref{sec:impl-sw-image}); the runner
+        checks it and waits for commands.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The host and the runner communicate through a mailbox in a non-cacheable region of \ac{ddr}: the
+host writes a command and increments a sequence number, and the runner answers by copying the
+sequence number once the command is done. The runner keeps a copy of everything it prints on the
+\ac{uart} in the same region, so that the host can read it over \ac{jtag}.
+
+\paragraph{Caches and the DMA.} The runner maps the first \SI{2}{\giga\byte} of \ac{ddr} as normal
+write-back memory and the peripherals as device memory. The \ac{dma} reaches \ac{ddr} through
+\texttt{S\_AXI\_HP0\_FPD}, which does not snoop the caches of the \ac{ps}, so the runner cleans the
+input stream from the data cache before each job and invalidates the result buffer before and
+after it. One error of this kind was found on the board: invalidating the caches at start-up,
+without cleaning them first, discarded data that the host had written over \ac{jtag} and that was
+still held in the shared L2 cache. The runner now cleans and invalidates them, and checks the whole
+model image against a checksum before using it.
+
+\subsection{Model Image}\label{sec:impl-sw-image}
+
+Everything that the \ac{ps} and the \ac{pl} read from memory is built once, on the host, from the
+golden model, so that every constant has the same bits as in the golden model. The image
+(\SI{126}{\mega\byte} including the tokenizer) consists of:
+
+\begin{itemize}
+  \item the \emph{weight blob}: for every layer, the COL packets of \cref{tab:stream-in} for the four
+        weight products, ready to be streamed by the \ac{dma} without any copy
+        (\cref{tab:blob});
+  \item the three embedding tables as INT8 codes with a scale per row, of which the word table
+        alone takes \SI{96}{\mega\byte};
+  \item the $\gamma$ and $\beta$ constants of the 25 LayerNorms and the five lookup tables of the
+        golden model ($1/\sqrt{m}$, $1/m$, $2^{-f}$, $\Phi$ and the reciprocal of the scale
+        mantissa);
+  \item the tables of the tokenizer (\cref{sec:impl-sw-console}).
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Weight blob per layer}
   \label{tab:blob}
   \small
-  \begin{tabular}{@{}l l r r@{}}
+  \begin{tabular}{@{}l r r@{}}
     \toprule
-    \textbf{Offset in layer} & \textbf{Product} & \textbf{Column tiles $\times$ beats} & \textbf{Size (B)}\\
+    \textbf{Product} & \textbf{Column tiles $\times$ beats} & \textbf{Size (B)}\\
     \midrule
-    \hex{00_0000} & QKV ($W_q$, $W_k$, $W_v$ along $N$) & $72\times390$  & 449\,280\\
-    \hex{07_0000} & Attention output                    & $24\times390$  & 149\,760\\
-    \hex{0A_0000} & \acs{ffn}1                          & $96\times390$  & 599\,040\\
-    \hex{14_0000} & \acs{ffn}2                          & $24\times1542$ & 592\,128\\
+    QKV ($W_q$, $W_k$, $W_v$ along $N$) & $72\times390$  & 449\,280\\
+    Attention output                    & $24\times390$  & 149\,760\\
+    \acs{ffn}1                          & $96\times390$  & 599\,040\\
+    \acs{ffn}2                          & $24\times1542$ & 592\,128\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Each layer occupies 1\,790\,208 bytes, or \SI{21.48}{\mega\byte} for the 12 layers, and layer $l$
-starts at offset $l\cdot\hex{20_0000}$.
+Each layer occupies 1\,790\,208 bytes, or \SI{21.48}{\mega\byte} for the 12 layers. Because the
+packets of $W_q$, $W_k$ and $W_v$ follow each other in memory, the three projections run as one job
+with $N = 1152$.
 
-\paragraph{Initialization.} When the application starts, it loads the overlay, maps the registers
-of the TPU top and of the \ac{dma}, allocates the weight blob and the two job buffers once in
-physically contiguous \ac{cma} memory (\SI{25.5}{\mebi\byte} in total), and soft-resets the
-accelerator.
+\subsection{Integer Operators in C}\label{sec:impl-sw-ops}
 
-\paragraph{Running one job.} Every matrix product is executed as one job in five steps: the \ac{ps}
-quantizes the \qf{16} input per token and writes the ROW packets into the input buffer; it writes
-the dimension registers and \reg{CTRL.START}; it starts the \ac{s2mm} transfer of the results and the
-\ac{mm2s} transfers of the input buffer and, for a weight job, of the weight slice; it waits for the
-\ac{dma} and for \reg{STATUS.DONE} and checks the error flags; and it reads the results, dropping
-padded rows and columns. An encoder layer consists of six jobs, so one sentence requires 72 jobs.
-
-\paragraph{One sentence end to end.} \Cref{fig:sentence-flow} shows the processing of one sentence,
-with the jobs of the \ac{pl} shaded. Between jobs, the \ac{ps} quantizes the \qf{16} results to INT8
-codes: the hidden state and the LayerNorm outputs per token, $Q$ and $K$ per token, $V$ per channel,
-the softmax probabilities, the context and the \ac{gelu} output.
+The operators of the \ac{ps} are a direct translation of the golden model into C: the embedding
+lookup, the runtime quantization with the reciprocal table of the scale mantissa, the integer
+LayerNorm with its $1/\sqrt{x}$ table and Newton step, the integer softmax with its $2^{-f}$ table,
+the reciprocal $1/(127E)$ that becomes the row field of the context job, the \ac{gelu} with its
+$\Phi$ table, the residual additions, the mean pooling and the integer cosine. All of them use
+64-bit integer arithmetic only. Between the operators, the runner packs the INT8 operands into the
+stream format of \cref{sec:design-job}, starts the job and reads the \qf{16} results back from the
+output stream. One sentence takes 72 jobs, six per layer, as shown in \cref{fig:sentence-flow}.
 
 \begin{figure}[H]
   \centering
   \input{figures/sentence_flow}
-  \caption{Flow of one sentence in the MVP (PL jobs shaded)}
+  \caption{Flow of one sentence (PL jobs shaded)}
   \label{fig:sentence-flow}
 \end{figure}
+
+The C code is checked twice. On the host, it is compiled natively and run with a software model
+of the \ac{pl} that decodes the input stream exactly as the hardware does, so that the packing is
+checked as well; its embeddings and cosines match the golden model bit for bit on five sentences
+of 3 to 27 tokens (\file{sw/results/test_minilm.txt}). On the board, the embeddings are compared
+with the golden model sentence by sentence (\cref{sec:eval-system}).
+
+For the comparison of \cref{sec:eval-performance}, the runner can also execute the \ac{gemm} jobs on
+the \ac{cpu}: a C function reads the same streams and computes the same results, with the
+multiply-accumulate vectorized for the Arm \ac{simd} unit (NEON) by the compiler. It is likewise
+bit-exact (\file{sw/results/test_minilm_cpu_gemm.txt}).
+
+\subsection{Tokenizer and Question Console}\label{sec:impl-sw-console}
+
+To answer questions without a host, the runner also contains the tokenizer of the model, a
+SentencePiece Unigram model with 250\,002 pieces, written in C as the HuggingFace
+\texttt{tokenizers} library executes it: Unicode normalization with the precompiled character map
+of the model, applied per grapheme cluster, splitting at white space, a Viterbi search over the
+piece scores, and the special tokens at both ends. On 207 texts, including Vietnamese in composed
+and decomposed form, full-width characters, emoji sequences and source code, its token identifiers
+are identical to those of the reference tokenizer (\file{sw/results/test_tokenizer.txt}).
+
+On top of the tokenizer and the model, a console on the \ac{uart} of the board turns the runner
+into a small retrieval system. A document is split on the host into chunks of at most 128 tokens,
+each starting with the title of its section; the board tokenizes and embeds every chunk and keeps
+the embeddings in memory. A question typed on the console is then tokenized, embedded and scored
+against every chunk with the integer cosine, and the best chunks are printed together with the time
+of each step. Further chunks can be added from the console.

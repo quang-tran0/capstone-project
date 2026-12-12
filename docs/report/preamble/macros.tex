@@ -53,3 +53,9 @@
 
 % Small grey one-line description under a module name inside a figure box.
 \newcommand{\desctext}[1]{{\scriptsize\color{black!70}#1}}
+
+% Rows of a table generated into tables/ (sw/host/report_tables.py), inside tabular: the TeX
+% primitive \@@input is expandable, unlike \input, so it does not break the alignment.
+\makeatletter
+\newcommand{\inputtable}[1]{\@@input tables/#1.tex }
+\makeatother

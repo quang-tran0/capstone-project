@@ -50,8 +50,10 @@ requirement tables of the specification of each block in \file{docs/hw/}.
         of every shape, weight job as two transfers, $\reg{BATCH} = 12$, overflow,
         \reg{PROTO_ERR}, soft reset; 16 real MiniLM tiles of all job types as jobs, bit-exact. &
         passed\\
-  T17 & board & 100 reference sentences: bit-exact with the golden model, cosine $\ge 0.998$ with
-        PyTorch. & not started\\
+  T17 & board & Whole sentences on the board: bit-exact with the golden model, cosine $\ge 0.998$
+        with PyTorch. Run on 79 sentences of a course chapter and 6 benchmark sentences: all
+        bit-exact; cosine 0.99518 to 0.99945, 21 of 79 below 0.998 (\cref{sec:eval-system}). The
+        fixed set of 100 sentences remains. & partly passed\\
   T18 & \module{gemm_ctrl} & GC1--GC8 in a harness of the real loader, buffers, tile and packer:
         random jobs, \reg{BATCH} up to 12, back-pressure, reset, $K = 1536$, tile period $K + 49$;
         8 of 11 injected bugs caught, 3 equivalent. & passed\\

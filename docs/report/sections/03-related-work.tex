@@ -44,7 +44,10 @@ transfers between the \ac{ps} and the \ac{pl}. This observation is relevant to t
 which keeps the activation matrix of a job on chip so that each weight byte crosses the memory
 interface only once (\cref{sec:design-memory}). A broader survey of hardware accelerators for
 transformer-based large language models, on \acp{fpga} and other platforms, is given by Koilia and
-Kachris~\cite{koilia2024survey}.
+Kachris~\cite{koilia2024survey}. NPE~\cite{khan2021npe} takes a different route: a
+software-programmable overlay processor with a matrix-multiply unit and a vector unit for the
+nonlinear functions, which the authors report meets real-time latency targets for BERT at about
+four times lower power than \acp{cpu}.
 \Cref{tab:related} summarizes the works discussed above.
 
 \begin{table}[H]
@@ -71,6 +74,57 @@ Kachris~\cite{koilia2024survey}.
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\paragraph{Reported results.} \Cref{tab:related-results} collects the figures that the works
+closest to this project report, together with the conditions under which they were obtained. The
+models, sequence lengths, precisions and boards differ, and none of the papers gives enough data to
+normalize its results to the model of this project, so the figures are reproduced as published and
+are not converted. The results of this work are those of \cref{sec:evaluation}; they are listed
+here so that the conditions can be compared.
+
+\begin{table}[H]
+  \centering
+  \caption{Results reported by related work, as published}
+  \label{tab:related-results}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth}
+      >{\raggedright\arraybackslash}p{0.17\linewidth} >{\raggedright\arraybackslash}X
+      >{\raggedright\arraybackslash}p{0.24\linewidth}@{}}
+    \toprule
+    \textbf{Work} & \textbf{Platform} & \textbf{Workload and precision} & \textbf{Reported result}\\
+    \midrule
+    FQ-BERT~\cite{liu2021fqbert} & ZCU102 and ZCU111, \SI{214}{\mega\hertz} & BERT, sequence
+      length 128, batch 1; 4-bit weights, 8-bit activations, softmax and LayerNorm in the
+      \acs{fpga}; 1\,751 of 2\,520 \acs{dsp} slices on ZCU102 & \SI{43.89}{\milli\second} at
+      \SI{9.8}{\watt} (ZCU102); \SI{23.79}{\milli\second} at \SI{13.2}{\watt} (ZCU111);
+      \SI{145.06}{\milli\second} on an Intel Core i7-8700\\
+    Li and Chen~\cite{li2025kv260} & KV260, \SI{100}{\mega\hertz}, PYNQ & $Q$, $K$, $V$ projections
+      of DistilBERT; INT8 with a fixed scale; $32\times32$ \acs{mac} array, 1\,040 of 1\,248
+      \acs{dsp} slices & $768\times3072$ product in \SI{9.67}{\milli\second}, 7.0 times faster
+      than PyTorch on the Cortex-A53; about 2 times end to end\\
+    Feretzakis and Papaspyridis~\cite{feretzakis2026npu} & Raspberry Pi 5 with a Hailo-8L
+      \acs{npu} & all-MiniLM-L6-v2 (6 layers) sentence embeddings, windows of up to 128 tokens,
+      batch 1; INT8 & \SI{14.3}{\milli\second} per embedding (median); cosine with float32:
+      median 0.917, minimum 0.769\\
+    This work & KV260, \SI{200}{\mega\hertz}, bare metal & \modelname{} (12 layers), up to 128
+      tokens, batch 1; INT8 with per-token and per-channel scales; 304 \acs{dsp} slices &
+      \SI{390}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} at 127 tokens;
+      embeddings bit-exact with the golden model\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Three points stand out. First, the two \ac{fpga} designs that report the latency of a whole
+BERT model, FQ-BERT and NPE, use far larger devices and most of their \ac{dsp} slices, and FQ-BERT
+also runs the nonlinear operators in the \ac{fpga}; this project uses a quarter of the \ac{dsp}
+slices of a smaller device and leaves those operators to one core of the \ac{ps}, which is where
+its latency goes. Second, the closest work on the same board accelerates only three of the
+products of one model and observes a much smaller gain end to end than for the products alone,
+the same effect that makes the software on the \ac{ps} the bottleneck here. Third, the sentence
+embeddings computed by an edge \ac{npu} in INT8 deviate noticeably from the float32 model, with a
+median cosine of 0.917, whereas the per-token and per-channel scales of this project keep the
+embeddings at a cosine of at least 0.995 on the 79 sentences measured on the board
+(\cref{sec:eval-accuracy}).
 
 \paragraph{Hardware for retrieval.} Chameleon~\cite{jiang2024chameleon} accelerates the vector
 search of a \ac{rag} system on \acp{fpga}, while the language model runs on \acp{gpu}. It speeds up

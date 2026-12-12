@@ -126,6 +126,10 @@ them. Its contributions are the following:
         self-checking tests, the complete core reproduces real MiniLM tiles bit for bit, and it
         meets its \SI{200}{\mega\hertz} target after place and route on the KV260 device
         (\cref{sec:evaluation}).
+  \item \textbf{A complete system measured on the board.} Bare-metal software runs the whole
+        model, including the tokenizer, on the board; its embeddings are bit-exact with the golden
+        model, and its latency and accuracy are measured and compared with general-purpose
+        processors and with published accelerators (\cref{sec:eval-performance,sec:eval-cpu}).
 \end{enumerate}
 
 \section{Report Structure}\label{sec:structure}
@@ -137,5 +141,6 @@ target platform. \Cref{sec:related-work} reviews related work and positions the 
 number formats, the \ac{gemm} job, the datapath and the memory organization. \Cref{sec:implementation}
 describes the implementation of the golden model, of every hardware block and of the software flow.
 \Cref{sec:evaluation} reports the verification, the accuracy, the timing and resource results and
-the estimated performance. \Cref{sec:conclusion} concludes the report and outlines future work.
+the performance measured on the board. \Cref{sec:conclusion} concludes the report and sets out the
+plan for the second phase.
 The register map and the complete test plan are given in the appendices.

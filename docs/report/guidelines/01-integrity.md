@@ -12,6 +12,13 @@
 | Độ chính xác (cosine, sai số) | `model/report.md`, chạy `model/main.py` |
 | Định dạng số, độ rộng bit | `model/numpy/` (golden model), `docs/guide/` |
 | Thông số mô hình MiniLM | `docs/hw/02 - Architecture.md`, `model/numpy/README.md`, model card (đã cite là `hf2021minilmmodel`) |
+| Timing, tài nguyên của cả hệ thống (PS + DMA + core) | `hw/synth/reports/system/` (dựng bằng `hw/bd/build_system.tcl`) |
+| Đo trên board (latency, bit-exact, cosine), so sánh với CPU laptop | `sw/results/*.json`, `sw/results/*.txt` (tạo bằng `sw/host/bench.py`, `rag_demo.py`, `console_setup.py`) |
+| Số liệu của công trình khác | Chỉ đúng như bài gốc công bố, kèm điều kiện đo (bảng `tab:related-results`) |
+
+Bảng số đo trong chương 6 được sinh tự động từ `sw/results/` bằng `sw/host/report_tables.py`
+vào `docs/report/tables/`; không sửa tay các file đó, đo lại thì chạy lại script. Số đo trên
+laptop dao động giữa các lần chạy, chỉ trích đúng file kết quả hiện tại.
 
 - Tính tỷ lệ phần trăm thì lấy mẫu số từ chính report Vivado (tổng tài nguyên của
   `xck26-sfvc784-2LV-c`), không lấy theo trí nhớ.

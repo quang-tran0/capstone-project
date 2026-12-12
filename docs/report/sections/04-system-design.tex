@@ -9,8 +9,10 @@ budget that estimates the latency of one sentence before the design runs on the 
 
 \section{System Overview}\label{sec:design-overview}
 
-\Cref{fig:system} shows the complete system on the KV260. The \ac{ps} runs the application in
-Python with PYNQ on Kria Ubuntu. It describes each matrix product to the accelerator, the TPU top
+\Cref{fig:system} shows the complete system on the KV260. The \ac{ps} runs the application, which
+the requirements place in Python with PYNQ on Kria Ubuntu (Q7); in the phase reported here it runs
+as a bare-metal program instead (\cref{sec:impl-software}), with the same division of work. It
+describes each matrix product to the accelerator, the TPU top
 (\module{tpu_top}), through AXI4-Lite registers, and is interrupted when the product is finished.
 Operands and results move through an AXI \ac{dma}~\cite{amd_pg021} with 128-bit streams, which
 reaches the \ac{ddr}4 memory through the high-performance port \texttt{S\_AXI\_HP0\_FPD}. The memory
@@ -58,9 +60,18 @@ AXI \ac{dma} and two SmartConnect interconnects, as summarized in \cref{tab:bd}.
               128-bit stream) $\to$ SmartConnect $\to$ \texttt{S\_AXI\_HP0\_FPD}.\\
     Interrupts & \sig{pl_ps_irq0[0]}: \acs{dma} \acs{mm2s}; \sig{[1]}: \acs{dma} \acs{s2mm};
               \sig{[2]}: \module{tpu_top} job done.\\
+    Clock   & \sig{pl_clk0} at \SI{100}{\mega\hertz} $\to$ \acs{mmcm} $\to$ \SI{200}{\mega\hertz}
+              for the core, the \acs{dma}, the interconnects and both \acs{ps} ports.\\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+The clock deserves a remark. The reference clock of the \ac{ps} is \SI{33.333}{\mega\hertz}, and
+its \acp{pll} run at frequencies from which no integer divider yields \SI{200}{\mega\hertz}; the
+closest \ac{pl} clock the \ac{ps} can provide is \SI{187.5}{\mega\hertz}. Rather than accept a
+lower clock, the block design takes \SI{100}{\mega\hertz} from the \ac{ps} and multiplies it to
+\SI{200}{\mega\hertz} in an \ac{mmcm} of the \ac{pl}. The design clock then no longer depends on
+how the boot firmware programs the \acp{pll} of the \ac{ps}.
 
 \section{Hardware/Software Partitioning}\label{sec:design-partitioning}
 
@@ -324,7 +335,8 @@ the products of one encoder layer at $L = 128$.
 
 \Cref{tab:latency} extends the result to a complete sentence. The figures are estimates: the
 compute cycles follow from the measured tile period, but the \ac{dma} duty cycle and the cost of the
-\ac{ps} operators are assumptions that remain to be measured on the board.
+\ac{ps} operators are assumptions. The measurements on the board are compared with this budget in
+\cref{sec:eval-performance}.
 
 \begin{table}[H]
   \centering

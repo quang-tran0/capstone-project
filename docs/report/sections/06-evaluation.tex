@@ -4,7 +4,8 @@ This chapter evaluates the work. It first describes how the hardware is verified
 blocks to the complete core. It then reports the accuracy of the integer arithmetic, both as
 bit-exactness between the hardware, the job reference and the golden model, and as closeness of
 the golden-model embeddings to those of the floating-point model. The timing and resource results
-after place and route follow, and then the estimated performance. The chapter closes with a
+after place and route follow, for the core and for the complete design, and then the performance
+measured on the board, also against general-purpose processors. The chapter closes with a
 discussion of the results against the requirements of \cref{tab:requirements}.
 
 \section{Verification Methodology}\label{sec:eval-verification}
@@ -23,9 +24,9 @@ appear:
   \item[Datapath level] The GEMM Tile, the GEMM Controller and the TPU top are driven with input
         vectors exported from the golden model and compare every output word with the expected
         vectors (\cref{fig:tb-arch}).
-  \item[System level] Software on the \ac{ps} runs whole sentences through the accelerator and
-        compares the embeddings with the golden model (bit-exact, Q5) and with PyTorch (cosine,
-        Q6). This level requires the integration on the board and has not been carried out yet.
+  \item[System level] The software on the \ac{ps} runs whole sentences through the accelerator on
+        the board, and the embeddings are compared with the golden model (bit-exact, Q5) and with
+        PyTorch (cosine, Q6) (\cref{sec:eval-system}).
 \end{description}
 
 \begin{figure}[H]
@@ -59,7 +60,7 @@ requirements covered by each test, is given in \cref{app:testplan}.
     T15 & loader, packer & Beat destinations, sub-jobs, \sig{tlast} errors; beat order, jobs up to 9\,216 tiles & passed\\
     T16 & \module{tpu_top} & Complete jobs over AXI4-Lite and AXI4-Stream; 16 real MiniLM tiles as jobs & passed\\
     T18, T19 & controller, registers & Random jobs in a harness of the real blocks; register model & passed\\
-    T17 & board & 100 sentences, bit-exact vs.\ NumPy and cosine vs.\ PyTorch & not started\\
+    T17 & board & Whole sentences, bit-exact vs.\ NumPy and cosine vs.\ PyTorch & partly passed\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -122,8 +123,42 @@ floating-point outputs decreases only slowly through the encoder, from 0.999829 
 layer to 0.999056 after the last, so the error grows little from one layer to the next.
 
 These figures meet the accuracy target of Q6 (a cosine of at least 0.998) on the sentences
-evaluated so far. Q6 itself specifies a fixed set of 100 sentences; that evaluation, together with
-the bit-exact comparison on the board (Q5), is part of the remaining system-level test.
+evaluated in \file{model/report.md}. Q6 itself specifies a fixed set of 100 sentences, which has
+not been assembled yet.
+
+\paragraph{Embeddings computed on the board.}\label{sec:eval-system} The system-level test runs the
+complete model on the board (\cref{sec:impl-software}) and compares every embedding with the golden
+model and with PyTorch float32. Its largest run embeds the 76 chunks of a chapter of an
+operating-systems course (\file{sw/data/}) and three questions, two in English and one in
+Vietnamese, and scores every question against every chunk on the board. \Cref{tab:accuracy-board}
+summarizes the result, taken from \file{sw/results/rag_process.json}.
+
+\begin{table}[H]
+  \centering
+  \caption{Embeddings computed on the board, against the golden model and PyTorch float32}
+  \label{tab:accuracy-board}
+  \small
+  \begin{tabularx}{\linewidth}{@{}X r@{}}
+    \toprule
+    \textbf{Metric} & \textbf{Value}\\
+    \midrule
+    \inputtable{accuracy-board}
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Every embedding and every retrieval score computed on the board is bit-exact with the golden
+model, which confirms Q5 on these sentences and, with it, that the board reproduces the accuracy
+of the golden model. The comparison with the float32 model shows where the integer arithmetic
+loses precision. The cosine is at least 0.99518 and 0.99837 on average, but 21 of the 79
+sentences stay below the 0.998 of Q6. The deviation grows with the length of the sentence: of the 39
+sentences of 80 tokens or more, 17 fall below 0.998, against 4 of the 40 shorter ones. The lowest
+value, 0.99518, belongs to an 85-token chunk on message buffering, the next one to a 127-token chunk
+of C code. The ranking is
+not affected: for all three questions the board returns the same best chunk as the float32 model,
+and the retrieval scores differ from the float32 ones by at most 0.022. Q6 is therefore met on the
+sentences of \file{model/report.md} but not on the long chunks of this document; the error budget
+of long sentences is discussed with the plan for phase 2 (\cref{sec:future-work}).
 
 \section{Timing and Resource Utilization}\label{sec:eval-timing}
 
@@ -209,29 +244,188 @@ array takes 256 of the 304 \ac{dsp} slices.
   \end{tabular}
 \end{table}
 
-\paragraph{Resource budget.} The block design adds the AXI \ac{dma}, the SmartConnect interconnects
-and the reset logic around the core. These have not been implemented yet; estimated at about
-6\,050 \acp{lut}, 8\,550 \acp{ff} and 3 block RAMs, they would bring the whole design to about
-\SI{17}{\percent} of the \acp{lut}, \SI{9}{\percent} of the \acp{ff} and \SI{24}{\percent} of the
-\ac{dsp} slices of the device. This leaves ample room for the stretch goals.
+\paragraph{Complete design.} The core was then implemented together with the \ac{ps}, the AXI
+\ac{dma}, the two SmartConnect interconnects, the \ac{mmcm} and the reset logic in the block design
+of \cref{tab:bd}, built by \file{hw/bd/build_system.tcl}. The bitstream of this run is the one used
+for every measurement on the board. \Cref{tab:impl-system} gives its post-route timing and
+resources, from \file{hw/synth/reports/system/}. The design clock is \SI{200.000}{\mega\hertz}
+(period \SI{5.000}{\nano\second}); the build script rejects any other period.
 
-\section{Performance}\label{sec:eval-performance}
+\begin{table}[H]
+  \centering
+  \caption{Complete design on the KV260 after place and route}
+  \label{tab:impl-system}
+  \small
+  \begin{tabular}{@{}l r l r@{}}
+    \toprule
+    \textbf{Timing} & & \textbf{Resource} & \textbf{Used (of device)}\\
+    \midrule
+    \acs{wns} (setup) & \SI{0.240}{\nano\second} & \acp{lut}       & 19\,024 (\SI{16.2}{\percent})\\
+    \acs{tns}         & \SI{0.000}{\nano\second} & \acp{ff}        & 21\,183 (\SI{9.0}{\percent})\\
+    \acs{whs} (hold)  & \SI{0.011}{\nano\second} & \acs{lutram}    & 1\,980 (\SI{3.4}{\percent})\\
+    \acs{ths}         & \SI{0.000}{\nano\second} & \acs{dsp} slices & 304 (\SI{24.4}{\percent})\\
+    \acs{wpws}        & \SI{1.000}{\nano\second} & \acs{bram} tiles & 5 (\SI{3.5}{\percent})\\
+    Failing endpoints & 0                         & \acs{uram} blocks & 8 (\SI{12.5}{\percent})\\
+                      &                           & \acsp{mmcm}     & 1 (\SI{25.0}{\percent})\\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-The performance of the accelerator has not yet been measured on the board. What has been measured
-is the tile period of the \ac{rtl}: in simulation, the GEMM Tile accepts a new tile command every
-$K + 49$ cycles without stalls (requirement GT4), and the GEMM Controller sustains exactly this rate
-in its harness of real blocks (GC8). Applied to the products of the model
-(\cref{sec:design-budget}), this period gives \num{1065600} cycles per layer, or
-\SI{63.9}{\milli\second} of compute for 12 layers at \SI{200}{\mega\hertz}, with \SI{87.6}{\percent}
-utilization of the array. Assuming that the \ac{dma} delivers a beat on half of the cycles, the
-\ac{pl} engine needs an estimated \SI{71.1}{\milli\second} per 128-token sentence.
+The critical path is the same as in the core alone, from the row index of the array drain to the
+first rescale stage, with \SI{0.240}{\nano\second} of slack instead of \SI{0.490}{\nano\second}.
+The \ac{dma}, the interconnects and the clock logic add about 5\,000 \acp{lut} and 8\,100 \acp{ff}
+to the core, so the complete design uses one sixth of the \acp{lut} and a quarter of the \ac{dsp}
+slices of the device, which leaves ample room for the stretch goals.
 
-The peak throughput of the $16\times16$ array at \SI{200}{\mega\hertz} is \num{51.2}~billion
-\acp{mac} per second. The 49 cycles of fill, drain and overhead per tile cost \SI{12.4}{\percent} of
-this peak over a whole layer. The relative cost is highest in the attention-score products, whose
-tiles take 81 cycles with $K = 32$, of which 49 are overhead.
-Overlapping the drain of one tile with the computation of the next would recover most of this loss
+\section{Performance on the Board}\label{sec:eval-performance}
+
+All times in this section were measured on the board with the generic timer of the \ac{ps}
+(\SI{99.999}{\mega\hertz}), from the moment the token identifiers are available until the
+embedding is computed; tokenization, which takes well under a millisecond on the board, and the
+transfers over \ac{jtag} are excluded. Six sentences of 8 to 127 tokens, taken from the course
+chapter and from sample questions, were each run once in the configuration of this project and
+once with the \ac{gemm} jobs executed by the \ac{cpu} instead of the \ac{pl}
+(\cref{sec:impl-sw-ops}); both configurations produce the same bit-exact embeddings. The results
+are in \file{sw/results/bench.json}.
+
+\paragraph{Latency per sentence.} \Cref{tab:split} splits the latency of every sentence into the
+work of the \ac{ps} and the \ac{gemm} jobs. With the \ac{pl}, a sentence of 127 tokens, close to
+the limit of 128, takes \SI{390}{\milli\second}, of which \SI{72}{\milli\second} are \ac{pl} jobs
+including the \ac{dma} transfers. Both figures are within the targets of Q8 (\SI{500}{\milli\second}
+end to end and \SI{100}{\milli\second} for the \ac{pl}), and the \ac{pl} time agrees with the
+estimate of \SI{71.1}{\milli\second} of \cref{tab:latency}. Executed on one Cortex-A53 core with
+\ac{simd} instructions, the same \ac{gemm} jobs take about 100 times longer, so that a sentence of
+127 tokens takes \SI{7.4}{\second} without the accelerator.
+
+\begin{table}[H]
+  \centering
+  \caption{Work of the PS and GEMM jobs per sentence, with the PL and on the CPU only (ms)}
+  \label{tab:split}
+  \small
+  \begin{tabular}{@{}r r r r r r r@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{With the \acs{pl}}} & \multicolumn{3}{c}{\textbf{\acs{cpu} only}}\\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    \textbf{Tokens} & \textbf{\acs{ps}} & \textbf{\acs{pl} jobs} & \textbf{\acs{pl} cycles} & \textbf{\acs{ps}} & \textbf{\acs{gemm} on \acs{cpu}} & \textbf{Ratio}\\
+    \midrule
+    \inputtable{split}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The \ac{pl} time grows in steps of 16 tokens, because a job processes the rows of the activation
+matrix in tiles of 16, and stays above about \SI{8.5}{\milli\second} even for the shortest
+sentence. In that case each weight byte is used by a single row tile and the engine is limited by
+the rate at which the \ac{dma} streams the \SI{21.5}{\mega\byte} of weights. For long sentences
+the engine is limited by the array itself, and the measured cycles follow the model of
+$K + 49$ cycles per tile.
+
+\paragraph{Where the time goes.} \Cref{tab:breakdown} breaks down the time of the longest chunk of
+the course chapter by step. The work of the \ac{ps} accounts for most of the latency: the runtime
+quantization alone takes more time than all the \ac{gemm} jobs, followed by LayerNorm, \ac{gelu},
+the reading of the result streams and softmax. All of these run as scalar C on one of the four
+cores, while the \ac{cpu} waits during each job; they are the first target of the next phase
 (\cref{sec:future-work}).
+
+\begin{table}[H]
+  \centering
+  \caption{Time per step for the longest chunk of the course chapter}
+  \label{tab:breakdown}
+  \small
+  \begin{tabular}{@{}l r r@{}}
+    \toprule
+    \textbf{Step} & \textbf{ms} & \textbf{\%}\\
+    \midrule
+    \inputtable{breakdown-long}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:jobs-long} gives the \ac{pl} jobs of the same sentence by kind, summed over the 12 layers.
+The column ``ms at 200\,MHz'' converts the \reg{CYCLES} register of each job, counted from
+\reg{CTRL.START} to \reg{STATUS.DONE}; the column ``job ms'' is the time the \ac{ps} waits for the
+job, which adds the start of the \ac{dma} transfers. The weight products dominate, and the input
+rate stays far below the \SI{3.2}{\giga\byte\per\second} that a 128-bit stream carries at
+\SI{200}{\mega\hertz}, which confirms that long sentences are limited by the array.
+
+\begin{table}[H]
+  \centering
+  \caption{PL jobs of the longest chunk by kind, over the 12 layers}
+  \label{tab:jobs-long}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Job} & \textbf{Cycles} & \textbf{ms at 200\,MHz} & \textbf{Job ms} & \textbf{MB in} & \textbf{GB/s}\\
+    \midrule
+    \inputtable{jobs-long}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Retrieval on the board.} The question console of \cref{sec:impl-sw-console} was used on the
+course chapter. \Cref{tab:rag} lists, for the three questions of \cref{sec:eval-system}, the
+on-board latency and the three best chunks with their cosine. The chunks returned are those that
+answer the questions, including for the Vietnamese question against the English document. Indexing
+the 76 chunks on the board took \SI{18.8}{\second} in total, and the console session in
+\file{sw/results/console_session.txt} shows that tokenization takes between 0.05 and
+\SI{0.60}{\milli\second} of the time of a question.
+
+\begin{table}[H]
+  \centering
+  \caption{Questions answered on the board against the course chapter}
+  \label{tab:rag}
+  \small
+  \begin{tabularx}{\linewidth}{@{}p{0.27\linewidth} r r X@{}}
+    \toprule
+    \textbf{Question} & \textbf{Tokens} & \textbf{ms} & \textbf{Best three chunks (cosine)}\\
+    \midrule
+    \inputtable{rag-queries}
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Comparison with General-Purpose Processors}\label{sec:eval-cpu}
+
+To place these figures, the same sentences were embedded on a laptop processor,
+an Intel Core Ultra 7 255HX with 20 threads, with PyTorch 2.14.1 and ONNX Runtime 1.30.0, with the float32 PyTorch model of the project, with PyTorch's dynamic INT8
+quantization of every linear layer, and with ONNX Runtime on the INT8 model published with the
+model (\file{model/weights/model_int8.onnx}), each on one thread and on all threads.
+\Cref{tab:latency-cpu} compares the medians of 30 runs with the board. The laptop figures vary by up to a few
+tens of percent from one run to the next, with the load and the clock of the processor; the
+board figures repeat to within \SI{0.1}{\milli\second}.
+
+\begin{table}[H]
+  \centering
+  \caption[Latency per sentence on the board and on a laptop processor]{Latency per sentence on
+           the board and on a laptop processor (ms). 1T: one thread; 20T: all 20 threads; ORT:
+           ONNX Runtime with the published INT8 model.}
+  \label{tab:latency-cpu}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}r r r r r r r r@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{KV260}} & \multicolumn{4}{c}{\textbf{Laptop}}\\
+    \cmidrule(lr){2-4}\cmidrule(l){5-8}
+    \textbf{Tokens} & \textbf{\acs{ps}+\acs{pl}} & \textbf{\acs{cpu}} & \textbf{Ratio} & \textbf{FP32 1T} & \textbf{INT8 1T} & \textbf{ORT 1T} & \textbf{ORT 20T}\\
+    \midrule
+    \inputtable{latency}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The laptop processor is faster than the board on every sentence, even on one thread. The
+comparison is not between equal platforms: a laptop core runs at several gigahertz with wide
+vector units that support INT8 dot products, whereas the board is an edge device whose \ac{pl} core
+occupies a quarter of the \ac{dsp} slices and whose software uses one of four Cortex-A53 cores at
+\SI{1.333}{\giga\hertz}. The comparison does show two things. Within the board, the \ac{pl} shortens
+the latency by a factor of 19 to 32 against the same software without it. And the accuracy of the
+board is higher than that of both INT8 implementations on the laptop: on the six benchmark
+sentences, the embeddings of the board reach a cosine of 0.99556 to 0.99945 with the float32 ones,
+against 0.92265 to 0.97846 for PyTorch's dynamic INT8 quantization and 0.97700 to 0.99288 for the
+published INT8 model (\file{sw/results/bench.json}), because
+the golden model scales every token and every output channel separately
+(\cref{sec:design-numbers}). The power consumption, which is where an edge device should have its
+advantage, was not measured.
 
 \section{Discussion}\label{sec:eval-discussion}
 
@@ -246,28 +440,31 @@ Overlapping the drain of one tile with the computation of the next would recover
     \toprule
     \textbf{ID} & \textbf{Result} & \textbf{Status}\\
     \midrule
-    Q1, Q2 & The golden model, the job format and the hardware support the full model at $L \le 128$. & met\\
-    Q3 & The whole core meets \SI{200}{\mega\hertz} after place and route on the target device. & met (\acs{ooc})\\
-    Q4 & One generic engine executes all six products with rescale and bias; bit-exact on real tiles. & met in simulation\\
-    Q5 & Bit-exact in simulation at the level of jobs and tiles; the board test remains. & pending\\
-    Q6 & Minimum cosine 0.998461 on 22 sentences (golden model vs.\ PyTorch); the set of 100 remains. & met so far\\
-    Q7 & Software flow designed; not yet implemented on the board. & pending\\
-    Q8 & \acs{pl} engine estimated at \SI{71}{\milli\second} (target \SI{100}{\milli\second}); end to end estimated at \SI{402}{\milli\second} with C operators. & estimated\\
-    Q9 & Hardware core complete; board integration under way. & in progress\\
+    Q1, Q2 & The complete model runs on the board for sentences of up to 128 tokens. & met\\
+    Q3 & The complete design meets \SI{200}{\mega\hertz} after place and route on the target device. & met\\
+    Q4 & All six products of every layer run as \acs{gemm} jobs in the \acs{pl}; the \acs{ps} runs the rest. & met\\
+    Q5 & Every embedding computed on the board is bit-exact with the golden model, on all sentences tested. & met on the sentences tested\\
+    Q6 & Cosine with PyTorch float32 at least 0.998 on the 22 sentences of \file{model/report.md}; on the 79 sentences run on the board, minimum 0.99518 and 21 below 0.998, all long. & partly met; 100-sentence set open\\
+    Q7 & Software runs bare metal, loaded over \acs{jtag}; PYNQ on Kria Ubuntu moved to phase 2. & not met as specified\\
+    Q8 & \SI{390}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} for 127 tokens (targets 500 and 100). & met\\
+    Q9 & \acs{mvp} running and measured on the board in December 2026. & met\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The results support three observations. First, the integer arithmetic is accurate enough for
-retrieval: the ranking of relevant passages is unchanged, and the differences that remain concern
-only passages that score close to zero. Second, defining the hardware against a bit-exact golden
-model paid off: every block was verified against exact expected values, not against a tolerance,
-and the complete core reproduces real model data without a single mismatch. Third, the \ac{pl} is
-not the bottleneck of the \ac{mvp}: with about a quarter of the \ac{dsp} slices it is estimated to
-meet its latency target, while the operators on the \ac{ps} dominate the end-to-end latency.
+The results support four observations. First, the integer arithmetic is accurate enough for
+retrieval: the board returns the chunks that answer the questions, and its embeddings are closer to
+the float32 model than those of two general INT8 implementations. Second, defining the hardware
+against a bit-exact golden model paid off: every block was verified against exact values, and the
+complete system on the board reproduces the golden model without a single mismatch. Third, the
+estimates made before the design ran on the board held: the \ac{pl} time of a long sentence agrees
+with the budget of \cref{sec:design-budget} to within one percent. Fourth, the \ac{pl} is not the
+bottleneck: as predicted, the operators on the \ac{ps} dominate the latency, so the next gains
+are in software, not in a larger array.
 
 Compared with the closest related work, Li and Chen~\cite{li2025kv260}, who accelerate only the
-$Q$, $K$, $V$ projections of DistilBERT on the KV260 and observe that data transfers limit the end-to-end
-speedup, this design moves all six matrix products of every layer into the \ac{pl} and keeps the
-activations of a job on chip, so that each weight byte is transferred only once. A quantitative
-comparison of speed must wait for the measurements on the board.
+$Q$, $K$, $V$ projections of DistilBERT on the KV260 and observe that data transfers limit the
+end-to-end speedup, this design moves all six matrix products of every layer into the \ac{pl} and
+keeps the activations of a job on chip, so that each weight byte is transferred only once per job.
+Their speedup and ours are measured against different baselines and models, so the two are not
+compared numerically here.
