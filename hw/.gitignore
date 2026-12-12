@@ -14,6 +14,8 @@ sim/regress.rpt
 
 # Vivado simulator (xsim), see sim/xsim_wave.sh
 sim/xsim/
+sim/uvm_build/
+sim/uvm_regress.rpt
 sim/xsim.dir/
 
 # Vivado synthesis / implementation. Reports in synth/reports/ are tracked.

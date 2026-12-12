@@ -1,0 +1,7 @@
+# Regression list for hw/sim/uvm_regress.sh.
+# <UVM test name>  <runs, each with a random seed>
+
+# ---- agent self-test (hw/uvm/selftest/) ----
+agent_smoke_test          1
+agent_random_test         3
+agent_backpressure_test   2

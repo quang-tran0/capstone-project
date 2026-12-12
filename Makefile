@@ -57,7 +57,8 @@ RTL_FILES = $(addprefix $(RTL_DIR)/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*
 # where latexmk -C does not look.
 TEX_AUX := aux bbl bcf blg fdb_latexmk fls lof log lot out run.xml toc xdv synctex(busy)
 
-SIM_GOALS := build run all regress list wave cov_merge lint-rtl
+SIM_GOALS := build run all regress list wave cov_merge lint-rtl \
+             uvm-build uvm-run uvm-regress uvm-list
 
 .DEFAULT_GOAL := help
 .PHONY: help $(SIM_GOALS) check synth lint report draft docs \
@@ -77,6 +78,12 @@ $(SIM_GOALS):
 	$(MAKE) -C $(SIM_DIR) $@
 
 check: lint-rtl regress ## lint-rtl, then the full regression
+
+##@ UVM (Vivado xsim, built-in UVM 1.2; hw/uvm/, tests in hw/sim/uvm_regress.list)
+uvm-build:    ## Compile hw/uvm/uvm.f (agents, protocol checkers, self-test bench)
+uvm-run:      ## Run one test: UVM_TEST=<test> [SEED=n|random] [UVM_VERBOSITY=UVM_HIGH]
+uvm-regress:  ## Run every entry of hw/sim/uvm_regress.list, report in hw/sim/uvm_regress.rpt
+uvm-list:     ## List the available UVM tests
 
 ##@ Implementation (Vivado, KV260)
 synth: ## Post-route timing and utilization: BLOCK=<name> [MHZ=200]
