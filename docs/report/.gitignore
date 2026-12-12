@@ -18,8 +18,8 @@ build/
 *.synctex(busy)
 *.toc
 *.xdv
-/report.pdf
-/report-print.pdf
+/HK261-DAGD1-579.pdf
+/HK261-DAGD1-579-print.pdf
 
 # Maintainer's scratch files: reference PDFs to compare with, temporary
 # test copies of main.tex (see .github/MAINTAINING.md)

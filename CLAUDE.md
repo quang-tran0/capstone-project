@@ -156,8 +156,8 @@ separate environments. Scripts never download weights: local weights are in `mod
 ### Documents (LaTeX, pdfLaTeX + BibTeX)
 
 ```bash
-make report     # docs/report/report.pdf   (= cd docs/report && latexmk): one-sided, the PDF to submit
-make report-print  # docs/report/report-print.pdf: two-sided book, for printing on paper
+make report     # docs/report/HK261-DAGD1-579.pdf   (= cd docs/report && latexmk): one-sided, the PDF to submit
+make report-print  # docs/report/HK261-DAGD1-579-print.pdf: two-sided book, for printing on paper
 chktex -q -l .chktexrc main.tex   # lint, from docs/report
 ```
 

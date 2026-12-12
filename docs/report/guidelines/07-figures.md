@@ -32,7 +32,7 @@ tools/render_figures.sh pl_submodules    # one or more, names without .tex
 ```
 
 Each figure is built alone with the report's font size, fonts and TikZ styles
-(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `KV260-Sentence-Embedding-Accelerator.pdf`.
+(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `HK261-DAGD1-579.pdf`.
 Output: `build/figures/<name>.png` (150 dpi) and `.pdf`. The script prints each figure's width and
 marks `WIDER THAN TEXT` above 160 mm, the text width of the report. Then build the report
 (`latexmk`) and check that the log has no `Overfull \hbox` from the figure.
@@ -41,7 +41,7 @@ marks `WIDER THAN TEXT` above 160 mm, the text width of the report. Then build t
 
 A figure is done when every item holds. Go through them one by one on the rendered image.
 
-1. **Width**: at most 160 mm (the script says so). No `Overfull \hbox` in `build/report.log`. A figure copied from the old spec that is only
+1. **Width**: at most 160 mm (the script says so). No `Overfull \hbox` in `build/HK261-DAGD1-579.log`. A figure copied from the old spec that is only
    slightly too wide may be scaled in the chapter with `\resizebox{\linewidth}{!}{...}`, as long as
    no text drops below 7 pt; otherwise redraw it.
 2. **Grid**: boxes that belong to one row share the same y; boxes of one column share the same x.

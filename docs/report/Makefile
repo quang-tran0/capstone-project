@@ -1,6 +1,6 @@
 
 # Convenience wrapper; all settings are in latexmkrc, so `latexmk` alone works the same
-# on Linux and Windows. make -> report.pdf
+# on Linux and Windows. make -> HK261-DAGD1-579.pdf
 .DEFAULT_GOAL := pdf
 
 .PHONY: pdf watch clean

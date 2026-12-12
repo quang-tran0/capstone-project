@@ -106,10 +106,10 @@ lint-verilator: ## Verilator -Wall lint of the official RTL, top tpu_top (config
 	$(VERILATOR) --lint-only -Wall --top-module tpu_top config/verilator.vlt $(RTL_FILES)
 
 ##@ Documents (latexmk, settings in docs/report/latexmkrc)
-report: ## Build docs/report/report.pdf (one-sided, no blank pages: the PDF to submit)
+report: ## Build docs/report/HK261-DAGD1-579.pdf (one-sided, no blank pages: the PDF to submit)
 	cd docs/report && latexmk
 
-report-print: ## Build docs/report/report-print.pdf (two-sided, for printing on paper)
+report-print: ## Build docs/report/HK261-DAGD1-579-print.pdf (two-sided, for printing on paper)
 	cd docs/report && REPORT_PRINT=1 latexmk
 
 docs: report ## Build the documents (only the report)
@@ -137,8 +137,8 @@ clean-docs: ## LaTeX auxiliary files of the report (keeps the PDF)
 	find $(DOC_DIRS) -type f \( $(foreach e,$(TEX_AUX),-name '*.$(e)' -o) -false \) -delete
 
 clean-docs-all: clean-docs ## Same, and also the PDFs and SyncTeX files
-	rm -f docs/report/report.pdf docs/report/report.synctex.gz
-	rm -f docs/report/report-print.pdf docs/report/report-print.synctex.gz
+	rm -f docs/report/HK261-DAGD1-579.pdf docs/report/HK261-DAGD1-579.synctex.gz
+	rm -f docs/report/HK261-DAGD1-579-print.pdf docs/report/HK261-DAGD1-579-print.synctex.gz
 
 # Not removed: temp/ (scratch notes and code), .venv/, models/, model/weights/.
 distclean: clean clean-docs-all ## Everything that is built

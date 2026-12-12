@@ -14,11 +14,12 @@
 %                                school logo, cover background (template images)
 % =============================================================================
 % Two builds of the same source (see guidelines/02-appearance.md):
-%   latexmk          report.pdf, the PDF that is submitted: one-sided, no blank pages
-%   make report-print (repo root) report-print.pdf, for printing on both sides: twoside,
+%   latexmk          HK261-DAGD1-579.pdf, the PDF that is submitted: one-sided, no blank pages
+%   make report-print (repo root) HK261-DAGD1-579-print.pdf, for printing on both sides: twoside,
 %                    chapters open on a right-hand page, blank left pages in front of them
 \edef\ReportJob{\jobname}
-\edef\ReportPrintJob{\detokenize{report-print}}
+% Job name of the print build: <name>-print, with <name> as set in latexmkrc.
+\edef\ReportPrintJob{\detokenize{HK261-DAGD1-579-print}}
 \ifx\ReportJob\ReportPrintJob
   \PassOptionsToClass{twoside,openright}{report}
 \else

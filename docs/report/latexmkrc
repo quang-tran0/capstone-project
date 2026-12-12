@@ -1,22 +1,24 @@
 # latexmk configuration (Perl syntax).
-#   latexmk        build report.pdf (re-runs pdflatex/bibtex as needed)
+#   latexmk        build HK261-DAGD1-579.pdf (re-runs pdflatex/bibtex as needed)
 #   latexmk -pvc   rebuild automatically on every save
 #   latexmk -c     remove auxiliary files in build/ (keep the PDF)
-#   latexmk -C     also remove report.pdf and report.synctex.gz
-#   REPORT_PRINT=1 latexmk   build report-print.pdf instead (two-sided, for printing;
+#   latexmk -C     also remove the PDF and its SyncTeX file
+#   REPORT_PRINT=1 latexmk   build HK261-DAGD1-579-print.pdf instead (two-sided, for printing;
 #                  main.tex picks the layout from the job name), aux files in build/print/
 #
 # Output layout:
-#   report.pdf, report.synctex.gz   project root (SyncTeX must sit next to the PDF)
+#   <name>.pdf, <name>.synctex.gz   project root (SyncTeX must sit next to the PDF)
 #   .aux .log .toc .bbl ...         build/
 
 @default_files = ('main.tex');
-$jobname       = 'report';    # output name: report.pdf
+# Output name. If you change it, change \ReportPrintJob in main.tex to <name>-print as well.
+my $name       = 'HK261-DAGD1-579';
+$jobname       = $name;       # output: <name>.pdf
 $pdf_mode      = 1;           # pdfLaTeX
 $out_dir       = '.';         # final files: PDF + SyncTeX
 $aux_dir       = 'build';     # everything else
-if ($ENV{REPORT_PRINT}) {      # two-sided print version, kept apart from report.pdf
-  $jobname = 'report-print';
+if ($ENV{REPORT_PRINT}) {      # two-sided print version, kept apart from the submitted PDF
+  $jobname = "$name-print";
   $aux_dir = 'build/print';
 }
 $emulate_aux   = 1;           # TeX Live has no -aux-directory: latexmk compiles

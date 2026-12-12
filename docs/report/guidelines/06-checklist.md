@@ -5,23 +5,23 @@
 Chạy trong `docs/report/`:
 
 ```bash
-latexmk                         # ra report.pdf (bản nộp, một mặt), file phụ trong build/
+latexmk                         # ra HK261-DAGD1-579.pdf (bản nộp, một mặt), file phụ trong build/
 chktex -q -l .chktexrc main.tex # lint
 ```
 
-Rồi kiểm tra log `build/report.log`:
+Rồi kiểm tra log `build/HK261-DAGD1-579.log`:
 
 ```bash
-grep -c '^!' build/report.log                 # phải là 0
-grep -i 'undefined' build/report.log          # không có reference/citation undefined
-grep 'Overfull' build/report.log              # không có hộp tràn mới
-grep -i 'warning' build/report.blg            # BibTeX không cảnh báo
+grep -c '^!' build/HK261-DAGD1-579.log                 # phải là 0
+grep -i 'undefined' build/HK261-DAGD1-579.log          # không có reference/citation undefined
+grep 'Overfull' build/HK261-DAGD1-579.log              # không có hộp tràn mới
+grep -i 'warning' build/HK261-DAGD1-579.blg            # BibTeX không cảnh báo
 ```
 
 `latexmk` trả về 0 chưa đủ, phải xem log.
 
 Sửa bố cục, header, footer hay tab chương thì build cả bản in hai mặt (`REPORT_PRINT=1 latexmk`,
-hoặc `make report-print` ở gốc repo, ra `report-print.pdf`, log ở `build/print/report-print.log`)
+hoặc `make report-print` ở gốc repo, ra `HK261-DAGD1-579-print.pdf`, log ở `build/print/HK261-DAGD1-579-print.log`)
 và kiểm tra log đó như trên.
 
 ## Xem bằng mắt
@@ -29,12 +29,12 @@ và kiểm tra log đó như trên.
 Sửa bố cục, bìa, header, footer, font, hình hay bảng thì render trang liên quan ra PNG rồi xem:
 
 ```bash
-pdftoppm -r 70 -png -f <trang> -l <trang> report.pdf <thư mục tạm>/page
+pdftoppm -r 70 -png -f <trang> -l <trang> HK261-DAGD1-579.pdf <thư mục tạm>/page
 ```
 
 Kiểm tra: không tràn lề, header/footer đúng như `02-appearance.md`, số trang đúng (La Mã ở front
-matter, `Page x/y` ở phần chính), mục lục đủ mục. `report.pdf` không có trang trắng nào;
-`report-print.pdf` có chương mở ở trang lẻ.
+matter, `Page x/y` ở phần chính), mục lục đủ mục. `HK261-DAGD1-579.pdf` không có trang trắng nào;
+`HK261-DAGD1-579-print.pdf` có chương mở ở trang lẻ.
 
 ## Checklist nội dung
 

@@ -11,7 +11,8 @@ header). Mẫu tham khảo về bìa và hội đồng: các báo cáo Capstone 
 | Quyết định | Giá trị | Hiện thực ở |
 | --- | --- | --- |
 | Khổ giấy | A4 | `main.tex`: `\documentclass[a4paper,...]` |
-| Một mặt hay hai mặt | Hai bản từ cùng một nguồn. **Bản nộp** `report.pdf` (`latexmk`, `make report`): `oneside, openany`, không có trang trắng, vì nhóm nộp PDF (quyết định 2026-12-12). **Bản in** `report-print.pdf` (`make report-print`): `twoside, openright`, chương mở ở trang phải (lẻ), chấp nhận trang trắng trước chương, để in hai mặt. | `main.tex` chọn theo tên job; `latexmkrc` (`REPORT_PRINT=1`) |
+| Một mặt hay hai mặt | Hai bản từ cùng một nguồn. **Bản nộp** `HK261-DAGD1-579.pdf` (`latexmk`, `make report`): `oneside, openany`, không có trang trắng, vì nhóm nộp PDF (quyết định 2026-12-12). **Bản in** `HK261-DAGD1-579-print.pdf` (`make report-print`): `twoside, openright`, chương mở ở trang phải (lẻ), chấp nhận trang trắng trước chương, để in hai mặt. | `main.tex` chọn theo tên job; `latexmkrc` (`REPORT_PRINT=1`) |
+| Tên file PDF | `HK261-DAGD1-579.pdf` (bản nộp) và `HK261-DAGD1-579-print.pdf` (bản in): mã học kỳ, mã đồ án, số nhóm, theo cách khoa đặt tên các bài khóa trước (nhóm chốt ngày 2026-12-12) | `latexmkrc` (`$name`) và `\ReportPrintJob` trong `main.tex`: đổi thì đổi cả hai |
 | Cỡ chữ thân bài | 12pt | `main.tex`: tùy chọn `12pt` |
 | Font | Computer Modern tiếng Việt của `vntex` (`vnr`, `vnss`, `vntt`), như mẫu `12202025_updated.pdf`. Không dùng Latin Modern, Times hay font khác. | `main.tex`: `font=cm`, xử lý ở `preamble/report.sty` mục 1 |
 | Giãn dòng | 1.5 (`\onehalfspacing`) trong thân bài. Footnote, float, caption giữ dòng đơn. | `main.tex`: `spacing=onehalf`, `report.sty` (gói `setspace`) |
@@ -92,7 +93,9 @@ Hiện thực ở `main.tex` và `frontmatter/`. Thứ tự đã chốt:
 5. Table of Contents
 6. List of Figures, List of Tables (tùy chọn `lists`)
 7. List of Abbreviations (gói `acro`, layout `longtable`, chỉ hiện từ có dùng `\ac`). Không đặt
-   bảng từ viết tắt riêng trong chương.
+   bảng từ viết tắt riêng trong chương. Chỉ **hai cột**: từ viết tắt và dạng đầy đủ, xếp theo thứ
+   tự chữ cái. **Không có cột số thứ tự** (nhóm chốt ngày 2026-12-12). Lý do: người đọc tra theo
+   chữ cái; số thứ tự không mang thông tin và đổi mỗi khi thêm hoặc bớt một từ.
 8. Các chương (sang số Ả Rập, bắt đầu từ `Page 1`)
 9. References (`IEEEtran`, tiêu đề "References")
 10. Appendices
