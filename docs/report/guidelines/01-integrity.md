@@ -1,58 +1,60 @@
-# 01. Liêm chính học thuật và nguồn số liệu
+# 01. Academic integrity and sources of numbers
 
-Đây là luật cứng. Vi phạm ở đây nặng hơn mọi lỗi trình bày.
+These are hard rules. Breaking them is worse than any presentation mistake.
 
-## Số liệu chỉ lấy từ nguồn trong repo
+## Numbers come only from sources in the repo
 
-| Loại số liệu | Nguồn duy nhất |
+| Kind of number | Only source |
 | --- | --- |
 | Timing (WNS/TNS/WHS/THS), clock | `hw/synth/reports/<block>/timing_target.rpt` |
-| Tài nguyên (LUT, FF, DSP, BRAM, URAM) | `hw/synth/reports/<block>/utilization.rpt`, `utilization_hier.rpt` |
-| Trạng thái module | `docs/hw/00 - Hardware Index.md` |
-| Độ chính xác (cosine, sai số) | `model/report.md`, chạy `model/main.py` |
-| Định dạng số, độ rộng bit | `model/numpy/` (golden model), `docs/guide/` |
-| Thông số mô hình MiniLM | `docs/hw/02 - Architecture.md`, `model/numpy/README.md`, model card (đã cite là `hf2021minilmmodel`) |
-| Timing, tài nguyên của cả hệ thống (PS + DMA + core) | `hw/synth/reports/system/` (dựng bằng `hw/bd/build_system.tcl`) |
-| Đo trên board (latency, bit-exact, cosine), so sánh với CPU laptop | `sw/results/*.json`, `sw/results/*.txt` (tạo bằng `sw/host/bench.py`, `rag_demo.py`, `console_setup.py`) |
-| Số liệu của công trình khác | Chỉ đúng như bài gốc công bố, kèm điều kiện đo (bảng `tab:related-results`) |
+| Resources (LUT, FF, DSP, BRAM, URAM) | `hw/synth/reports/<block>/utilization.rpt`, `utilization_hier.rpt` |
+| Module status | `docs/hw/00 - Hardware Index.md` |
+| Accuracy (cosine, error) | `model/report.md`, by running `model/main.py` |
+| Number formats, bit widths | `model/numpy/` (golden model), `docs/guide/` |
+| MiniLM model parameters | `docs/hw/02 - Architecture.md`, `model/numpy/README.md`, model card (cited as `hf2021minilmmodel`) |
+| Timing and resources of the whole system (PS + DMA + core) | `hw/synth/reports/system/` (built with `hw/bd/build_system.tcl`) |
+| Measured on the board (latency, bit-exact, cosine), comparison with the laptop CPU | `sw/results/*.json`, `sw/results/*.txt` (made by `sw/host/bench.py`, `rag_demo.py`, `console_setup.py`) |
+| Numbers of other works | Exactly as the original paper publishes them, with the measurement conditions (table `tab:related-results`) |
 
-Bảng số đo trong chương 6 được sinh tự động từ `sw/results/` bằng `sw/host/report_tables.py`
-vào `docs/report/tables/`; không sửa tay các file đó, đo lại thì chạy lại script. Số đo trên
-laptop dao động giữa các lần chạy, chỉ trích đúng file kết quả hiện tại.
+The measurement tables in chapter 6 are generated from `sw/results/` by `sw/host/report_tables.py`
+into `docs/report/tables/`; do not edit those files by hand, and rerun the script after a new
+measurement. Laptop measurements vary between runs: quote only the current result file.
 
-- Tính tỷ lệ phần trăm thì lấy mẫu số từ chính report Vivado (tổng tài nguyên của
-  `xck26-sfvc784-2LV-c`), không lấy theo trí nhớ.
-- Số đã chép vào report phải khớp với nguồn hiện tại. Thấy report tổng hợp mới hơn số đang ghi thì
-  báo lại, không tự chọn bên nào đúng.
-- Ước lượng (ví dụ thời gian chạy end-to-end) phải ghi rõ là ước lượng, kèm giả định.
-- Kết quả chưa đo trên board thật thì không viết như đã đo. Timing sau place-and-route **không
-  phải** kiểm thử trên board.
-- Kết quả chỉ đúng trên tập kiểm thử hiện có thì viết đúng phạm vi đó (ví dụ "on the sentences
-  evaluated so far"). Không khái quát hóa.
+- For percentages, take the denominator from the Vivado report itself (the total resources of
+  `xck26-sfvc784-2LV-c`), not from memory.
+- A number copied into the report must match its current source. If a newer report differs from
+  the number written, say so; do not choose which one is right on your own.
+- An estimate (for example end-to-end run time) must be labeled as an estimate, with its
+  assumptions.
+- A result not yet measured on the real board must not be written as measured. Post-place-and-route
+  timing is **not** a test on the board.
+- A result that holds only on the current test set is written with that scope (for example "on
+  the sentences evaluated so far"). Do not generalize.
 
-## Trích dẫn
+## Citations
 
-- Chỉ cite tài liệu đã kiểm chứng được là có thật: tìm thấy trên DOI, arXiv, trang nhà xuất bản
-  hoặc tài liệu của hãng. Không tìm thấy thì không cite, kể cả khi "nhớ là có".
-- Chỉ cite cho đúng nội dung tài liệu đó viết. Không gán cho một paper kết luận mà nó không đưa ra.
-- So sánh với công trình khác (bảng Related Work) thì chỉ dùng con số paper đó công bố, ghi rõ
-  điều kiện (board, độ chính xác, mô hình). Không quy đổi sang đơn vị khác nếu paper không cho đủ
-  dữ liệu.
-- Tài liệu mới thêm vào `bib/references.bib` phải đủ trường (author, title, venue/publisher, year,
-  DOI hoặc URL). Thiếu trường nào thì để trống, không điền bừa (ví dụ không bịa số trang).
-- Đã loại khỏi danh sách vì không xác minh được: một paper IoT-J 2026 về KV260, một luận văn về
-  BETO, QFlash. Không thêm lại nếu chưa tìm được nguồn gốc.
+- Cite only documents verified to exist: found through a DOI, arXiv, the publisher's page or the
+  vendor's documentation. If it cannot be found, do not cite it, even if you "remember" it.
+- Cite a document only for what it says. Do not attribute to a paper a conclusion it does not
+  draw.
+- When comparing with other works (Related Work table), use only the numbers that paper
+  publishes, with its conditions (board, precision, model). Do not convert to other units if the
+  paper does not give enough data.
+- An entry added to `bib/references.bib` must have all its fields (author, title,
+  venue/publisher, year, DOI or URL). Leave a missing field empty instead of filling it in (for
+  example, never invent page numbers).
+- Removed from the list because they could not be verified: an IoT-J 2026 paper on the KV260, a
+  thesis on BETO, QFlash. Do not add them back until their source has been found.
 
-## Không bịa chi tiết về người
+## Never invent details about people
 
-- Acknowledgement, Declaration: không thêm tên người, lab, đơn vị tài trợ, người cho mượn board nếu
-  nhóm chưa cung cấp. Để `\note{...}` hỏi lại.
-- Không dùng đại từ giới tính cho người thật (thầy hướng dẫn, hội đồng). Viết theo cách tránh đại
-  từ.
-- Tên, học hàm, vai trò hội đồng lấy đúng như nhóm cung cấp (xem `02-appearance.md`, mục Bìa).
+- Acknowledgement, Declaration: do not add names of people, labs, funders or board lenders that
+  the team has not provided. Leave a `\note{...}` asking for them.
+- Do not use gendered pronouns for real people (supervisor, committee). Write around pronouns.
+- Names, titles and committee roles exactly as the team provided them (see `02-appearance.md`,
+  section Cover).
 
-## Khi thiếu thông tin
+## When information is missing
 
-Dùng `\todo{...}` (việc phải làm) hoặc `\note{...}` (câu hỏi cho nhóm). Hai macro này chỉ hiện
-trong chế độ `draft` và được liệt kê ở `\listoftodos`. Báo lại danh sách chỗ còn thiếu trong câu
-trả lời.
+Use `\todo{...}` (work to do) or `\note{...}` (question for the team). Both macros show only in
+`draft` mode and are listed in `\listoftodos`. List the missing items in your reply.

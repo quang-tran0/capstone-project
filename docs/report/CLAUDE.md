@@ -1,46 +1,48 @@
-# Hướng dẫn cho agent viết và sửa report
+# Guide for agents writing and editing the report
 
-Áp dụng cho mọi thay đổi trong `docs/report/`: nội dung chương, front matter, template
-(`preamble/`), hình, tài liệu tham khảo. Report là báo cáo Capstone Project của nhóm, viết bằng
-tiếng Anh, build bằng pdfLaTeX + BibTeX.
+Applies to every change in `docs/report/`: chapter content, front matter, template
+(`preamble/`), figures, references. The report is the team's Capstone Project report, written in
+English and built with pdfLaTeX + BibTeX.
 
-## Phải đọc trước khi làm
+## Read before you start
 
-Đọc theo thứ tự. Mỗi file ngắn, và mọi quy tắc trong đó đều là quyết định nhóm đã chốt:
+Read in this order. Each file is short, and every rule in it is a decision the team has made:
 
-1. [guidelines/01-integrity.md](guidelines/01-integrity.md): nguồn số liệu, trích dẫn, những gì
-   không được bịa. **Bắt buộc với mọi việc.**
-2. [guidelines/02-appearance.md](guidelines/02-appearance.md): bố cục trang, font, bìa, header,
-   footer, front matter, đánh số trang. Đọc khi đụng vào `main.tex`, `preamble/`, `frontmatter/`.
-3. [guidelines/03-writing-style.md](guidelines/03-writing-style.md): văn phong và cách trình bày
-   chữ, bảng, hình. Đọc khi viết hoặc sửa chữ.
-4. [guidelines/04-structure.md](guidelines/04-structure.md): dàn ý các chương, và lấy nội dung từ
-   đâu (`docs/hw/`, `model/`, `hw/synth/reports/`).
-5. [guidelines/05-latex.md](guidelines/05-latex.md): file nào chứa gì, macro, label, hình, từ viết
-   tắt, tài liệu tham khảo.
-6. [guidelines/06-checklist.md](guidelines/06-checklist.md): build, kiểm tra, báo cáo kết quả.
-   **Chạy trước khi báo là xong.**
-7. [guidelines/07-figures.md](guidelines/07-figures.md): quy tắc vẽ hình TikZ và cách render từng
-   hình để kiểm tra (`tools/render_figures.sh`). Đọc khi vẽ hoặc sửa hình.
+1. [guidelines/01-integrity.md](guidelines/01-integrity.md): sources of numbers, citations, what
+   must never be invented. **Required for every task.**
+2. [guidelines/02-appearance.md](guidelines/02-appearance.md): page layout, font, cover, header,
+   footer, front matter, page numbering. Read when touching `main.tex`, `preamble/`,
+   `frontmatter/`.
+3. [guidelines/03-writing-style.md](guidelines/03-writing-style.md): writing style and how text,
+   tables and figures are presented. Read when writing or editing text.
+4. [guidelines/04-structure.md](guidelines/04-structure.md): chapter outline, and where content
+   comes from (`docs/hw/`, `model/`, `hw/synth/reports/`).
+5. [guidelines/05-latex.md](guidelines/05-latex.md): which file holds what, macros, labels,
+   figures, abbreviations, references.
+6. [guidelines/06-checklist.md](guidelines/06-checklist.md): build, checks, reporting the result.
+   **Run it before saying the work is done.**
+7. [guidelines/07-figures.md](guidelines/07-figures.md): rules for TikZ figures and how to render
+   each figure for checking (`tools/render_figures.sh`). Read when drawing or changing a figure.
 
-## Quy tắc vàng
+## Golden rules
 
-- Không bịa số liệu, sự kiện, trích dẫn hay chi tiết về người thật. Chưa có thông tin thì để
-  `\todo{...}` hoặc `\note{...}` và báo lại cho người yêu cầu.
-- Không tự đổi các quyết định trình bày trong `02-appearance.md`. Muốn đổi thì hỏi trước. Nhóm
-  quyết định khác đi thì cập nhật file đó ngay trong cùng lần sửa.
-- Chưa rõ yêu cầu thì hỏi, không đoán.
-- Không commit hay push nếu không được yêu cầu. Commit chỉ đứng tên chủ repo, không thêm
-  `Co-Authored-By` hay bất kỳ dòng ghi công AI nào (xem `CLAUDE.md` ở gốc repo).
+- Never invent numbers, facts, citations or details about real people. When information is
+  missing, leave `\todo{...}` or `\note{...}` and tell the person who asked.
+- Do not change the presentation decisions in `02-appearance.md` on your own. Ask first. When the
+  team decides otherwise, update that file in the same change.
+- When a request is unclear, ask; do not guess.
+- Do not commit or push unless asked. Commits carry only the repo owner's name, with no
+  `Co-Authored-By` or any AI attribution line (see `CLAUDE.md` at the repo root).
 
-## Khi nhóm đưa ra yêu cầu mới
+## When the team makes a new request
 
-Một yêu cầu có tính lặp lại (kiểu "từ giờ header phải...", "đừng bao giờ viết...") thì ghi vào
-file guideline phù hợp trong cùng lần sửa, kèm lý do ngắn nếu có. Agent sau sẽ không biết những gì
-chỉ được nói trong chat.
+A request meant to last ("from now on the header must...", "never write...") goes into the
+matching guideline file in the same change, with a short reason if there is one. Later agents
+will not know what was said only in chat.
 
-## Nguồn nội dung kỹ thuật
+## Source of technical content
 
-Design specification LaTeX cũ (`docs/draft/`) đã bị bỏ; bản cuối nằm ở commit `95bce58`. Spec của
-hệ thống và từng block giờ là Markdown trong `docs/hw/` (xem `docs/hw/00 - Hardware Index.md`),
-và là nguồn nội dung kỹ thuật cho report. Report viết lại theo giọng báo cáo, không chép nguyên văn.
+The old LaTeX design specification (`docs/draft/`) was removed; its last version is in commit
+`95bce58`. The specs of the system and of each block are now Markdown in `docs/hw/` (see
+`docs/hw/00 - Hardware Index.md`) and are the source of technical content for the report. The
+report rewrites them in a report voice; it does not copy them verbatim.

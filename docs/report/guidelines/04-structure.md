@@ -1,36 +1,38 @@
-# 04. Cấu trúc report và nguồn nội dung
+# 04. Report structure and content sources
 
-Report có 7 chương, mỗi chương một file trong `sections/`, và 2 phụ lục trong `appendix/`. Nội dung chủ yếu lấy từ
-spec Markdown trong `docs/hw/`, nhưng **viết lại theo giọng report**, không chép nguyên văn. Các
-chương 1–7 ban đầu được chuyển từ design specification LaTeX cũ (`docs/draft/`, đã bỏ, bản cuối ở
-commit `95bce58`); cột "Lấy từ" ghi nguồn hiện tại.
+The report has 7 chapters, one file each in `sections/`, and 2 appendices in `appendix/`. Most
+content comes from the Markdown specs in `docs/hw/`, but is **rewritten in a report voice**, not
+copied verbatim. Chapters 1–7 were first ported from the old LaTeX design specification
+(`docs/draft/`, removed, last version in commit `95bce58`); the column "Source" gives the current
+source.
 
-## Dàn ý và nguồn
+## Outline and sources
 
-| Chương (file) | Nội dung | Lấy từ |
+| Chapter (file) | Content | Source |
 | --- | --- | --- |
-| 1 Introduction (`01-introduction.tex`) | Motivation (embedding cho RAG trên FPGA biên), Problem Statement, Objectives and Scope, Contributions, Report Structure | report hiện tại (requirements Q1–Q9, phạm vi). Contributions: viết mới, chỉ ghi những gì đã làm xong. |
-| 2 Background (`02-background.tex`) | Sentence embedding và RAG, kiến trúc encoder BERT/MiniLM, lượng tử hóa số nguyên, systolic array, nền tảng KV260 | `docs/guide/`, `docs/hw/02 - Architecture.md`. Phải viết thêm vì draft giả định người đọc đã biết. |
-| 3 Related Work (`03-related-work.tex`) | Bộ tăng tốc transformer trên FPGA, lượng tử hóa transformer, tóm tắt và định vị đề tài | Section Related Work và bảng `tab:related` của draft ch1, `bib/references.bib` |
-| 4 System Design (`04-system-design.tex`) | Tổng quan hệ thống, phân chia HW/SW, biểu diễn số, kiến trúc datapath, tổ chức bộ nhớ | `docs/hw/01 - Interface.md`, `docs/hw/02 - Architecture.md` |
-| 5 Implementation (`05-implementation.tex`) | Golden model, các module RTL, phần mềm | spec từng block trong `docs/hw/`, `docs/hw/04 - Programming Model.md`, `model/numpy/README.md` |
-| 6 Verification and Evaluation (`06-evaluation.tex`) | Phương pháp kiểm chứng, độ chính xác, timing và tài nguyên, hiệu năng, thảo luận | `docs/hw/05 - Verification Plan.md`, `model/report.md`, `hw/synth/reports/` |
-| 7 Conclusion (`07-conclusion.tex`) | Tóm tắt, hạn chế, hướng phát triển | Viết mới. `docs/hw/06 - Open Issues.md` là nguồn cho Limitations và Future Work. |
-| Phụ lục A Register Map (`appendix/a-register-map.tex`) | Bảng thanh ghi và các field | `docs/hw/03 - Register Map.md` |
-| Phụ lục B Test Plan (`appendix/b-test-plan.tex`) | Toàn bộ test T01–T19, yêu cầu được kiểm, trạng thái | `docs/hw/05 - Verification Plan.md` |
+| 1 Introduction (`01-introduction.tex`) | Motivation (embeddings for RAG on an edge FPGA), Problem Statement, Objectives and Scope, Contributions, Report Structure | The current report (requirements Q1–Q9, scope). Contributions: written fresh, listing only what has been completed. |
+| 2 Background (`02-background.tex`) | Sentence embeddings and RAG, the BERT/MiniLM encoder architecture, integer quantization, systolic arrays, the KV260 platform | `docs/guide/`, `docs/hw/02 - Architecture.md`. Needs new writing, because the draft assumed the reader already knew this. |
+| 3 Related Work (`03-related-work.tex`) | Transformer accelerators on FPGA, transformer quantization, summary and positioning of the project | The Related Work section and table `tab:related` of the draft's chapter 1, `bib/references.bib` |
+| 4 System Design (`04-system-design.tex`) | System overview, HW/SW partitioning, number representation, datapath architecture, memory organization | `docs/hw/01 - Interface.md`, `docs/hw/02 - Architecture.md` |
+| 5 Implementation (`05-implementation.tex`) | Golden model, RTL modules, software | Each block's spec in `docs/hw/`, `docs/hw/04 - Programming Model.md`, `model/numpy/README.md` |
+| 6 Verification and Evaluation (`06-evaluation.tex`) | Verification method, accuracy, timing and resources, performance, discussion | `docs/hw/05 - Verification Plan.md`, `model/report.md`, `hw/synth/reports/` |
+| 7 Conclusion (`07-conclusion.tex`) | Summary, limitations, future work | Written fresh. `docs/hw/06 - Open Issues.md` is the source for Limitations and Future Work. |
+| Appendix A Register Map (`appendix/a-register-map.tex`) | Register table and fields | `docs/hw/03 - Register Map.md` |
+| Appendix B Test Plan (`appendix/b-test-plan.tex`) | All tests T01–T19, requirements checked, status | `docs/hw/05 - Verification Plan.md` |
 
-## Mức chi tiết
+## Level of detail
 
-- Report trình bày các block ở **mức tóm tắt**: vai trò, giao diện chính, cách hoạt động, kết quả.
-  Bảng yêu cầu R1, R2, … đầy đủ nằm ở spec từng block trong `docs/hw/`. Report dẫn sang đó,
-  hoặc đưa vào phụ lục nếu nhóm yêu cầu.
-- Mỗi block nên có ít nhất một hình (hình TikZ trong `figures/`, hoặc lấy lại hình của draft cũ từ commit `95bce58`) và một câu nêu kết
-  quả đo được (timing, tài nguyên) kèm nguồn.
-- Không lặp một nội dung ở hai chương. Chương 4 nói *thiết kế là gì và tại sao*, chương 5 nói
-  *hiện thực ra sao*, chương 6 nói *đo được gì*.
+- The report presents blocks **in summary**: role, main interface, operation, results. The full
+  requirement tables R1, R2, … are in each block's spec in `docs/hw/`. The report refers to them,
+  or puts them in an appendix if the team asks.
+- Each block should have at least one figure (a TikZ figure in `figures/`, or a figure of the old
+  draft from commit `95bce58`) and one sentence giving its measured result (timing, resources)
+  with its source.
+- Do not repeat content in two chapters. Chapter 4 says *what the design is and why*, chapter 5
+  *how it is implemented*, chapter 6 *what was measured*.
 
-## Khi thêm chương hoặc section
+## Adding a chapter or section
 
-- Thêm `\include{sections/<file>}` vào `main.tex` sau `\mainmatter`.
-- Label theo mẫu ở `05-latex.md`.
-- Cập nhật bảng dàn ý ở file này nếu cấu trúc thay đổi.
+- Add `\include{sections/<file>}` to `main.tex` after `\mainmatter`.
+- Labels follow the pattern in `05-latex.md`.
+- Update the outline table in this file if the structure changes.

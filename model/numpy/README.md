@@ -1,80 +1,83 @@
-# Mô hình NumPy số nguyên mô phỏng FPGA
+# Integer NumPy model of the FPGA
 
-Thư mục này mô phỏng, **chính xác từng bit**, cách FPGA (KV260) tính sentence embedding và
-score RAG của MiniLM (`paraphrase-multilingual-MiniLM-L12-v2`, trọng số lấy từ
-`model/weights/model.onnx` bản float32). Model này là mô hình tham chiếu (golden model) cho RTL.
+This folder simulates, **bit for bit**, how the FPGA (KV260) computes the sentence embedding and
+the RAG score of MiniLM (`paraphrase-multilingual-MiniLM-L12-v2`, weights taken from the float32
+`model/weights/model.onnx`). This model is the reference model (golden model) for the RTL.
 
-- **Lúc chạy chỉ dùng phép số nguyên:** cộng, trừ, nhân, dịch bit, so sánh, tra bảng (LUT/ROM).
-- **Không dùng:** chia, căn, `exp`, `erf`, số thực. Các phép này chỉ xuất hiện ở bước chuẩn bị
-  **offline** (các hàm `prepare_*`, `quantize_weight`, phần `__init__` của mỗi layer) để tạo
-  hằng số và bảng tra.
-- Mọi tensor lúc chạy đều có **độ rộng bit khai báo rõ ràng**, như một thanh ghi trên FPGA.
+- **At run time only integer operations are used:** add, subtract, multiply, bit shift, compare,
+  table lookup (LUT/ROM).
+- **Not used:** division, square root, `exp`, `erf`, floating point. These appear only in the
+  **offline** preparation step (the `prepare_*` functions, `quantize_weight`, the `__init__` of
+  each layer) to build constants and lookup tables.
+- Every run-time tensor has an **explicitly declared bit width**, like a register on the FPGA.
 
-Phần chứng minh công thức chi tiết hơn nằm ở
+A more detailed derivation of the formulas is in
 [docs/integer_arithmetic.md](../../docs/integer_arithmetic.md).
 
-## Mục lục
+## Contents
 
-1. [Kiểu dữ liệu phần cứng (`hwtypes/`)](#1-kiểu-dữ-liệu-phần-cứng-hwtypes)
-2. [Cách lưu số](#2-cách-lưu-số)
-3. [Lượng tử hoá](#3-lượng-tử-hoá)
-4. [Luồng tính tổng thể](#4-luồng-tính-tổng-thể)
+1. [Hardware data types (`hwtypes/`)](#1-hardware-data-types-hwtypes)
+2. [Number storage](#2-number-storage)
+3. [Quantization](#3-quantization)
+4. [Overall computation flow](#4-overall-computation-flow)
 5. [Embedding](#5-embedding)
-6. [Linear (nhân ma trận)](#6-linear-nhân-ma-trận)
-7. [Self-attention và softmax](#7-self-attention-và-softmax)
-8. [Cộng residual](#8-cộng-residual)
+6. [Linear (matrix multiplication)](#6-linear-matrix-multiplication)
+7. [Self-attention and softmax](#7-self-attention-and-softmax)
+8. [Residual addition](#8-residual-addition)
 9. [LayerNorm](#9-layernorm)
 10. [GELU](#10-gelu)
 11. [Mean pooling](#11-mean-pooling)
-12. [Score RAG: cosine](#12-score-rag-cosine)
-13. [rsqrt và nghịch đảo](#13-rsqrt-và-nghịch-đảo)
-14. [Bảng thanh ghi và LUT](#14-bảng-thanh-ghi-và-lut)
-15. [Độ chính xác](#15-độ-chính-xác)
-16. [Chạy và kiểm thử](#16-chạy-và-kiểm-thử)
+12. [RAG score: cosine](#12-rag-score-cosine)
+13. [rsqrt and reciprocal](#13-rsqrt-and-reciprocal)
+14. [Registers and LUTs](#14-registers-and-luts)
+15. [Accuracy](#15-accuracy)
+16. [Running and testing](#16-running-and-testing)
 
 ---
 
-## 1. Kiểu dữ liệu phần cứng (`hwtypes/`)
+## 1. Hardware data types (`hwtypes/`)
 
-Mọi số lúc chạy đều là một đối tượng `Fixed` (mảng) hoặc `Scale`, không phải mảng `int64` trần.
-Nhờ vậy mỗi phép tính đều biết kết quả cần bao nhiêu bit, và mỗi thanh ghi đều được kiểm tra tràn.
+Every run-time number is a `Fixed` (array) or a `Scale` object, never a bare `int64` array. This
+way each operation knows how many bits its result needs, and every register is checked for
+overflow.
 
-| File | Nội dung |
+| File | Content |
 |---|---|
-| [`hwtypes/fixed.py`](hwtypes/fixed.py) | `Fixed`, các kiểu đặt sẵn, `where`, `leading_one` |
+| [`hwtypes/fixed.py`](hwtypes/fixed.py) | `Fixed`, predefined types, `where`, `leading_one` |
 | [`hwtypes/scale.py`](hwtypes/scale.py) | `ScaleFormat`, `Scale`, `QTensor` |
 
-### 1.1. `Fixed`: mảng số nguyên có định dạng thanh ghi
+### 1.1. `Fixed`: integer array with a register format
 
 ```python
 Fixed(raw, bits, frac=0, signed=True, overflow="error", name=None)
 ```
 
-| Thuộc tính | Ý nghĩa |
+| Attribute | Meaning |
 |---|---|
-| `raw` | Giá trị nguyên (lưu bằng `np.int64` để NumPy không tràn) |
-| `bits` | Độ rộng thanh ghi, tính cả bit dấu (1..63) |
-| `signed` | Có dấu (bù 2) hay không dấu |
-| `frac` | Số bit thập phân: giá trị thật $= \text{raw} \cdot 2^{-\text{frac}}$ |
+| `raw` | Integer value (stored as `np.int64` so that NumPy does not overflow) |
+| `bits` | Register width, including the sign bit (1..63) |
+| `signed` | Signed (two's complement) or unsigned |
+| `frac` | Number of fractional bits: real value $= \text{raw} \cdot 2^{-\text{frac}}$ |
 
-Định dạng chỉ là thông tin đi kèm. Mọi phép tính làm trên `raw`, đúng như RTL làm trên các bit.
+The format is only attached information. Every operation works on `raw`, exactly as the RTL works
+on bits.
 
-**Tạo giá trị:**
+**Creating values:**
 
-| Cách tạo | Dùng khi |
+| How | When |
 |---|---|
-| `Fixed(raw, bits, frac, signed)` | Có sẵn giá trị nguyên |
-| `Fixed.from_float(x, bits, frac)` | Offline: làm tròn số thực về mã gần nhất (bias, gamma, beta) |
-| `Fixed.const(v)` | Hằng số (literal), tự chọn độ rộng nhỏ nhất vừa giá trị |
-| `x.to_float()` | Chỉ để debug và in trace |
+| `Fixed(raw, bits, frac, signed)` | An integer value is already available |
+| `Fixed.from_float(x, bits, frac)` | Offline: round a real number to the nearest code (bias, gamma, beta) |
+| `Fixed.const(v)` | A constant (literal), with the smallest width that fits the value |
+| `x.to_float()` | Only for debugging and printing traces |
 
-**Kiểu đặt sẵn** (tạo bằng `fixed_type(name, bits, frac, signed)`):
+**Predefined types** (created with `fixed_type(name, bits, frac, signed)`):
 
-| Kiểu | Định dạng |
+| Type | Format |
 |---|---|
-| `Int8`, `Int16`, `Int32` | có dấu, 8 / 16 / 32 bit, `frac = 0` |
-| `UInt8` | không dấu 8 bit |
-| `Q16` | có dấu 32 bit, `frac = 16`: định dạng của residual stream |
+| `Int8`, `Int16`, `Int32` | signed, 8 / 16 / 32 bits, `frac = 0` |
+| `UInt8` | unsigned 8 bits |
+| `Q16` | signed 32 bits, `frac = 16`: the format of the residual stream |
 
 ```python
 from model.numpy.hwtypes import Int8, Q16, fixed_type
@@ -84,43 +87,45 @@ x = Q16.from_float([1.5, -0.25])         # raw = [98304, -16384]
 UInt5 = fixed_type("UInt5", 5, signed=False)
 ```
 
-### 1.2. Phép tính và quy tắc độ rộng
+### 1.2. Operations and width rules
 
-Các phép tính được overload theo quy tắc của HDL: **kết quả luôn đủ bit, không bao giờ tự
-cắt**.
+Operations are overloaded following HDL rules: **the result always has enough bits and is never
+truncated implicitly**.
 
-| Phép | Độ rộng kết quả | `frac` của kết quả |
+| Operation | Result width | Result `frac` |
 |---|---|---|
-| `a + b`, `a - b` | rộng hơn toán hạng rộng nhất 1 bit | hai bên phải bằng nhau, nếu không sẽ báo lỗi |
-| `-a`, `abs(a)` | thêm 1 bit / giữ nguyên (`abs` trả về không dấu) | giữ nguyên |
+| `a + b`, `a - b` | 1 bit wider than the widest operand | both sides must be equal, otherwise an error |
+| `-a`, `abs(a)` | 1 more bit / unchanged (`abs` returns unsigned) | unchanged |
 | `a * b` | `a.bits + b.bits` | `a.frac + b.frac` |
-| `a @ b` (MAC trên $K$ phần tử) | `a.bits + b.bits` $+ \lceil \log_2 K \rceil$ | cộng lại |
-| `a.sum(axis)` trên $n$ phần tử | `bits` $+ \lceil \log_2 n \rceil$ | giữ nguyên |
-| `a.max()`, `a.min()` | giữ nguyên | giữ nguyên |
+| `a @ b` (MAC over $K$ elements) | `a.bits + b.bits` $+ \lceil \log_2 K \rceil$ | summed |
+| `a.sum(axis)` over $n$ elements | `bits` $+ \lceil \log_2 n \rceil$ | unchanged |
+| `a.max()`, `a.min()` | unchanged | unchanged |
 
-Ví dụ: `Int8 * Int8` ra 16 bit; `Int8 @ Int8` với $K = 384$ ra $8 + 8 + 9 = 25$ bit.
+Example: `Int8 * Int8` gives 16 bits; `Int8 @ Int8` with $K = 384$ gives $8 + 8 + 9 = 25$ bits.
 
-**Trộn có dấu và không dấu:** kết quả có dấu nếu một trong hai có dấu; số không dấu $u$ bit
-được coi như số có dấu $u + 1$ bit khi cộng với số có dấu.
+**Mixing signed and unsigned:** the result is signed if either operand is signed; a $u$-bit
+unsigned number counts as a $(u + 1)$-bit signed number when added to a signed one.
 
-**Hằng số Python** (`int` hoặc mảng NumPy nguyên) được xử lý như literal trong HDL: khi cộng/trừ
-thì dùng chung `frac` với toán hạng kia; khi nhân thì là số nguyên (`frac = 0`).
+**Python constants** (`int` or integer NumPy arrays) are treated like HDL literals: in addition
+and subtraction they take the `frac` of the other operand; in multiplication they are integers
+(`frac = 0`).
 
-Nếu độ rộng tính theo quy tắc vượt 63 bit (giới hạn của `int64`), `Fixed` dùng độ rộng thực tế
-của dữ liệu. Nếu dữ liệu thật sự cần hơn 63 bit thì báo `OverflowError`.
+If the width given by the rules exceeds 63 bits (the limit of `int64`), `Fixed` uses the actual
+width of the data. If the data really needs more than 63 bits, it raises `OverflowError`.
 
-### 1.3. Dịch bit
+### 1.3. Bit shifts
 
-| Phép | Ý nghĩa | `frac` |
+| Operation | Meaning | `frac` |
 |---|---|---|
-| `a >> k`, `a << k` | Dịch bit thô (dịch phải là dịch số học, làm tròn xuống) | **giữ nguyên** |
-| `a.round_shift(k)` | Dịch phải **làm tròn nửa lên**; $k < 0$ là dịch trái | `frac - k` |
-| `a.floor_shift(k)` | Dịch phải làm tròn xuống; $k < 0$ là dịch trái | `frac - k` |
-| `a & mask` | Giữ các bit thấp (mask là literal không âm) | giữ nguyên |
+| `a >> k`, `a << k` | Raw bit shift (right shift is arithmetic, rounds down) | **unchanged** |
+| `a.round_shift(k)` | Right shift **rounding half up**; $k < 0$ is a left shift | `frac - k` |
+| `a.floor_shift(k)` | Right shift rounding down; $k < 0$ is a left shift | `frac - k` |
+| `a & mask` | Keep the low bits (mask is a non-negative literal) | unchanged |
 
-`round_shift` và `floor_shift` dùng để **đổi định dạng Q**: dịch $k$ bit thì giá trị thật không
-đổi, chỉ mất bớt độ chính xác, nên `frac` giảm $k$. Khi lượng dịch `k` là một mảng (mỗi phần tử
-dịch khác nhau), phải truyền `frac=` của kết quả, vì không có một `frac` chung tự suy ra được.
+`round_shift` and `floor_shift` are used to **change the Q format**: shifting by $k$ bits keeps
+the real value and only loses precision, so `frac` drops by $k$. When the shift amount `k` is an
+array (each element shifted differently), the result's `frac=` must be passed, because no common
+`frac` can be inferred.
 
 $$
 \operatorname{round\_shift}(x, k) =
@@ -131,72 +136,74 @@ x \ll (-k) & k < 0
 \end{cases}
 $$
 
-Ví dụ: `Q16 * (Q.15)` ra `frac = 31`; `.round_shift(15)` đưa về `frac = 16`.
+Example: `Q16 * (Q.15)` gives `frac = 31`; `.round_shift(15)` brings it back to `frac = 16`.
 
-### 1.4. Khai báo thanh ghi: `resize`
+### 1.4. Declaring a register: `resize`
 
 ```python
 acc = (x.codes @ w.codes).resize(32, name="accumulator")
 ```
 
-`resize(bits, signed=None, overflow="error", name=None)` là nơi **khai báo một thanh ghi** trên
-FPGA. Nếu dữ liệu không vừa:
+`resize(bits, signed=None, overflow="error", name=None)` is where **a register is declared** on
+the FPGA. If the data does not fit:
 
-| `overflow` | Hành vi |
+| `overflow` | Behavior |
 |---|---|
-| `"error"` (mặc định) | Báo `OverflowError`, kèm tên thanh ghi và số bit thực sự cần |
-| `"wrap"` | Bỏ bit cao (tràn kiểu bù 2) |
-| `"saturate"` | Bão hoà về giá trị lớn/nhỏ nhất |
+| `"error"` (default) | Raises `OverflowError`, with the register name and the number of bits actually needed |
+| `"wrap"` | Drops the high bits (two's-complement overflow) |
+| `"saturate"` | Saturates to the largest/smallest value |
 
-Ngoài ra `with_frac(f)` đổi cách hiểu `frac` mà không đổi bit nào, còn `required_bits()` cho
-biết dữ liệu hiện tại thật sự cần bao nhiêu bit.
+In addition, `with_frac(f)` changes how `frac` is interpreted without changing any bit, and
+`required_bits()` tells how many bits the current data really needs.
 
-### 1.5. Các khối logic nhỏ
+### 1.5. Small logic blocks
 
-| Hàm | Phần cứng tương ứng |
+| Function | Matching hardware |
 |---|---|
-| `x.clip(lo, hi)` | Bão hoà; độ rộng thu về vừa khoảng $[lo, hi]$ |
-| `where(cond, a, b)` | Bộ chọn (multiplexer) |
-| `leading_one(x)` | Bộ mã hoá ưu tiên: số bit cần để biểu diễn $x \ge 0$ |
-| `lut[address]` | Đọc ROM/LUT; `address` là `Fixed`, ngoài bảng sẽ báo `IndexError` |
-| `x.max(axis, where=mask)` | Cây so sánh, bỏ qua phần tử bị mask |
+| `x.clip(lo, hi)` | Saturation; the width shrinks to fit $[lo, hi]$ |
+| `where(cond, a, b)` | Multiplexer |
+| `leading_one(x)` | Priority encoder: number of bits needed to represent $x \ge 0$ |
+| `lut[address]` | ROM/LUT read; `address` is a `Fixed`, out of range raises `IndexError` |
+| `x.max(axis, where=mask)` | Comparator tree, skipping masked elements |
 
-### 1.6. `Scale`: hệ số $m \cdot 2^{-n}$
+### 1.6. `Scale`: factor $m \cdot 2^{-n}$
 
-Mọi hệ số tỉ lệ đều có dạng $S = m \cdot 2^{-n}$ với $m$, $n$ là số nguyên không dấu. Nhân với
-$S$ trên phần cứng chỉ cần **một bộ nhân** (với $m$) và **một bộ dịch** (theo $n$).
+Every scale factor has the form $S = m \cdot 2^{-n}$ with unsigned integers $m$, $n$. Multiplying
+by $S$ in hardware needs only **one multiplier** (by $m$) and **one shifter** (by $n$).
 
-**`ScaleFormat(m_bits=7, n_bits=5)`** khai báo độ rộng hai trường và có thể đổi tuỳ ý:
+**`ScaleFormat(m_bits=7, n_bits=5)`** declares the width of the two fields and can be changed
+freely:
 
-| Thuộc tính / hàm | Ý nghĩa |
+| Attribute / function | Meaning |
 |---|---|
-| `m_max`, `n_max` | $2^{m\_bits} - 1$, $2^{n\_bits} - 1$ (mặc định 127 và 31) |
-| `scale(m, n)` | Tạo `Scale`, kiểm tra hai trường vừa định dạng |
-| `from_float(s)` | Offline: chọn $(m, n)$ cho số thực $s$ (mục 3.1) |
-| `from_peak(peak, code_max)` | Lúc chạy, chỉ dùng số nguyên: chọn $(m, n) \approx \text{peak} / \text{code\_max}$ (mục 3.2) |
+| `m_max`, `n_max` | $2^{m\_bits} - 1$, $2^{n\_bits} - 1$ (127 and 31 by default) |
+| `scale(m, n)` | Creates a `Scale`, checking that both fields fit the format |
+| `from_float(s)` | Offline: chooses $(m, n)$ for a real number $s$ (section 3.1) |
+| `from_peak(peak, code_max)` | At run time, integers only: chooses $(m, n) \approx \text{peak} / \text{code\_max}$ (section 3.2) |
 
-**`Scale(m, n)`** gồm hai trường `Fixed`, có shape để broadcast với tensor:
+**`Scale(m, n)`** has two `Fixed` fields, shaped to broadcast against tensors:
 
-| Phép | Ý nghĩa |
+| Operation | Meaning |
 |---|---|
-| `S1 * S2` | $m = m_1 m_2$, $n = n_1 + n_2$; giữ đủ bit, không làm tròn |
-| `S.rescale(value, frac)` | $\text{value} \cdot m \cdot 2^{-n}$, kết quả ở Q.`frac`: **một phép nhân, một phép dịch có làm tròn** |
-| `S[idx]`, `S.swapaxes(...)` | Chọn hàng, đổi trục, như mảng |
-| `S.pack()` | Ghép $\{m, n\}$ thành một word $m\_bits + n\_bits$ bit (12 bit với mặc định) |
-| `Scale.const(m, n)` | Hằng số, ví dụ $1/\sqrt{32} \approx$ `Scale.const(5793, 15)` |
-| `S.to_float()` | Chỉ để debug |
+| `S1 * S2` | $m = m_1 m_2$, $n = n_1 + n_2$; keeps all bits, no rounding |
+| `S.rescale(value, frac)` | $\text{value} \cdot m \cdot 2^{-n}$, result in Q.`frac`: **one multiplication, one rounded shift** |
+| `S[idx]`, `S.swapaxes(...)` | Row selection, axis swap, as for arrays |
+| `S.pack()` | Packs $\{m, n\}$ into one word of $m\_bits + n\_bits$ bits (12 bits by default) |
+| `Scale.const(m, n)` | A constant, for example $1/\sqrt{32} \approx$ `Scale.const(5793, 15)` |
+| `S.to_float()` | Only for debugging |
 
 ### 1.7. `QTensor`
 
-`QTensor(codes, scale)` là cặp **mã số nguyên** (`Fixed`, thường là INT8) và **scale** của nó:
-giá trị thật $\approx \text{codes} \cdot m \cdot 2^{-n}$. `dequantize()` chỉ dùng để debug.
+`QTensor(codes, scale)` is the pair of **integer codes** (`Fixed`, usually INT8) and their
+**scale**: real value $\approx \text{codes} \cdot m \cdot 2^{-n}$. `dequantize()` is only for
+debugging.
 
-### 1.8. Ví dụ: một phần tử của `Linear`
+### 1.8. Example: one element of `Linear`
 
 ```python
 from model.numpy.hwtypes import Fixed, Scale
 
-acc = Fixed.const(-26375)                         # tổng MAC INT8 x INT8
+acc = Fixed.const(-26375)                         # INT8 x INT8 MAC sum
 scale = Scale.const(76, 12) * Scale.const(80, 16) # S_x * S_w -> m = 6080, n = 28
 y = scale.rescale(acc, frac=16)                   # (-26375 * 6080) >> 12 = -39150, Q.16
 y.to_float()                                      # -0.5974
@@ -204,68 +211,72 @@ y.to_float()                                      # -0.5974
 
 ---
 
-## 2. Cách lưu số
+## 2. Number storage
 
-### 2.1. Hai loại tensor
+### 2.1. Two kinds of tensors
 
-| Loại | Định dạng | Dùng cho |
+| Kind | Format | Used for |
 |---|---|---|
-| **Rộng** | `Q16`: số có dấu 32 bit, 16 bit thập phân | Residual stream, đầu ra `Linear`, LayerNorm, GELU, pooling, bias, beta |
-| **Hẹp** | `QTensor`: mã INT8 $[-127, 127]$ + `Scale` $m \cdot 2^{-n}$ | **Chỉ** làm đầu vào của phép nhân ma trận (systolic array) |
+| **Wide** | `Q16`: signed 32 bits, 16 fractional bits | Residual stream, `Linear` outputs, LayerNorm, GELU, pooling, bias, beta |
+| **Narrow** | `QTensor`: INT8 codes $[-127, 127]$ + `Scale` $m \cdot 2^{-n}$ | **Only** as inputs of matrix multiplications (systolic array) |
 
-Mọi tensor rộng dùng chung đơn vị $2^{-16}$, nên cộng residual chỉ là phép cộng số nguyên.
-Tensor hẹp chỉ xuất hiện ngay trước mỗi phép nhân ma trận, và kết quả được đổi về Q.16 ngay sau đó.
+All wide tensors share the unit $2^{-16}$, so residual addition is plain integer addition. Narrow
+tensors appear only right before each matrix multiplication, and the result is converted back to
+Q.16 right after it.
 
-Mã INT8 là **đối xứng**: dùng $[-127, 127]$, bỏ $-128$, để $|x|$ luôn vừa 7 bit và không có
-trường hợp lệch.
+INT8 codes are **symmetric**: $[-127, 127]$ is used and $-128$ dropped, so that $|x|$ always fits
+in 7 bits with no asymmetric case.
 
-### 2.2. Scale: định dạng 7 + 5 bit
+### 2.2. Scale: 7 + 5-bit format
 
 $$
-S = m \cdot 2^{-n}, \qquad m \in [1, 127]\ (7 \text{ bit}), \quad n \in [0, 31]\ (5 \text{ bit})
+S = m \cdot 2^{-n}, \qquad m \in [1, 127]\ (7 \text{ bits}), \quad n \in [0, 31]\ (5 \text{ bits})
 $$
 
-$n$ cần 5 bit vì scale theo kênh của weight thường cỡ $10^{-3}$–$10^{-4}$, nhỏ hơn $2^{-15}$.
-Nếu $n$ chỉ có 4 bit ($n \le 15$) thì $m$ chỉ còn vài đơn vị và mất độ chính xác. Trên MiniLM,
-$n$ của weight `Linear` nằm trong khoảng 11..18, của bảng word embedding trong khoảng 14..22.
+$n$ needs 5 bits because per-channel weight scales are typically $10^{-3}$–$10^{-4}$, smaller than
+$2^{-15}$. With only 4 bits for $n$ ($n \le 15$), $m$ would be left with a few units and lose
+precision. On MiniLM, $n$ of the `Linear` weights is in 11..18, and of the word embedding table in
+14..22.
 
-Scale được chọn sao cho $m$ lớn nhất có thể; với mọi weight của MiniLM, $m \in [64, 127]$, nên
-luôn có đủ 7 bit có nghĩa.
+The scale is chosen to make $m$ as large as possible; for every MiniLM weight $m \in [64, 127]$,
+so all 7 bits are always significant.
 
-### 2.3. Trọng số và hằng số (tính offline)
+### 2.3. Weights and constants (computed offline)
 
-| Dữ liệu | Lưu dưới dạng | Shape của scale |
+| Data | Stored as | Scale shape |
 |---|---|---|
-| Weight `Linear` $(K, \text{out})$ | `QTensor`: INT8 + scale **theo cột** (kênh ra) | $(1, \text{out})$ |
-| Bảng embedding (word, position, token type) | `QTensor`: INT8 + scale **theo hàng** | $(V, 1)$ |
-| Bias `Linear` | `Fixed` Q.16, 32 bit, mỗi kênh ra một giá trị | — |
-| LayerNorm $\gamma$ | $G = \gamma \sqrt{384}$ ở Q.10, 18 bit | — |
-| LayerNorm $\beta$ | Q.16, 32 bit | — |
+| `Linear` weight $(K, \text{out})$ | `QTensor`: INT8 + scale **per column** (output channel) | $(1, \text{out})$ |
+| Embedding tables (word, position, token type) | `QTensor`: INT8 + scale **per row** | $(V, 1)$ |
+| `Linear` bias | `Fixed` Q.16, 32 bits, one value per output channel | — |
+| LayerNorm $\gamma$ | $G = \gamma \sqrt{384}$ in Q.10, 18 bits | — |
+| LayerNorm $\beta$ | Q.16, 32 bits | — |
 | $1/\sqrt{32}$ | `Scale.const(5793, 15)` | — |
 | $\log_2 e$ | Q.15: 47274 | — |
-| LUT (exp2, GELU, rsqrt, nghịch đảo, $1/m$) | `Fixed` không dấu, xem mục 14 | — |
+| LUTs (exp2, GELU, rsqrt, reciprocal, $1/m$) | unsigned `Fixed`, see section 14 | — |
 
-Bias **không** được lượng tử hoá theo scale của accumulator như cách INT8 thông thường. Lý do:
-scale của input thay đổi theo từng token lúc chạy, nên không tính trước được bias ở scale
-$S_x S_w$. Thay vào đó bias được cộng **sau** khi kết quả đã về Q.16.
+The bias is **not** quantized with the accumulator scale as in usual INT8 schemes. Reason: the
+input scale changes per token at run time, so the bias cannot be precomputed at scale $S_x S_w$.
+Instead, the bias is added **after** the result has been converted to Q.16.
 
-### 2.4. Ranh giới với phần mềm
+### 2.4. Boundary with the software
 
-Bên trong model, mọi thứ là `Fixed`. Ở rìa ngoài:
+Inside the model, everything is `Fixed`. At the outer edge:
 
-- `SentenceEmbeddingModel.__call__` trả về **mảng `np.int32` thô**, ở Q.16, shape $(B, 384)$.
-- `cosine_fixed(a, b)` nhận mảng thô Q.16 hoặc `Fixed`, trả về **mảng `np.int32` thô** ở Q.15.
+- `SentenceEmbeddingModel.__call__` returns a **raw `np.int32` array**, in Q.16, shape
+  $(B, 384)$.
+- `cosine_fixed(a, b)` takes raw Q.16 arrays or `Fixed`, and returns a **raw `np.int32` array**
+  in Q.15.
 
 ---
 
-## 3. Lượng tử hoá
+## 3. Quantization
 
 Code: [`utils/int_quantize.py`](utils/int_quantize.py), [`hwtypes/scale.py`](hwtypes/scale.py).
 
-### 3.1. Weight (offline, `quantize_weight`)
+### 3.1. Weights (offline, `quantize_weight`)
 
-Mỗi lát cắt (một cột weight, hoặc một hàng bảng embedding) có scale riêng. Chọn $n$ lớn nhất để
-$m$ vừa 7 bit, và **làm tròn $m$ lên**:
+Each slice (one weight column, or one embedding table row) has its own scale. Choose the largest
+$n$ for which $m$ fits in 7 bits, and **round $m$ up**:
 
 $$
 s = \frac{\max |W_{:,j}|}{127}, \qquad
@@ -277,101 +288,101 @@ $$
 W_{q,kj} = \operatorname{clip}\!\left(\operatorname{rint}\!\left(\frac{W_{kj}}{m_j 2^{-n_j}}\right), -127, 127\right)
 $$
 
-Làm tròn $m$ lên bảo đảm $m_j 2^{-n_j} \ge s$, nên phần tử lớn nhất cho mã $\le 127$: không
-phần tử nào bị cắt, và sai số luôn $\le \tfrac{1}{2}$ bước.
+Rounding $m$ up guarantees $m_j 2^{-n_j} \ge s$, so the largest element gets a code $\le 127$: no
+element is clipped, and the error is always $\le \tfrac{1}{2}$ step.
 
-### 3.2. Activation (lúc chạy, `quantize`)
+### 3.2. Activations (at run time, `quantize`)
 
-Đầu vào là `Fixed` (thường Q.16). Mỗi hàng (token) có scale riêng. Tất cả là phép số nguyên.
+The input is a `Fixed` (usually Q.16). Each row (token) has its own scale. Everything is integer.
 
-1. **Tìm đỉnh:** $P = \max_k |x_k|$.
-2. **Chia cho 127 bằng phép nhân** (`ScaleFormat.from_peak`): nhân với hằng
-   $R = \lceil 2^{24} / 127 \rceil = 132\,105$, được $P \cdot R \approx (P / 127) \cdot 2^{24}$.
-3. **Chọn $n$:** tạo cả 32 ứng viên $m(n) = \lceil P \cdot R \cdot 2^{n - 40} \rceil$ (dịch phải
-   làm tròn lên), rồi lấy $n$ lớn nhất mà $m(n) \le 127$, giống bộ mã hoá ưu tiên. Nếu $P = 0$
-   thì $m = 1$, $n = 31$.
-4. **Tính mã** $x / S$ mà không chia: tra ROM nghịch đảo $\mathrm{RECIP}[m] = \operatorname{round}(2^{22}/m)$
-   (128 ô, 23 bit), rồi
+1. **Find the peak:** $P = \max_k |x_k|$.
+2. **Divide by 127 with a multiplication** (`ScaleFormat.from_peak`): multiply by the constant
+   $R = \lceil 2^{24} / 127 \rceil = 132\,105$, giving $P \cdot R \approx (P / 127) \cdot 2^{24}$.
+3. **Choose $n$:** form all 32 candidates $m(n) = \lceil P \cdot R \cdot 2^{n - 40} \rceil$ (right
+   shift rounding up), then take the largest $n$ with $m(n) \le 127$, like a priority encoder. If
+   $P = 0$ then $m = 1$, $n = 31$.
+4. **Compute the codes** $x / S$ without dividing: look up the reciprocal ROM
+   $\mathrm{RECIP}[m] = \operatorname{round}(2^{22}/m)$ (128 entries, 23 bits), then
 
 $$
 x_{q,k} = \operatorname{clip}\!\Big(\operatorname{round\_shift}\!\left(x_k \cdot \mathrm{RECIP}[m],\ 22 + 16 - n\right),\ -127,\ 127\Big)
 $$
 
-Tích $x_k \cdot \mathrm{RECIP}[m]$ là $32 \times 23$ bit, tức khoảng 55 bit. Đây là phép nhân
-rộng nhất của cả model; khi viết RTL nên thu hẹp lại (xem phần lưu ý ở mục 14).
+The product $x_k \cdot \mathrm{RECIP}[m]$ is $32 \times 23$ bits, about 55 bits. This is the widest
+multiplication of the whole model; the RTL should narrow it (see the notes in section 14).
 
-`quantize(x, axis, scale_format=..., code_bits=...)` cho phép thử định dạng khác, ví dụ
-`ScaleFormat(m_bits=5, n_bits=4)` với mã 6 bit.
+`quantize(x, axis, scale_format=..., code_bits=...)` allows trying other formats, for example
+`ScaleFormat(m_bits=5, n_bits=4)` with 6-bit codes.
 
-### 3.3. Scale theo chiều nào
+### 3.3. Along which axis the scale runs
 
-| Tensor | Scale theo | Shape của $(m, n)$ |
+| Tensor | Scale per | Shape of $(m, n)$ |
 |---|---|---|
-| Weight `Linear` | cột (kênh ra) | $(1, \text{out})$ |
-| Bảng embedding | hàng (token ID) | $(V, 1)$ |
-| Đầu vào `Linear` | token | $(B, L, 1)$ |
+| `Linear` weight | column (output channel) | $(1, \text{out})$ |
+| Embedding table | row (token ID) | $(V, 1)$ |
+| `Linear` input | token | $(B, L, 1)$ |
 | $Q$, $K$ | token × head | $(B, H, L, 1)$ |
-| $V$ | kênh × head | $(B, H, 1, D)$ |
+| $V$ | channel × head | $(B, H, 1, D)$ |
 
-Quy tắc: scale phải **nằm ngoài tổng** của phép nhân ma trận. Với $XW$, tổng chạy theo $k$, nên
-scale được phép phụ thuộc hàng $i$ của $X$ và cột $j$ của $W$. Với context $PV$, tổng chạy theo
-token, nên $V$ phải có scale theo kênh, không theo token.
+Rule: the scale must be **outside the sum** of the matrix multiplication. For $XW$, the sum runs
+over $k$, so the scale may depend on row $i$ of $X$ and column $j$ of $W$. For the context $PV$,
+the sum runs over tokens, so $V$ must have a per-channel scale, not a per-token one.
 
-Lý do dùng scale theo token và theo kênh thay cho một scale cho cả tensor: activation của
-transformer có vài kênh outlier rất lớn. Với một scale chung, các giá trị bình thường chỉ dùng
-được vài mức INT8 (cosine chỉ 0.85 so với PyTorch). Với scale riêng, cosine lên 0.998.
+Why per-token and per-channel scales instead of one scale for the whole tensor: transformer
+activations have a few very large outlier channels. With one shared scale, normal values use only
+a few INT8 levels (cosine only 0.85 against PyTorch). With separate scales, cosine rises to 0.998.
 
-### 3.4. Đổi kết quả về Q.16: vì sao chỉ cần nhân $m$ và dịch $n$
+### 3.4. Converting the result to Q.16: why multiplying by $m$ and shifting by $n$ is enough
 
-Accumulator INT8 × INT8 có đơn vị $S_x S_w = (m_x m_w) \cdot 2^{-(n_x + n_w)}$. `Scale.rescale`
-làm hai việc:
+An INT8 × INT8 accumulator has the unit $S_x S_w = (m_x m_w) \cdot 2^{-(n_x + n_w)}$.
+`Scale.rescale` does two things:
 
-| Bước | Số nguyên | Một đơn vị bằng |
+| Step | Integer | One unit equals |
 |---|---|---|
-| Sau MAC | `acc` | $m_x m_w \cdot 2^{-(n_x + n_w)}$ |
-| Nhân với $m_x m_w$ | `acc · m` | $2^{-(n_x + n_w)}$: chỉ còn lũy thừa của 2 |
-| Dịch phải $n_x + n_w - 16$ | `y` | $2^{-16}$, tức Q.16 |
+| After MAC | `acc` | $m_x m_w \cdot 2^{-(n_x + n_w)}$ |
+| Multiply by $m_x m_w$ | `acc · m` | $2^{-(n_x + n_w)}$: only a power of 2 left |
+| Right shift by $n_x + n_w - 16$ | `y` | $2^{-16}$, i.e. Q.16 |
 
-Phép nhân với $m$ là chính xác (số nguyên). Sai số duy nhất là phép dịch, tối đa ½ LSB của Q.16.
-Sau đó cộng bias (cũng Q.16) trực tiếp.
+The multiplication by $m$ is exact (integer). The only error is the shift, at most ½ LSB of Q.16.
+The bias (also Q.16) is then added directly.
 
 ---
 
-## 4. Luồng tính tổng thể
+## 4. Overall computation flow
 
 ```mermaid
 flowchart TD
-    TOK[Tokenizer] --> EMB["BertEmbeddings<br/>bảng INT8 (scale theo hàng) → Q.16<br/>word + position + token_type → IntLayerNorm"]
+    TOK[Tokenizer] --> EMB["BertEmbeddings<br/>INT8 tables (per-row scale) → Q.16<br/>word + position + token_type → IntLayerNorm"]
     EMB --> ENC
     subgraph ENC ["EncoderLayer × 12 (residual Q.16)"]
         direction TB
-        QKV["lượng tử hoá theo token → Q, K, V = Linear<br/>INT8 × INT8 → Q.16"] --> SC["QKᵀ INT8, gộp 1/√32 vào scale → z Q.16"]
-        SC --> SM["softmax: 2^-w bằng LUT, mã 0..127, tổng E"]
-        SM --> CTX["P·V INT8, nhân 1/(127E) → Q.16"]
+        QKV["per-token quantization → Q, K, V = Linear<br/>INT8 × INT8 → Q.16"] --> SC["QKᵀ INT8, 1/√32 folded into the scale → z Q.16"]
+        SC --> SM["softmax: 2^-w by LUT, codes 0..127, sum E"]
+        SM --> CTX["P·V INT8, times 1/(127E) → Q.16"]
         CTX --> AO["dense + residual → IntLayerNorm"]
         AO --> FF1["dense1 → GELU = x·Φ(x) (LUT)"]
         FF1 --> FF2["dense2 + residual → IntLayerNorm"]
     end
-    ENC --> POOL["MeanPooling: tổng × 1/c → Q.16 (B, 384)"]
+    ENC --> POOL["MeanPooling: sum × 1/c → Q.16 (B, 384)"]
     POOL --> SCORE["cosine_fixed → score Q.15"]
 ```
 
-| Bước | File |
+| Step | File |
 |---|---|
-| Kiểu dữ liệu | `hwtypes/fixed.py`, `hwtypes/scale.py` |
-| Lượng tử hoá | `utils/int_quantize.py` |
+| Data types | `hwtypes/fixed.py`, `hwtypes/scale.py` |
+| Quantization | `utils/int_quantize.py` |
 | Embedding | `layers/bert_embedding.py` |
 | `Linear` | `layers/linear.py` |
 | Self-attention, softmax | `layers/self_attention.py`, `utils/softmax.py` |
 | Attention output, FFN, GELU | `layers/attention_output.py`, `layers/feed_forward.py`, `utils/gelu.py` |
 | LayerNorm | `layers/int_layer_norm.py` |
 | Pooling | `layers/mean_pooling.py` |
-| Score cosine | `utils/similarity.py` |
-| rsqrt, nghịch đảo | `utils/rsqrt.py`, `utils/reciprocal.py` |
-| Ráp cả model | `model.py`; đọc ONNX: `weights.py`; hằng số: `config.py` |
+| Cosine score | `utils/similarity.py` |
+| rsqrt, reciprocal | `utils/rsqrt.py`, `utils/reciprocal.py` |
+| Whole model | `model.py`; ONNX reading: `weights.py`; constants: `config.py` |
 
-Ký hiệu dùng ở các mục sau: $N = 384$ (hidden), $H = 12$ head, $D = 32$ chiều mỗi head,
-$F = 1536$ (FFN), $L \le 128$ token. $[x]$ là giá trị Q.16 của $x$.
+Notation in the following sections: $N = 384$ (hidden), $H = 12$ heads, $D = 32$ dimensions per
+head, $F = 1536$ (FFN), $L \le 128$ tokens. $[x]$ is the Q.16 value of $x$.
 
 ---
 
@@ -379,26 +390,27 @@ $F = 1536$ (FFN), $L \le 128$ token. $[x]$ là giá trị Q.16 của $x$.
 
 Code: [`layers/bert_embedding.py`](layers/bert_embedding.py).
 
-- **Offline:** ba bảng (word $250\,037 \times 384$, position $512 \times 384$, token type
-  $2 \times 384$) được lượng tử hoá INT8, mỗi hàng một scale (mục 3.1).
-- **Lúc chạy:** đọc một hàng mã INT8 và scale của hàng đó, đổi về Q.16:
+- **Offline:** the three tables (word $250\,037 \times 384$, position $512 \times 384$, token type
+  $2 \times 384$) are quantized to INT8, one scale per row (section 3.1).
+- **At run time:** read one row of INT8 codes and the scale of that row, convert to Q.16:
 
 $$
 [e_k] = \operatorname{round\_shift}\!\left(q_k \cdot m,\ n - 16\right)
 \qquad (\texttt{table.scale[ids].rescale(table.codes[ids], 16)})
 $$
 
-Phép nhân là $8 \times 7$ bit. Sau đó cộng ba vector (Q.16, cộng thẳng) và đưa qua LayerNorm:
+The multiplication is $8 \times 7$ bits. The three vectors are then added (Q.16, plain addition)
+and passed through LayerNorm:
 
 $$
 [x] = [e_{\text{word}}] + [e_{\text{pos}}] + [e_{\text{type}}]
 $$
 
-Position ID là bộ đếm $0, 1, \dots, L-1$.
+The position ID is a counter $0, 1, \dots, L-1$.
 
 ---
 
-## 6. Linear (nhân ma trận)
+## 6. Linear (matrix multiplication)
 
 Code: [`layers/linear.py`](layers/linear.py).
 
@@ -406,19 +418,19 @@ $$
 y_{ij} = \sum_{k=1}^{K} x_{ik} W_{kj} + b_j, \qquad K \in \{384, 1536\}
 $$
 
-Thay $x_{ik} \approx x_{q,ik} S_{x,i}$ (scale theo token) và $W_{kj} \approx W_{q,kj} S_{w,j}$
-(scale theo cột). Hai scale nằm ngoài tổng:
+Substitute $x_{ik} \approx x_{q,ik} S_{x,i}$ (per-token scale) and $W_{kj} \approx W_{q,kj} S_{w,j}$
+(per-column scale). Both scales are outside the sum:
 
 $$
 y_{ij} \approx S_{x,i} S_{w,j} \underbrace{\sum_{k} x_{q,ik} W_{q,kj}}_{\mathrm{acc}_{ij}} + b_j
 $$
 
-**Các bước:**
+**Steps:**
 
-1. `quantize(x)`: mã INT8 + scale theo token (mục 3.2).
-2. **Systolic array chỉ làm MAC INT8:** $\mathrm{acc} = x_q W_q$, thanh ghi 32 bit
-   (thực tế $|\mathrm{acc}| \le 1536 \cdot 127^2 < 2^{25}$).
-3. **Đổi về Q.16 và cộng bias:**
+1. `quantize(x)`: INT8 codes + per-token scale (section 3.2).
+2. **The systolic array does INT8 MAC only:** $\mathrm{acc} = x_q W_q$, 32-bit register (in
+   practice $|\mathrm{acc}| \le 1536 \cdot 127^2 < 2^{25}$).
+3. **Convert to Q.16 and add the bias:**
 
 $$
 [y_{ij}] = \operatorname{round\_shift}\!\Big(\mathrm{acc}_{ij} \cdot (m_{x,i}\, m_{w,j}),\ n_{x,i} + n_{w,j} - 16\Big) + [b_j]
@@ -428,20 +440,19 @@ $$
 output = (x.scale * self.weight.scale).rescale(accumulator, FRAC_BITS) + self.bias
 ```
 
-| Tín hiệu | Độ rộng |
+| Signal | Width |
 |---|---|
-| $x_q$, $W_q$ | 8 bit |
-| $\mathrm{acc}$ | thanh ghi 32 bit (dữ liệu $\le 26$ bit) |
-| $m_x m_w$ | 14 bit |
-| $\mathrm{acc} \cdot m_x m_w$ | $\le 40$ bit |
-| $[y]$ | thanh ghi 32 bit, Q.16 |
+| $x_q$, $W_q$ | 8 bits |
+| $\mathrm{acc}$ | 32-bit register (data $\le 26$ bits) |
+| $m_x m_w$ | 14 bits |
+| $\mathrm{acc} \cdot m_x m_w$ | $\le 40$ bits |
+| $[y]$ | 32-bit register, Q.16 |
 
-Trong self-attention, $Q$, $K$, $V$ dùng chung **một lần** lượng tử hoá đầu vào
-(`forward_quantized`).
+In self-attention, $Q$, $K$, $V$ share **one** quantization of the input (`forward_quantized`).
 
 ---
 
-## 7. Self-attention và softmax
+## 7. Self-attention and softmax
 
 Code: [`layers/self_attention.py`](layers/self_attention.py), [`utils/softmax.py`](utils/softmax.py).
 
@@ -451,17 +462,17 @@ $$
 
 ### 7.1. Q, K, V
 
-Ba phép `Linear` cho $[Q], [K], [V]$ ở Q.16, tách thành 12 head, rồi lượng tử hoá lại: $Q$ và $K$
-theo token, $V$ theo kênh (mục 3.3).
+Three `Linear` operations give $[Q], [K], [V]$ in Q.16, split into 12 heads, then quantized again:
+$Q$ and $K$ per token, $V$ per channel (section 3.3).
 
-### 7.2. Điểm attention
+### 7.2. Attention scores
 
 $$
 \mathrm{sacc}_{ij} = \sum_{d=1}^{32} Q_{q,id}\, K_{q,jd}, \qquad |\mathrm{sacc}| \le 32 \cdot 127^2 < 2^{19}
-\quad \text{(thanh ghi 20 bit)}
+\quad \text{(20-bit register)}
 $$
 
-Hằng $1/\sqrt{32}$ được gộp vào scale dưới dạng `Scale.const(5793, 15)`
+The constant $1/\sqrt{32}$ is folded into the scale as `Scale.const(5793, 15)`
 ($5793 = \operatorname{round}(2^{15}/\sqrt{32})$):
 
 $$
@@ -473,71 +484,71 @@ score_scale = q.scale * k.scale.swapaxes(-2, -1) * INV_SQRT_HEAD_DIM
 scores = score_scale.rescale(score_accumulator, FRAC_BITS)
 ```
 
-Tích lớn nhất là $20 + 7 + 7 + 13 = 47$ bit.
+The largest product is $20 + 7 + 7 + 13 = 47$ bits.
 
-### 7.3. Softmax số nguyên
+### 7.3. Integer softmax
 
-**Bước 1: trừ max** (chỉ xét token có mask = 1):
+**Step 1: subtract the max** (over tokens with mask = 1 only):
 $[t_{ij}] = \max_{j'} [z_{ij'}] - [z_{ij}] \ge 0$.
 
-**Bước 2: đổi $e^{-t}$ sang $2^{-w}$.** Vì $e^{-t} = 2^{-t \log_2 e}$, với
+**Step 2: turn $e^{-t}$ into $2^{-w}$.** Since $e^{-t} = 2^{-t \log_2 e}$, with
 $\mathrm{LOG2E} = \operatorname{round}(2^{15} \log_2 e) = 47\,274$ (Q.15):
 
 $$
 [w] = \operatorname{round\_shift}\!\left([t] \cdot \mathrm{LOG2E},\ 15\right) \qquad \text{(Q.16)}
 $$
 
-**Bước 3: tách phần nguyên và phần lẻ:** $w_I = [w] \gg 16$, $w_F = [w] \mathbin{\&} (2^{16} - 1)$.
-Khi đó $2^{-w} = 2^{-w_F/2^{16}} \cdot 2^{-w_I}$.
+**Step 3: split into integer and fractional parts:** $w_I = [w] \gg 16$,
+$w_F = [w] \mathbin{\&} (2^{16} - 1)$. Then $2^{-w} = 2^{-w_F/2^{16}} \cdot 2^{-w_I}$.
 
-**Bước 4: tra bảng phần lẻ, dịch theo phần nguyên.** Bảng 257 ô ở Q.15:
+**Step 4: look up the fractional part, shift by the integer part.** A 257-entry table in Q.15:
 $\mathrm{EXP2}[k] = \operatorname{round}(2^{15} \cdot 2^{-k/256})$.
 
 $$
 \varepsilon_{ij} = \begin{cases}
-\mathrm{EXP2}\big[\operatorname{round\_shift}(w_F, 8)\big] \gg w_I & w_I \le 15 \text{ và mask} = 1 \\
-0 & \text{ngược lại}
+\mathrm{EXP2}\big[\operatorname{round\_shift}(w_F, 8)\big] \gg w_I & w_I \le 15 \text{ and mask} = 1 \\
+0 & \text{otherwise}
 \end{cases}
 $$
 
-Phần tử lớn nhất có $t = 0$ nên $\varepsilon = 2^{15}$ (bằng 1.0).
+The largest element has $t = 0$, so $\varepsilon = 2^{15}$ (equal to 1.0).
 
-**Bước 5: tổng và mã xác suất:**
+**Step 5: sum and probability codes:**
 
 $$
 E_i = \sum_j \varepsilon_{ij}\ (\text{Q.15}), \qquad
 P_{q,ij} = \operatorname{round\_shift}\!\left(127 \cdot \varepsilon_{ij},\ 15\right) \in [0, 127]\ (\text{INT8})
 $$
 
-Khi đó $p_{ij} \approx P_{q,ij} / (127 E_i)$. Phép chia cho $E_i$ không làm ở từng phần tử mà gộp
-vào bước context.
+Then $p_{ij} \approx P_{q,ij} / (127 E_i)$. The division by $E_i$ is not done per element but
+folded into the context step.
 
 ### 7.4. Context
 
 $$
 \mathrm{cacc}_{id} = \sum_{j} P_{q,ij}\, V_{q,jd}, \qquad |\mathrm{cacc}| \le 128 \cdot 127^2 < 2^{21}
-\quad \text{(thanh ghi 22 bit)}
+\quad \text{(22-bit register)}
 $$
 
-$1/(127 E_i)$ được tính **một lần cho mỗi hàng** bằng `reciprocal_fixed` (mục 13), trả về
-một `Scale`. Nhân với scale theo kênh của $V$ rồi đổi về Q.16:
+$1/(127 E_i)$ is computed **once per row** by `reciprocal_fixed` (section 13), which returns a
+`Scale`. It is multiplied by the per-channel scale of $V$, then the result is converted to Q.16:
 
 ```python
 inverse_total = reciprocal_fixed(PROBABILITY_MAX * total, self.reciprocal_lut)
 context = (v.scale * inverse_total).rescale(context_accumulator, FRAC_BITS)
 ```
 
-Tích lớn nhất là $22 + 7 + 17 = 46$ bit. 12 head được ghép lại thành vector 384 chiều, thanh ghi
-32 bit Q.16.
+The largest product is $22 + 7 + 17 = 46$ bits. The 12 heads are concatenated into a
+384-dimensional vector, 32-bit register, Q.16.
 
 ---
 
-## 8. Cộng residual
+## 8. Residual addition
 
 Code: [`layers/attention_output.py`](layers/attention_output.py), [`layers/feed_forward.py`](layers/feed_forward.py).
 
-Cả hai toán hạng đều Q.16, nên $[h'] = [\mathrm{dense}(\cdot)] + [h]$ là phép cộng chính xác,
-33 bit, không cần căn chỉnh scale. Kết quả đi thẳng vào LayerNorm.
+Both operands are Q.16, so $[h'] = [\mathrm{dense}(\cdot)] + [h]$ is an exact 33-bit addition
+with no scale alignment. The result goes straight into LayerNorm.
 
 ---
 
@@ -549,10 +560,10 @@ $$
 y_i = \gamma_i \cdot \frac{x_i - \mu}{\sqrt{\sigma^2 + \varepsilon}} + \beta_i
 $$
 
-### 9.1. Ý tưởng: bỏ phép chia cho $N$
+### 9.1. Idea: remove the division by $N$
 
-Đặt $d_i = N x_i - \sum_j x_j = N (x_i - \mu)$. Khi đó $\lVert d \rVert = N \sqrt{\sum (x - \mu)^2}$
-và $\sigma = \sqrt{\sum (x - \mu)^2 / N}$, nên:
+Let $d_i = N x_i - \sum_j x_j = N (x_i - \mu)$. Then $\lVert d \rVert = N \sqrt{\sum (x - \mu)^2}$
+and $\sigma = \sqrt{\sum (x - \mu)^2 / N}$, so:
 
 $$
 \frac{x_i - \mu}{\sigma} = \sqrt{N} \cdot \frac{d_i}{\lVert d \rVert}
@@ -560,48 +571,52 @@ $$
 y_i = \underbrace{\left(\gamma_i \sqrt{N}\right)}_{G_i\ \text{(offline)}} \cdot \frac{d_i}{\lVert d \rVert} + \beta_i
 $$
 
-Hai điểm then chốt:
+Two key points:
 
-- $\sqrt{N}$ là hằng số, gộp sẵn vào $G = \gamma\sqrt{384}$ (Q.10, 18 bit).
-- $d / \lVert d \rVert$ **không phụ thuộc scale của input**: nhân cả hàng với một hằng số thì tỉ
-  số không đổi. Vì vậy có thể dịch cả hàng đi bao nhiêu bit tuỳ ý. $\varepsilon = 10^{-12}$ được bỏ qua.
+- $\sqrt{N}$ is a constant, folded into $G = \gamma\sqrt{384}$ (Q.10, 18 bits).
+- $d / \lVert d \rVert$ **does not depend on the input scale**: multiplying the whole row by a
+  constant leaves the ratio unchanged. So the whole row can be shifted by any number of bits.
+  $\varepsilon = 10^{-12}$ is ignored.
 
-### 9.2. Các bước
+### 9.2. Steps
 
-Ví dụ lấy từ LayerNorm sau embedding, token thứ 2 của câu "Xin chào" (chỉ ghi 4 phần tử đầu):
+Example from the LayerNorm after the embedding, 2nd token of the sentence "Xin chào" (first 4
+elements only):
 
-| Bước | Phép tính | Độ rộng | Ví dụ |
+| Step | Operation | Width | Example |
 |---|---|---|---|
-| 1 | Input $x$ (Q.16) | 33–34 bit | `796, -2268, -66, -814` |
-| 2 | $d = 384 x - \sum x$ | ~44 bit | `327657, -848919, -3351, -290583` |
-| 3 | $s = \operatorname{leading\_one}(\max\lvert d\rvert) + 1 - 18$, $e = d \gg s$ | **18 bit** | $\max\lvert d\rvert = 1\,936\,023$ (21 bit) → $s = 4$; `e = 20478, -53058, -210, -18162` |
-| 4 | $S = \sum e^2$ | **48 bit** | $718\,860\,868\,128$ (41 bit) |
-| 5 | $1/\sqrt{S}$ = `Scale(m, n)` (mục 13) | $m$ 17 bit | $40525 \cdot 2^{-35} = 1.17943 \times 10^{-6}$ |
-| 6 | $\text{norm} = e \cdot m \gg (n - 17)$, bão hoà $\pm(2^{17}-1)$ | **18 bit**, Q.17 | `3166, -8202, -32, -2808` = `0.02416, -0.06258, -0.00024, -0.02142` |
-| 7 | $y = (\text{norm} \cdot G) \gg 11 + \beta$ | 32 bit, Q.16 | `0.37247, -1.15848, 0.02684, -0.39482` |
+| 1 | Input $x$ (Q.16) | 33–34 bits | `796, -2268, -66, -814` |
+| 2 | $d = 384 x - \sum x$ | ~44 bits | `327657, -848919, -3351, -290583` |
+| 3 | $s = \operatorname{leading\_one}(\max\lvert d\rvert) + 1 - 18$, $e = d \gg s$ | **18 bits** | $\max\lvert d\rvert = 1\,936\,023$ (21 bits) → $s = 4$; `e = 20478, -53058, -210, -18162` |
+| 4 | $S = \sum e^2$ | **48 bits** | $718\,860\,868\,128$ (41 bits) |
+| 5 | $1/\sqrt{S}$ = `Scale(m, n)` (section 13) | $m$ 17 bits | $40525 \cdot 2^{-35} = 1.17943 \times 10^{-6}$ |
+| 6 | $\text{norm} = e \cdot m \gg (n - 17)$, saturated to $\pm(2^{17}-1)$ | **18 bits**, Q.17 | `3166, -8202, -32, -2808` = `0.02416, -0.06258, -0.00024, -0.02142` |
+| 7 | $y = (\text{norm} \cdot G) \gg 11 + \beta$ | 32 bits, Q.16 | `0.37247, -1.15848, 0.02684, -0.39482` |
 
-So sánh: LayerNorm float cho `0.37245, -1.15851, 0.02680, -0.39478`; sai lệch vài LSB của Q.16.
+For comparison, the float LayerNorm gives `0.37245, -1.15851, 0.02680, -0.39478`; the difference
+is a few LSBs of Q.16.
 
-**Giải thích từng bước:**
+**Explanation of each step:**
 
-- **Bước 3 (thu nhỏ):** $d$ có tới 44 bit, bình phương trực tiếp sẽ ra 88 bit. Dịch cả hàng sao
-  cho phần tử lớn nhất vừa 18 bit có dấu (cổng nhân 18 bit của DSP48E2). Vì chia mọi phần tử
-  cho cùng $2^s$ thì $\lVert d \rVert$ cũng chia cho $2^s$, nên $e / \lVert e \rVert = d / \lVert d \rVert$.
-  Mỗi hàng có $s$ riêng.
-- **Bước 4 (tổng bình phương):** mỗi $e^2$ là nhân $18 \times 18$, cộng 384 số, vừa
-  accumulator 48 bit của DSP48E2.
-- **Bước 5 (1/√S):** viết $S = m \cdot 2^{E}$ với $E$ chẵn và $m \in [1, 4)$, khi đó
-  $1/\sqrt{S} = (1/\sqrt{m}) \cdot 2^{-E/2}$. $1/\sqrt{m}$ lấy từ bảng 768 ô rồi làm mịn bằng một
-  bước Newton. Chỉ làm **một lần cho mỗi hàng**.
-- **Bước 6 (chuẩn hoá):** $d/\lVert d \rVert \in [-1, 1]$, nên để ở Q.17 thì vừa 18 bit. Giá trị
-  đúng bằng 1.0 chỉ xảy ra khi hàng có duy nhất một phần tử khác 0, nên kẹp về $2^{17} - 1$.
-- **Bước 7 (gamma, beta):** norm có 17 bit thập phân, $G$ có 10 bit, tích có 27; dịch 11 bit để
-  về Q.16 rồi cộng $\beta$ (Q.16).
-- **Hàng hằng số** ($d = 0$, $S = 0$): bỏ qua rsqrt, kết quả là $\beta$.
+- **Step 3 (scale down):** $d$ has up to 44 bits; squaring it directly would give 88 bits. The
+  whole row is shifted so that its largest element fits in 18 signed bits (the 18-bit multiplier
+  port of the DSP48E2). Dividing every element by the same $2^s$ also divides $\lVert d \rVert$
+  by $2^s$, so $e / \lVert e \rVert = d / \lVert d \rVert$. Each row has its own $s$.
+- **Step 4 (sum of squares):** each $e^2$ is an $18 \times 18$ multiplication; the sum of 384 of
+  them fits the 48-bit accumulator of the DSP48E2.
+- **Step 5 (1/√S):** write $S = m \cdot 2^{E}$ with $E$ even and $m \in [1, 4)$; then
+  $1/\sqrt{S} = (1/\sqrt{m}) \cdot 2^{-E/2}$. $1/\sqrt{m}$ comes from a 768-entry table refined
+  by one Newton step. Done **once per row**.
+- **Step 6 (normalize):** $d/\lVert d \rVert \in [-1, 1]$, so in Q.17 it fits 18 bits. A value of
+  exactly 1.0 happens only when the row has a single non-zero element, so it is clamped to
+  $2^{17} - 1$.
+- **Step 7 (gamma, beta):** norm has 17 fractional bits, $G$ has 10, the product 27; a shift by
+  11 bits brings it to Q.16, then $\beta$ (Q.16) is added.
+- **Constant row** ($d = 0$, $S = 0$): rsqrt is skipped and the result is $\beta$.
 
-Mỗi phần tử chỉ cần 3 phép nhân ($e^2$, $e \cdot m$, $\text{norm} \cdot G$), mỗi phép vừa một
-DSP48E2. Trên FPGA cần đệm cả hàng ($384 \times 33$ bit) vì phải quét hàng vài lần (tổng, đỉnh,
-tổng bình phương, chuẩn hoá).
+Each element needs only 3 multiplications ($e^2$, $e \cdot m$, $\text{norm} \cdot G$), each
+fitting one DSP48E2. On the FPGA the whole row must be buffered ($384 \times 33$ bits) because the
+row is scanned several times (sum, peak, sum of squares, normalization).
 
 ---
 
@@ -613,16 +628,18 @@ $$
 \operatorname{GELU}(x) = x \cdot \Phi(x), \qquad \Phi(x) = \tfrac{1}{2}\left(1 + \operatorname{erf}(x / \sqrt{2})\right)
 $$
 
-$\Phi$ trơn và nằm trong $[0, 1]$, nên chỉ cần tra bảng $\Phi$ rồi nhân với $x$. Bảng phủ
-$[-8, 8)$ với bước $2^{-6}$: 1024 ô, Q.15 (vừa một BRAM18).
+$\Phi$ is smooth and lies in $[0, 1]$, so a table of $\Phi$ followed by a multiplication by $x$
+is enough. The table covers $[-8, 8)$ with a step of $2^{-6}$: 1024 entries, Q.15 (fits one
+BRAM18).
 
 $$
 \mathrm{idx} = \operatorname{clip}\!\Big(\operatorname{round\_shift}([x],\ 16 - 6) + 512,\ 0,\ 1023\Big), \qquad
 [\operatorname{GELU}(x)] = \operatorname{round\_shift}\!\left([x] \cdot \mathrm{PHI}[\mathrm{idx}],\ 15\right)
 $$
 
-GELU nhận trực tiếp đầu ra Q.16 của `dense1` (chưa làm tròn về INT8). Ngoài $[-8, 8)$ thì
-$\Phi \approx 0$ hoặc $1$, nên bão hoà địa chỉ là đủ. Kết quả lưu vào thanh ghi 32 bit Q.16.
+GELU takes the Q.16 output of `dense1` directly (not rounded to INT8). Outside $[-8, 8)$,
+$\Phi \approx 0$ or $1$, so saturating the address is enough. The result is stored in a 32-bit
+Q.16 register.
 
 ---
 
@@ -634,19 +651,19 @@ $$
 \bar{h}_d = \frac{1}{c} \sum_{i:\,M_i = 1} h_{id}, \qquad c = \sum_i M_i
 $$
 
-Cộng dồn số nguyên các token có mask = 1, rồi nhân với nghịch đảo của số token
-($1/c$ là `Scale` từ `reciprocal_fixed`, mục 13):
+Integer accumulation over the tokens with mask = 1, then multiplication by the reciprocal of the
+token count ($1/c$ is a `Scale` from `reciprocal_fixed`, section 13):
 
 ```python
 inverse_count = reciprocal_fixed(counts, self.reciprocal_lut)
 return inverse_count.rescale(summed, hidden_states.frac)
 ```
 
-Đầu ra là sentence embedding Q.16 (thanh ghi 32 bit), shape $(B, 384)$.
+The output is the Q.16 sentence embedding (32-bit register), shape $(B, 384)$.
 
 ---
 
-## 12. Score RAG: cosine
+## 12. RAG score: cosine
 
 Code: [`utils/similarity.py`](utils/similarity.py).
 
@@ -654,122 +671,124 @@ $$
 \operatorname{score}(a, b) = \frac{a \cdot b}{\lVert a \rVert\, \lVert b \rVert}
 $$
 
-1. **Thu nhỏ** mỗi vector về 16 bit có dấu bằng phép dịch theo đỉnh, như bước 3 của LayerNorm.
-   Scale của vector bị triệt tiêu trong cosine nên kết quả không đổi.
-2. **Tích vô hướng và chuẩn:** $\mathrm{dot} = \sum \hat a \hat b$; $1/\lVert \hat a \rVert$ và
-   $1/\lVert \hat b \rVert$ là hai `Scale` từ `rsqrt_fixed`.
-3. **Chia cho $\lVert \hat a \rVert$ trước** để kết quả trung gian không vượt 64 bit, rồi chia
-   cho $\lVert \hat b \rVert$:
+1. **Scale down** each vector to 16 signed bits with a shift based on its peak, as in step 3 of
+   LayerNorm. The scale of a vector cancels in the cosine, so the result is unchanged.
+2. **Dot product and norms:** $\mathrm{dot} = \sum \hat a \hat b$; $1/\lVert \hat a \rVert$ and
+   $1/\lVert \hat b \rVert$ are two `Scale`s from `rsqrt_fixed`.
+3. **Divide by $\lVert \hat a \rVert$ first** so that the intermediate result stays within 64
+   bits, then divide by $\lVert \hat b \rVert$:
 
 ```python
 partial = inverse_a.rescale(dot, frac=15)
-score = inverse_b.rescale(partial, frac=15)       # Q.15, thanh ghi 17 bit
+score = inverse_b.rescale(partial, frac=15)       # Q.15, 17-bit register
 ```
 
-Trong hệ thống RAG, vector tài liệu có thể được chuẩn hoá sẵn khi tạo chỉ mục; lúc truy vấn chỉ
-còn tích vô hướng và một lần rsqrt cho câu truy vấn.
+In a RAG system, document vectors can be normalized ahead of time when the index is built; at
+query time only the dot product and one rsqrt for the query remain.
 
 ---
 
-## 13. rsqrt và nghịch đảo
+## 13. rsqrt and reciprocal
 
 Code: [`utils/rsqrt.py`](utils/rsqrt.py), [`utils/reciprocal.py`](utils/reciprocal.py).
 
-Cả hai dùng chung một cách: **chuẩn hoá → tra bảng → một bước Newton**, và trả về một `Scale`
-$y \cdot 2^{-s}$ (mantissa $y$ 17 bit). Nếu đầu vào có `frac`, phần này được tính vào $s$.
+Both use the same approach: **normalize → table lookup → one Newton step**, and return a `Scale`
+$y \cdot 2^{-s}$ (17-bit mantissa $y$). If the input has a `frac`, it is included in $s$.
 
-| | rsqrt: $1/\sqrt{v}$ | nghịch đảo: $1/v$ |
+| | rsqrt: $1/\sqrt{v}$ | reciprocal: $1/v$ |
 |---|---|---|
-| Chuẩn hoá | $v = m \cdot 2^{E}$, $E$ chẵn, $m \in [1, 4)$ | $v = m \cdot 2^{p}$, $m \in [1, 2)$ |
-| Bảng | 768 ô, $2^{16}/\sqrt{m}$ | 256 ô, $2^{16}/m$ |
+| Normalization | $v = m \cdot 2^{E}$, $E$ even, $m \in [1, 4)$ | $v = m \cdot 2^{p}$, $m \in [1, 2)$ |
+| Table | 768 entries, $2^{16}/\sqrt{m}$ | 256 entries, $2^{16}/m$ |
 | Newton | $y \leftarrow y (3 - m y^2) / 2$ | $y \leftarrow y (2 - m y)$ |
-| Kết quả | $y \cdot 2^{-(16 + E/2)}$ | $y \cdot 2^{-(16 + p)}$ |
-| Dùng ở | LayerNorm, cosine | softmax ($1/(127E)$), mean pooling ($1/c$) |
-| Sai số tương đối | $< 10^{-4}$ | $< 10^{-4}$ |
+| Result | $y \cdot 2^{-(16 + E/2)}$ | $y \cdot 2^{-(16 + p)}$ |
+| Used in | LayerNorm, cosine | softmax ($1/(127E)$), mean pooling ($1/c$) |
+| Relative error | $< 10^{-4}$ | $< 10^{-4}$ |
 
-$m$ được lấy bằng `leading_one` (bộ mã hoá ưu tiên) và một phép dịch. Các bit đầu của $m$ là
-địa chỉ bảng. Mọi phép trong Newton là nhân và dịch.
+$m$ is obtained with `leading_one` (priority encoder) and a shift. The leading bits of $m$ are the
+table address. Every operation in the Newton step is a multiplication or a shift.
 
-Ví dụ $v = 1000$ (rsqrt): $E = 8$, $m = 3.906$, bảng cho $y_0 = 33\,151$, Newton cho
-$y_1 = 33\,159$; $33\,159 \cdot 2^{-20} = 0.0316229$ (đúng: $0.0316228$).
+Example $v = 1000$ (rsqrt): $E = 8$, $m = 3.906$, the table gives $y_0 = 33\,151$, Newton gives
+$y_1 = 33\,159$; $33\,159 \cdot 2^{-20} = 0.0316229$ (exact: $0.0316228$).
 
 ---
 
-## 14. Bảng thanh ghi và LUT
+## 14. Registers and LUTs
 
-### 14.1. Thanh ghi được khai báo (`resize`)
+### 14.1. Declared registers (`resize`)
 
-| Thanh ghi | Độ rộng | Chỗ khai báo |
+| Register | Width | Declared in |
 |---|---|---|
-| Đầu ra lookup embedding | 32 bit, Q.16 | `bert_embedding.py` |
-| Accumulator `Linear` | 32 bit | `linear.py` |
-| Đầu ra `Linear` | 32 bit, Q.16 | `linear.py` |
-| Mã INT8 sau lượng tử hoá | 8 bit | `int_quantize.py` |
-| Accumulator điểm attention | 20 bit | `self_attention.py` |
-| Mã xác suất softmax | 8 bit | `softmax.py` |
-| Accumulator context | 22 bit | `self_attention.py` |
-| Đầu ra context | 32 bit, Q.16 | `self_attention.py` |
-| LayerNorm: $e$ sau khi thu nhỏ | 18 bit | `int_layer_norm.py` |
-| LayerNorm: $\sum e^2$ | 48 bit | `int_layer_norm.py` |
-| LayerNorm: đầu ra | 32 bit, Q.16 | `int_layer_norm.py` |
-| GELU: đầu ra | 32 bit, Q.16 | `feed_forward.py` |
-| Mantissa rsqrt / nghịch đảo | 17 bit không dấu | `rsqrt.py`, `reciprocal.py` |
-| Pooling: đầu ra | 32 bit, Q.16 | `mean_pooling.py` |
-| Cosine: vector thu nhỏ / score | 16 bit / 17 bit (Q.15) | `similarity.py` |
+| Embedding lookup output | 32 bits, Q.16 | `bert_embedding.py` |
+| `Linear` accumulator | 32 bits | `linear.py` |
+| `Linear` output | 32 bits, Q.16 | `linear.py` |
+| INT8 codes after quantization | 8 bits | `int_quantize.py` |
+| Attention score accumulator | 20 bits | `self_attention.py` |
+| Softmax probability codes | 8 bits | `softmax.py` |
+| Context accumulator | 22 bits | `self_attention.py` |
+| Context output | 32 bits, Q.16 | `self_attention.py` |
+| LayerNorm: $e$ after scaling down | 18 bits | `int_layer_norm.py` |
+| LayerNorm: $\sum e^2$ | 48 bits | `int_layer_norm.py` |
+| LayerNorm: output | 32 bits, Q.16 | `int_layer_norm.py` |
+| GELU: output | 32 bits, Q.16 | `feed_forward.py` |
+| rsqrt / reciprocal mantissa | 17 bits unsigned | `rsqrt.py`, `reciprocal.py` |
+| Pooling: output | 32 bits, Q.16 | `mean_pooling.py` |
+| Cosine: scaled-down vector / score | 16 bits / 17 bits (Q.15) | `similarity.py` |
 
-Các tín hiệu trung gian còn lại (tích trước khi dịch, tổng…) có độ rộng do quy tắc ở mục 1.2
-tự tính.
+The width of the other intermediate signals (products before shifting, sums…) is computed by the
+rules of section 1.2.
 
-### 14.2. Hằng số và LUT
+### 14.2. Constants and LUTs
 
-| Tên | Giá trị / kích thước | Định dạng |
+| Name | Value / size | Format |
 |---|---|---|
-| $R = \lceil 2^{24}/127 \rceil$ | 132 105 | chia cho 127 khi chọn scale |
-| $1/\sqrt{32}$ | `Scale.const(5793, 15)` | điểm attention |
+| $R = \lceil 2^{24}/127 \rceil$ | 132 105 | division by 127 when choosing the scale |
+| $1/\sqrt{32}$ | `Scale.const(5793, 15)` | attention scores |
 | $\mathrm{LOG2E}$ | 47 274 | Q.15 |
-| ROM $1/m$ (lượng tử hoá) | 128 ô | 23 bit không dấu, $2^{22}/m$ |
-| EXP2 (softmax) | 257 ô | 16 bit không dấu, Q.15 |
-| PHI (GELU) | 1024 ô | 16 bit không dấu, Q.15 |
-| RSQRT | 768 ô | 17 bit không dấu, Q.16 (giá trị 32 776..65 472) |
-| RECIP (nghịch đảo) | 256 ô | 17 bit không dấu, Q.16 (giá trị 32 800..65 408) |
+| ROM $1/m$ (quantization) | 128 entries | 23 bits unsigned, $2^{22}/m$ |
+| EXP2 (softmax) | 257 entries | 16 bits unsigned, Q.15 |
+| PHI (GELU) | 1024 entries | 16 bits unsigned, Q.15 |
+| RSQRT | 768 entries | 17 bits unsigned, Q.16 (values 32 776..65 472) |
+| RECIP (reciprocal) | 256 entries | 17 bits unsigned, Q.16 (values 32 800..65 408) |
 
-### 14.3. Lưu ý khi chuyển sang RTL
+### 14.3. Notes for the move to RTL
 
-- **Tích rộng nhất** là $x \cdot \mathrm{RECIP}[m]$ khi lượng tử hoá (khoảng 55 bit) và
-  $P \cdot R$ khi chọn scale (khoảng 57 bit, nhưng mỗi token chỉ một lần). Một DSP48E2 chỉ nhân
-  $27 \times 18$ bit; nên thu hẹp các phép này (ví dụ dịch $x$ xuống trước khi nhân) và sửa
-  model NumPy trước để giữ khớp bit với RTL.
-- **Dịch theo mảng:** khi lượng dịch khác nhau cho từng phần tử, độ rộng kết quả được suy ra từ
-  khoảng lượng dịch có trong dữ liệu chạy thử, không phải từ độ rộng khai báo của lượng dịch.
-  Các thanh ghi ở mục 14.1 thì luôn được kiểm tra chặt.
-- **Bộ nhớ:** bảng word embedding ($250\,037 \times 384$ INT8 ≈ 96 MB) và weight 12 layer
-  (≈ 21 MB INT8) không vừa bộ nhớ on-chip của KV260, phải đọc từ DDR.
+- **The widest products** are $x \cdot \mathrm{RECIP}[m]$ in quantization (about 55 bits) and
+  $P \cdot R$ when choosing the scale (about 57 bits, but only once per token). A DSP48E2
+  multiplies only $27 \times 18$ bits; these operations should be narrowed (for example by
+  shifting $x$ down before the multiplication), and the NumPy model changed first so that it stays
+  bit-exact with the RTL.
+- **Array shifts:** when the shift amount differs per element, the result width is inferred from
+  the range of shift amounts in the data of the run, not from the declared width of the shift
+  amount. The registers of section 14.1 are always checked strictly.
+- **Memory:** the word embedding table ($250\,037 \times 384$ INT8 ≈ 96 MB) and the weights of
+  the 12 layers (≈ 21 MB INT8) do not fit the on-chip memory of the KV260 and must be read from
+  DDR.
 
 ---
 
-## 15. Độ chính xác
+## 15. Accuracy
 
-Đo bằng `python model/main.py` với 20 đoạn văn mặc định và query "Hợp đồng bị vô hiệu khi
-nào?", so với PyTorch float32. Sai số phần trăm tính theo
+Measured with `python model/main.py` with the 20 default passages and the query "Hợp đồng bị vô
+hiệu khi nào?" ("When is a contract void?"), against PyTorch float32. The percentage error is
 $100 \cdot |\hat y - y| / (\max y - \min y)$.
 
-| Đại lượng | INT8 một scale cho cả tensor (thiết kế cũ) | Hiện tại |
+| Quantity | INT8 with one scale per tensor (old design) | Current |
 |---|---|---|
-| Cosine của sentence embedding | 0.847 – 0.914 | 0.9985 – 0.9997 |
-| Sai số trung bình / lớn nhất của embedding | 7.1% / 25.6% | 0.33–0.78% / 1.3–3.7% |
-| Sai số score RAG lớn nhất | 0.087 | 0.012 |
+| Sentence-embedding cosine | 0.847 – 0.914 | 0.9985 – 0.9997 |
+| Mean / max embedding error | 7.1% / 25.6% | 0.33–0.78% / 1.3–3.7% |
+| Max RAG score error | 0.087 | 0.012 |
 
-Top 3 kết quả giống hệt PyTorch. Có 2 cặp passage đổi chỗ, cả hai cặp đều có score PyTorch
-gần nhau (chênh 0.008 và 0.0009).
+The top 3 results are identical to PyTorch. Two pairs of passages swap places; in both pairs the
+PyTorch scores are close (differences of 0.008 and 0.0009).
 
-Sai số tăng dần qua các layer và lớn nhất ở FFN của các layer cuối; LayerNorm kéo sai số xuống
-lại sau mỗi khối. Xem bảng chi tiết trong `model/report.md` sau khi chạy.
+The error grows across layers and is largest in the FFN of the last layers; LayerNorm pulls the
+error back down after each block. See the detailed tables in `model/report.md` after a run.
 
 ---
 
-## 16. Chạy và kiểm thử
+## 16. Running and testing
 
-Cần file `model/weights/model.onnx`. Tạo môi trường bằng `uv`:
+Needs the file `model/weights/model.onnx`. Create the environment with `uv`:
 
 ```bash
 uv venv model/.venv --python 3.12
@@ -778,28 +797,29 @@ uv venv model/.venv --python 3.12
 uv pip install --python model/.venv -r model/requirements.txt
 ```
 
-**So sánh với PyTorch và ghi báo cáo:**
+**Compare with PyTorch and write the report:**
 
 ```bash
 python model/main.py
 ```
 
-Lệnh trên hỏi câu truy vấn và các đoạn tài liệu (bấm Enter để dùng mặc định), rồi ghi
-`model/report.md` gồm: xếp hạng passage của PyTorch và NumPy; score RAG, sai số và thứ hạng;
-sai số sentence embedding của từng câu; sai số từng layer và từng bước trong mỗi encoder layer.
+The command asks for the query and the passages (press Enter for the defaults), then writes
+`model/report.md` with: the passage ranking of PyTorch and NumPy; RAG scores, errors and ranks;
+the sentence-embedding error of each sentence; the error of each layer and of each step inside
+each encoder layer.
 
-**Chỉ chạy model NumPy và in trace:**
+**Run only the NumPy model and print a trace:**
 
 ```bash
 python model/numpy/main.py
 ```
 
-**Kiểm thử:**
+**Tests:**
 
 ```bash
 python -m unittest model.test_numpy_model -v
 ```
 
-Gồm test cho `Fixed` và `Scale` (quy tắc độ rộng, tràn, dịch bit, LUT, scale cấu hình được),
-test cho từng khối số nguyên so với float (không cần weights), và một test end-to-end so với
-PyTorch (chỉ chạy khi có `model.onnx`).
+These include tests for `Fixed` and `Scale` (width rules, overflow, bit shifts, LUTs,
+configurable scales), tests for each integer block against float (no weights needed), and an
+end-to-end test against PyTorch (run only when `model.onnx` is present).

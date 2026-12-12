@@ -1,7 +1,7 @@
-# 07. Quy tắc vẽ hình (TikZ)
+# 07. Figure rules (TikZ)
 
-> Chuyển từ `docs/draft/FIGURES.md` khi bỏ draft (bản cuối ở commit `95bce58`). Viết bằng tiếng
-> Anh như bản gốc. Số hình trong Lesson log là số hình của draft cũ.
+> Moved from `docs/draft/FIGURES.md` when the draft was removed (last version in commit
+> `95bce58`). Figure numbers in the lesson log are those of the old draft.
 
 Rules for every TikZ figure in `docs/report/figures/`, and the lessons behind them. Read this before
 drawing or changing a figure. When a review asks for a figure fix that no rule covers yet, add the

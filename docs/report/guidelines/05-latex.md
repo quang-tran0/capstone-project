@@ -1,80 +1,81 @@
-# 05. Quy ước LaTeX
+# 05. LaTeX conventions
 
-## File nào chứa gì
+## Which file holds what
 
-| File | Nội dung | Sửa khi |
+| File | Content | Edit when |
 | --- | --- | --- |
-| `main.tex` | Class, tùy chọn template, thứ tự front matter, các chương, tài liệu tham khảo | Đổi cấu trúc tài liệu |
-| `preamble/metadata.tex` | Trường, khoa, môn, học kỳ, tựa đề, giảng viên, hội đồng, phản biện, thành viên, chữ footer | Đổi thông tin bìa, footer |
-| `preamble/report.sty` | Toàn bộ template: font, lề, heading, caption, header/footer, bìa | Hiếm khi. Hỏi trước. |
-| `preamble/covers/classic.tex` | Bố cục bìa | Đổi bố cục bìa |
-| `preamble/headers/classic.tex` | Header và footer | Đổi header, footer |
-| `preamble/abbreviations.tex` | Từ viết tắt (`\abbreviation{key}{SHORT}{Long form}`) | Dùng từ viết tắt mới |
-| `preamble/notation.tex` | Ký hiệu toán (`\notation{$x$}{Meaning}`) cho List of Symbols | Dùng ký hiệu mới |
-| `frontmatter/*.tex` | Declaration, acknowledgement, abstract, members | Đổi front matter |
-| `sections/NN-*.tex` | Một chương một file | Viết nội dung |
-| `appendix/*.tex` | Phụ lục | |
-| `bib/references.bib` | Tài liệu tham khảo | Thêm trích dẫn (xem `01-integrity.md`) |
-| `figures/` | Ảnh (PNG/PDF) và logo | Thêm hình |
+| `main.tex` | Class, template options, order of front matter, chapters, references | Changing the document structure |
+| `preamble/metadata.tex` | University, faculty, course, semester, title, supervisor, committee, reviewer, members, footer text | Changing cover or footer information |
+| `preamble/report.sty` | The whole template: font, margins, headings, captions, header/footer, cover | Rarely. Ask first. |
+| `preamble/covers/classic.tex` | Cover layout | Changing the cover layout |
+| `preamble/headers/classic.tex` | Header and footer | Changing the header or footer |
+| `preamble/abbreviations.tex` | Abbreviations (`\abbreviation{key}{SHORT}{Long form}`) | Using a new abbreviation |
+| `preamble/notation.tex` | Math symbols (`\notation{$x$}{Meaning}`) for the List of Symbols | Using a new symbol |
+| `frontmatter/*.tex` | Declaration, acknowledgement, abstract, members | Changing the front matter |
+| `sections/NN-*.tex` | One chapter per file | Writing content |
+| `appendix/*.tex` | Appendices | |
+| `bib/references.bib` | References | Adding a citation (see `01-integrity.md`) |
+| `figures/` | Images (PNG/PDF) and logos | Adding a figure |
 
-Thông tin trên bìa và footer chỉ sửa ở `metadata.tex`, không viết cứng trong file khác. Trong
-thân bài dùng `\thecourse`, `\theinstructor`, … thay vì gõ lại.
+Cover and footer information is edited only in `metadata.tex`, never hard-coded in another file.
+In the body use `\thecourse`, `\theinstructor`, … instead of retyping.
 
-## Label và tham chiếu
+## Labels and references
 
-- Tiền tố: `sec:` (chương, section), `tab:`, `fig:`, `eq:`, `app:`, `lst:`.
-- Tham chiếu bằng `\cref{...}` (tự thêm "Figure", "Table", "Section"). Không gõ tay "Figure 3".
-- Label đặt ngay sau `\caption` hoặc `\chapter`/`\section`.
+- Prefixes: `sec:` (chapter, section), `tab:`, `fig:`, `eq:`, `app:`, `lst:`.
+- Refer with `\cref{...}` (adds "Figure", "Table", "Section" by itself). Never type "Figure 3" by
+  hand.
+- Put the label right after `\caption` or `\chapter`/`\section`.
 
-## Từ viết tắt
+## Abbreviations
 
-- Khai báo trong `preamble/abbreviations.tex`, dùng `\ac{key}` trong văn bản. Lần đầu tự in dạng đầy
-  đủ, các lần sau in dạng ngắn. Số nhiều dùng `\acp{key}`.
-- Chỉ từ có dùng `\ac` mới hiện trong List of Abbreviations.
+- Declare them in `preamble/abbreviations.tex` and use `\ac{key}` in the text. The first use
+  prints the full form, later uses the short form. Plural: `\acp{key}`.
+- Only terms used with `\ac` appear in the List of Abbreviations.
 
-## Macro cho tên kỹ thuật
+## Macros for technical names
 
-Các macro nằm ở `preamble/macros.tex` (nạp qua `main.tex`):
+The macros are in `preamble/macros.tex` (loaded by `main.tex`):
 
-| Macro | Dùng cho | Ví dụ |
+| Macro | For | Example |
 | --- | --- | --- |
-| `\module{}` | tên module RTL | `\module{systolic_array}` |
-| `\sig{}` | cổng, tín hiệu | `\sig{step_en}` |
-| `\param{}` | tham số RTL | `\param{ROWS}` |
-| `\reg{}` | thanh ghi, trường thanh ghi | `\reg{CTRL.START}` |
-| `\file{}` | đường dẫn trong repo | `\file{model/numpy/}` |
-| `\hex{}` | số hex | `\hex{1F}` |
-| `\qf{}` | định dạng fixed-point | `\qf{16}` → Q.16 |
+| `\module{}` | RTL module name | `\module{systolic_array}` |
+| `\sig{}` | port, signal | `\sig{step_en}` |
+| `\param{}` | RTL parameter | `\param{ROWS}` |
+| `\reg{}` | register, register field | `\reg{CTRL.START}` |
+| `\file{}` | path in the repo | `\file{model/numpy/}` |
+| `\hex{}` | hexadecimal number | `\hex{1F}` |
+| `\qf{}` | fixed-point format | `\qf{16}` → Q.16 |
 
-## Hình
+## Figures
 
-- Ảnh bitmap để trong `figures/`, gọi `\includegraphics[width=...\linewidth]{name}` (không ghi đuôi
-  file).
-- Hình TikZ nằm ở `figures/*.tex`, dùng style chung `preamble/figstyle.tex` và quy ước
-  [07-figures.md](07-figures.md). Render từng hình để kiểm tra bằng `tools/render_figures.sh`.
-  Các hình của draft cũ chưa dùng (giản đồ sóng, hình ngữ cảnh) lấy lại từ commit `95bce58`
-  (`docs/draft/figures/`).
-- Hình rộng hơn vùng chữ là lỗi: kiểm tra `Overfull \hbox` trong log.
+- Bitmap images go in `figures/`, included with `\includegraphics[width=...\linewidth]{name}`
+  (without the file extension).
+- TikZ figures are in `figures/*.tex`, use the shared style `preamble/figstyle.tex` and the
+  conventions of [07-figures.md](07-figures.md). Render each figure for checking with
+  `tools/render_figures.sh`. Figures of the old draft not used yet (waveforms, context figures)
+  can be taken back from commit `95bce58` (`docs/draft/figures/`).
+- A figure wider than the text area is an error: check the log for `Overfull \hbox`.
 
-## Tài liệu tham khảo
+## References
 
-- `\cite{key}`. Kiểu `IEEEtran`, đánh số theo thứ tự xuất hiện.
-- Hai dòng `\bibliographystyle{IEEEtran}` và `\bibliography{bib/references}` trong `main.tex` đang
-  bị comment. Bỏ comment khi có `\cite` đầu tiên, nếu không BibTeX báo lỗi "I found no \citation
-  commands".
-- Trước `\bibliography` có `\renewcommand{\bibname}{References}`. Không thêm `\addcontentsline` cho
-  References (template đã tự thêm).
+- `\cite{key}`. Style `IEEEtran`, numbered in order of appearance.
+- The two lines `\bibliographystyle{IEEEtran}` and `\bibliography{bib/references}` in `main.tex`
+  are commented out. Uncomment them at the first `\cite`, otherwise BibTeX reports the error "I
+  found no \citation commands".
+- `\renewcommand{\bibname}{References}` comes before `\bibliography`. Do not add
+  `\addcontentsline` for References (the template adds it already).
 
-## Chế độ build
+## Build modes
 
-- `final` (mặc định): bản nộp, không hiện `\todo`/`\note`.
-- `draft`: hiện ghi chú bên lề, watermark DRAFT và `\listoftodos`. Thêm `draft` vào tùy chọn
-  `\usepackage[...]{preamble/report}` khi cần xem, nhưng **bản nộp phải là `final`**.
+- `final` (default): the submission version, `\todo`/`\note` hidden.
+- `draft`: shows margin notes, a DRAFT watermark and `\listoftodos`. Add `draft` to the options of
+  `\usepackage[...]{preamble/report}` to see them, but **the submitted version must be `final`**.
 
-## Bẫy đã gặp
+## Pitfalls met
 
-- `titlesec` định nghĩa lại `\thetitle` thành số của heading hiện tại. Muốn lấy tựa đề tài liệu thì
-  dùng `\csname @title\endcsname`.
-- Phần lớn đường dẫn có dấu cách (`Capstone Project`). Script phải để đường dẫn trong ngoặc kép.
-- pdfLaTeX không tự tạo thư mục con trong `build/`. `latexmkrc` đã lo việc này, đừng gọi
-  `pdflatex` trực tiếp.
+- `titlesec` redefines `\thetitle` as the number of the current heading. To get the document
+  title, use `\csname @title\endcsname`.
+- Most paths contain a space (`Capstone Project`). Scripts must quote paths.
+- pdfLaTeX does not create subfolders of `build/` by itself. `latexmkrc` handles this; do not call
+  `pdflatex` directly.

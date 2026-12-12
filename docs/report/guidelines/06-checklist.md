@@ -1,63 +1,67 @@
-# 06. Kiểm tra trước khi báo xong
+# 06. Checks before saying it is done
 
 ## Build
 
-Chạy trong `docs/report/`:
+Run in `docs/report/`:
 
 ```bash
-latexmk                         # ra HK261-DAGD1-579.pdf (bản nộp, một mặt), file phụ trong build/
+latexmk                         # -> HK261-DAGD1-579.pdf (submission, one-sided), aux files in build/
 chktex -q -l .chktexrc main.tex # lint
 ```
 
-Rồi kiểm tra log `build/HK261-DAGD1-579.log`:
+Then check the log `build/HK261-DAGD1-579.log`:
 
 ```bash
-grep -c '^!' build/HK261-DAGD1-579.log                 # phải là 0
-grep -i 'undefined' build/HK261-DAGD1-579.log          # không có reference/citation undefined
-grep 'Overfull' build/HK261-DAGD1-579.log              # không có hộp tràn mới
-grep -i 'warning' build/HK261-DAGD1-579.blg            # BibTeX không cảnh báo
+grep -c '^!' build/HK261-DAGD1-579.log                 # must be 0
+grep -i 'undefined' build/HK261-DAGD1-579.log          # no undefined reference or citation
+grep 'Overfull' build/HK261-DAGD1-579.log              # no new overfull box
+grep -i 'warning' build/HK261-DAGD1-579.blg            # no BibTeX warning
 ```
 
-`latexmk` trả về 0 chưa đủ, phải xem log.
+`latexmk` returning 0 is not enough: read the log.
 
-Sửa bố cục, header, footer hay tab chương thì build cả bản in hai mặt (`REPORT_PRINT=1 latexmk`,
-hoặc `make report-print` ở gốc repo, ra `HK261-DAGD1-579-print.pdf`, log ở `build/print/HK261-DAGD1-579-print.log`)
-và kiểm tra log đó như trên.
+After changing the layout, header, footer or chapter tabs, also build the two-sided print version
+(`REPORT_PRINT=1 latexmk`, or `make report-print` at the repo root; output
+`HK261-DAGD1-579-print.pdf`, log in `build/print/HK261-DAGD1-579-print.log`) and check that log
+the same way.
 
-## Xem bằng mắt
+## Look at it
 
-Sửa bố cục, bìa, header, footer, font, hình hay bảng thì render trang liên quan ra PNG rồi xem:
+After changing the layout, cover, header, footer, font, a figure or a table, render the pages
+concerned to PNG and look at them:
 
 ```bash
-pdftoppm -r 70 -png -f <trang> -l <trang> HK261-DAGD1-579.pdf <thư mục tạm>/page
+pdftoppm -r 70 -png -f <page> -l <page> HK261-DAGD1-579.pdf <temporary folder>/page
 ```
 
-Kiểm tra: không tràn lề, header/footer đúng như `02-appearance.md`, số trang đúng (La Mã ở front
-matter, `Page x/y` ở phần chính), mục lục đủ mục. `HK261-DAGD1-579.pdf` không có trang trắng nào;
-`HK261-DAGD1-579-print.pdf` có chương mở ở trang lẻ.
+Check: nothing overflows the margins, header and footer as in `02-appearance.md`, correct page
+numbers (Roman in the front matter, `Page x/y` in the main part), complete table of contents.
+`HK261-DAGD1-579.pdf` has no blank page; in `HK261-DAGD1-579-print.pdf` chapters open on odd
+pages.
 
-## Checklist nội dung
+## Content checklist
 
-- [ ] Mọi con số có nguồn trong repo và khớp với nguồn hiện tại (`01-integrity.md`)
-- [ ] Mọi `\cite` trỏ tới tài liệu đã kiểm chứng, đúng nội dung tài liệu đó viết
-- [ ] Không thêm chi tiết về người mà nhóm chưa cung cấp
-- [ ] Chương có đoạn mở đầu, mỗi bảng/hình có câu dẫn và `\cref` (`03-writing-style.md`)
-- [ ] Chính tả Mỹ, thuật ngữ đúng bảng thuật ngữ
-- [ ] Từ viết tắt khai báo trong `abbreviations.tex`, dùng `\ac`
-- [ ] Không thay đổi quyết định trình bày nào mà nhóm chưa duyệt
-- [ ] Yêu cầu mới có tính lặp lại đã được ghi vào guideline phù hợp
-- [ ] Không còn `\todo`/`\note` bị quên. Những cái cố ý để lại thì liệt kê trong câu trả lời.
+- [ ] Every number has a source in the repo and matches its current source (`01-integrity.md`)
+- [ ] Every `\cite` points to a verified document, for what that document says
+- [ ] No details about people that the team has not provided
+- [ ] Each chapter has an opening paragraph; each table/figure has a lead-in sentence and a
+      `\cref` (`03-writing-style.md`)
+- [ ] American spelling, terms as in the term table
+- [ ] Abbreviations declared in `abbreviations.tex` and used with `\ac`
+- [ ] No presentation decision changed without the team's approval
+- [ ] Any new lasting request has been written into the matching guideline
+- [ ] No forgotten `\todo`/`\note`. Those left on purpose are listed in the reply.
 
-## Báo cáo kết quả
+## Reporting the result
 
-Trong câu trả lời cho người yêu cầu, nói rõ:
+In the reply to the person who asked, state:
 
-- Đã sửa những file nào, thay đổi gì (ngắn gọn).
-- Kết quả build: lỗi, cảnh báo còn lại, trang nào đã render để xem.
-- Những chỗ còn thiếu thông tin hoặc cần nhóm quyết định.
-- Bước nào chưa làm được và lý do. Không nói "đã kiểm tra" nếu chưa chạy.
+- Which files were changed and what changed (briefly).
+- Build result: errors, remaining warnings, which pages were rendered and looked at.
+- What is still missing or needs a team decision.
+- Which step could not be done, and why. Never say "checked" without having run it.
 
 ## Commit
 
-Chỉ commit khi được yêu cầu. Commit đứng tên chủ repo, **không** thêm `Co-Authored-By` hay dòng
-ghi công AI. Không commit `build/`, `*.synctex.gz`.
+Commit only when asked. Commits carry the repo owner's name, with **no** `Co-Authored-By` or AI
+attribution line. Do not commit `build/` or `*.synctex.gz`.

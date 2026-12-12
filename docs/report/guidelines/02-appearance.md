@@ -1,124 +1,132 @@
-# 02. Hình thức trình bày
+# 02. Appearance
 
-Các quyết định dưới đây nhóm đã chốt. Không tự đổi. Muốn đổi thì hỏi nhóm trước, rồi cập nhật file
-này trong cùng lần sửa. Mỗi mục ghi kèm chỗ hiện thực để agent khác làm lại được.
+The team has settled the decisions below. Do not change them on your own. To change one, ask the
+team first, then update this file in the same change. Each entry says where it is implemented, so
+that another agent can redo it.
 
-Mẫu tham khảo về hình thức: `docs/sample-report/12202025_updated.pdf` (font, cỡ chữ, giãn dòng,
-header). Mẫu tham khảo về bìa và hội đồng: các báo cáo Capstone khác trong `docs/sample-report/`.
+Reference for appearance: `docs/sample-report/12202025_updated.pdf` (font, font size, line
+spacing, header). Reference for the cover and committee: the other Capstone reports in
+`docs/sample-report/`.
 
-## Trang và font
+## Page and font
 
-| Quyết định | Giá trị | Hiện thực ở |
+| Decision | Value | Implemented in |
 | --- | --- | --- |
-| Khổ giấy | A4 | `main.tex`: `\documentclass[a4paper,...]` |
-| Một mặt hay hai mặt | Hai bản từ cùng một nguồn. **Bản nộp** `HK261-DAGD1-579.pdf` (`latexmk`, `make report`): `oneside, openany`, không có trang trắng, vì nhóm nộp PDF (quyết định 2026-12-12). **Bản in** `HK261-DAGD1-579-print.pdf` (`make report-print`): `twoside, openright`, chương mở ở trang phải (lẻ), chấp nhận trang trắng trước chương, để in hai mặt. | `main.tex` chọn theo tên job; `latexmkrc` (`REPORT_PRINT=1`) |
-| Tên file PDF | `HK261-DAGD1-579.pdf` (bản nộp) và `HK261-DAGD1-579-print.pdf` (bản in): mã học kỳ, mã đồ án, số nhóm, theo cách khoa đặt tên các bài khóa trước (nhóm chốt ngày 2026-12-12) | `latexmkrc` (`$name`) và `\ReportPrintJob` trong `main.tex`: đổi thì đổi cả hai |
-| Cỡ chữ thân bài | 12pt | `main.tex`: tùy chọn `12pt` |
-| Font | Computer Modern tiếng Việt của `vntex` (`vnr`, `vnss`, `vntt`), như mẫu `12202025_updated.pdf`. Không dùng Latin Modern, Times hay font khác. | `main.tex`: `font=cm`, xử lý ở `preamble/report.sty` mục 1 |
-| Giãn dòng | 1.5 (`\onehalfspacing`) trong thân bài. Footnote, float, caption giữ dòng đơn. | `main.tex`: `spacing=onehalf`, `report.sty` (gói `setspace`) |
-| Đoạn văn | Không thụt đầu dòng, cách nhau một khoảng trắng (`parskip`). Không kết thúc đoạn bằng `\\`. | `report.sty` mục 2 |
-| Cuối trang | `\raggedbottom`: trang dừng ở chỗ chữ hết, không giãn khoảng cách giữa các đoạn cho đầy trang (bản in `twoside` mặc định `\flushbottom`, tạo khoảng trắng lớn khi hình `[H]` bị đẩy sang trang sau) | `preamble/packages.tex` |
-| Lề | Trái/phải 2.5 cm, trên 3.5 cm, dưới 2.5 cm | `report.sty` mục 2 (`geometry`) |
-| Tab chương | Ô đen ghi số chương ở mép ngoài trang (`thumbs`) | `main.tex`: tùy chọn `thumbs` |
-| Tiêu đề chương | Số chương to, căn phải; tên chương in hoa đậm, giãn chữ nhẹ | `report.sty` (`\titleformat{\chapter}`) |
-| Đánh số | Tới `\subsubsection` (1.2.3). Hình, bảng, phương trình đánh theo chương (Figure 4.2). | `report.sty` mục 3–4 |
-| Ngôn ngữ giao diện | Tiếng Anh (`english`, mặc định) | `main.tex` |
+| Paper size | A4 | `main.tex`: `\documentclass[a4paper,...]` |
+| One-sided or two-sided | Two versions from the same source. **Submission version** `HK261-DAGD1-579.pdf` (`latexmk`, `make report`): `oneside, openany`, no blank pages, because the team submits a PDF (decision of 2026-12-12). **Print version** `HK261-DAGD1-579-print.pdf` (`make report-print`): `twoside, openright`, chapters open on a right-hand (odd) page, blank pages before chapters accepted, for two-sided printing. | `main.tex` chooses by job name; `latexmkrc` (`REPORT_PRINT=1`) |
+| PDF file name | `HK261-DAGD1-579.pdf` (submission) and `HK261-DAGD1-579-print.pdf` (print): semester code, project code, group number, as the faculty named earlier years' reports (team decision of 2026-12-12) | `latexmkrc` (`$name`) and `\ReportPrintJob` in `main.tex`: change both together |
+| Body font size | 12pt | `main.tex`: option `12pt` |
+| Font | Vietnamese Computer Modern from `vntex` (`vnr`, `vnss`, `vntt`), as in the sample `12202025_updated.pdf`. Not Latin Modern, Times or any other font. | `main.tex`: `font=cm`, handled in `preamble/report.sty` section 1 |
+| Line spacing | 1.5 (`\onehalfspacing`) in the body. Footnotes, floats and captions stay single-spaced. | `main.tex`: `spacing=onehalf`, `report.sty` (package `setspace`) |
+| Paragraphs | No indent, separated by a blank space (`parskip`). Never end a paragraph with `\\`. | `report.sty` section 2 |
+| Page bottom | `\raggedbottom`: a page stops where the text ends, without stretching the space between paragraphs to fill it (the two-sided print version defaults to `\flushbottom`, which leaves large gaps when an `[H]` figure is pushed to the next page) | `preamble/packages.tex` |
+| Margins | Left/right 2.5 cm, top 3.5 cm, bottom 2.5 cm | `report.sty` section 2 (`geometry`) |
+| Chapter tabs | Black box with the chapter number on the outer page edge (`thumbs`) | `main.tex`: option `thumbs` |
+| Chapter titles | Large chapter number, right-aligned; chapter name in bold capitals, slightly letter-spaced | `report.sty` (`\titleformat{\chapter}`) |
+| Numbering | Down to `\subsubsection` (1.2.3). Figures, tables and equations numbered per chapter (Figure 4.2). | `report.sty` sections 3–4 |
+| Interface language | English (`english`, the default) | `main.tex` |
 
-## Bìa (style `classic`)
+## Cover (style `classic`)
 
-Hiện thực ở `preamble/covers/classic.tex`, dữ liệu ở `preamble/metadata.tex`. Thứ tự từ trên xuống:
+Implemented in `preamble/covers/classic.tex`, data in `preamble/metadata.tex`. From top to
+bottom:
 
 1. `VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY`, `HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY`,
-   `Faculty of Computer Science and Engineering`, căn giữa.
-2. Logo BK.
-3. `COMPUTER ENGINEERING PROJECT` (tên môn tiếng Anh chính thức, `\course`), rồi tựa đề giữa hai đường kẻ. Tựa đề dùng cỡ cố định
-   17.28pt, không theo cỡ chữ thân bài, để không tràn lề ở 12pt. Khối tựa đề được căn giữa trang kể
-   cả khi rộng hơn vùng chữ.
-4. `MAJOR: COMPUTER ENGINEERING` và `COMMITTEE: 5CC COMPUTER ENGINEERING PROJECT`, căn giữa. Cách
-   ghi hội đồng (mã + tên) theo các báo cáo mẫu ("2CC COMPUTER ENGINEERING", "4CC COMPUTER
-   ENGINEERING PROJECT").
-5. Khối thông tin căn giữa, nhãn căn phải:
+   `Faculty of Computer Science and Engineering`, centered.
+2. BK logo.
+3. `COMPUTER ENGINEERING PROJECT` (the official English course name, `\course`), then the title
+   between two rules. The title uses a fixed size of 17.28pt, independent of the body font size,
+   so that it does not overflow the margins at 12pt. The title block is centered on the page even
+   when it is wider than the text area.
+4. `MAJOR: COMPUTER ENGINEERING` and `COMMITTEE: 5CC COMPUTER ENGINEERING PROJECT`, centered. The
+   committee is written as code + name, as in the sample reports ("2CC COMPUTER ENGINEERING",
+   "4CC COMPUTER ENGINEERING PROJECT").
+5. Information block centered, labels right-aligned:
    - `Supervisor:` Assoc. Prof. Dr. Pham Quoc Cuong
-   - `Committee Members:` mỗi người một dòng, vai trò trong ngoặc ở cột thứ ba:
+   - `Committee Members:` one per line, role in parentheses in a third column:
      Assoc. Prof. Dr. Tran Ngoc Thinh (Chair), B.Sc. Nguyen Thanh Loc (Secretary),
      M.Sc. Pham Kieu Nhat Anh (Member)
-   - `Reviewer:` chỉ hiện khi đã có giảng viên phản biện (`\addreviewer`)
-   - `Authors:` họ tên có dấu và MSSV của 3 thành viên
-6. `Ho Chi Minh City, <tháng năm>` ở chân trang, **lấy tháng build** (không ghi `\date` cố định).
-   Nhóm nộp bài vào tháng 12/2026.
+   - `Reviewer:` shown only once a reviewer has been assigned (`\addreviewer`)
+   - `Authors:` full names with Vietnamese diacritics and student IDs of the 3 members
+6. `Ho Chi Minh City, <month year>` at the bottom of the page, **taken from the build month** (no
+   fixed `\date`). The team submits in December 2026.
 
-Quy ước tên: tên giảng viên và hội đồng viết **không dấu**, học hàm/học vị theo tiếng Anh
-(PGS. TS. → Assoc. Prof. Dr.; ThS. → M.Sc.; CN. → B.Sc.). Tên sinh viên viết **có dấu**. Không
-đưa email lên bìa.
+Name conventions: names of lecturers and committee members are written **without diacritics**,
+titles in English (PGS. TS. → Assoc. Prof. Dr.; ThS. → M.Sc.; CN. → B.Sc.). Student names are
+written **with diacritics**. No email addresses on the cover.
 
-Thông tin hội đồng: Hội đồng 5CC, Đồ án môn học Kỹ thuật Máy tính, bảo vệ 07:30 ngày 05/01/2027
-tại CS1, 5 đề tài.
+Committee information: Committee 5CC, Computer Engineering Project, defense at 07:30 on
+2027-01-05 at campus CS1, 5 projects.
 
 ## Header
 
-Hiện thực ở `preamble/headers/classic.tex`.
+Implemented in `preamble/headers/classic.tex`.
 
-- Logo BK cao 11 mm (phóng to từ 9 mm, 2026-12-12), rồi hai dòng
-  `University of Technology, Ho Chi Minh City` và `Faculty of Computer Science and Engineering`.
-- Chữ **đậm, font thường (roman)**, như mẫu `12202025_updated.pdf`. Không dùng font máy đánh chữ
-  (`\ttfamily`).
-- Không ghi tên chương hay section trên header.
-- Một đường kẻ mảnh 0.3pt dưới header.
-- Bản nộp (một mặt): mọi trang như trang lẻ. Bản in (hai mặt): trang chẵn đối xứng với trang lẻ,
-  logo luôn nằm ở mép ngoài.
-- `headheight` tự tính theo cỡ chữ (3 × cỡ chữ) để không bị cảnh báo của fancyhdr.
+- BK logo 11 mm high (enlarged from 9 mm, 2026-12-12), then two lines
+  `University of Technology, Ho Chi Minh City` and `Faculty of Computer Science and Engineering`.
+- Text in **bold, normal (roman) font**, as in the sample `12202025_updated.pdf`. No typewriter
+  font (`\ttfamily`).
+- No chapter or section name in the header.
+- A thin 0.3pt rule under the header.
+- Submission version (one-sided): every page like an odd page. Print version (two-sided): even
+  pages mirror odd pages, the logo always on the outer edge.
+- `headheight` is computed from the font size (3 × font size) to avoid the fancyhdr warning.
 
 ## Footer
 
-Hiện thực ở `preamble/headers/classic.tex`, chữ ở `\footertext` trong `metadata.tex`.
+Implemented in `preamble/headers/classic.tex`, text in `\footertext` in `metadata.tex`.
 
-- Phía trong (bên trái; ở bản in hai mặt thì bên phải trang chẵn):
+- Inner side (left; on even pages of the two-sided print version, right):
   `Computer Engineering Project Report • Semester 1, 2026–2027`.
-- Phía ngoài: số trang. Front matter dùng `Page iii` (số La Mã, không có tổng), phần chính dùng
-  `Page x/y` (y = tổng số trang).
-- Chữ cỡ `\footnotesize`, font thường. Một đường kẻ mảnh 0.3pt trên footer.
-- **Không** dùng các chữ kiểu "Assignment for ...", không viết in hoa toàn bộ. Đây là capstone
-  project, không phải bài tập lớn.
-- Nhóm học chương trình tiếng Anh: mọi chữ trên bìa, header, footer viết bằng tiếng Anh.
+- Outer side: page number. Front matter uses `Page iii` (Roman numerals, no total), the main part
+  uses `Page x/y` (y = total number of pages).
+- `\footnotesize`, normal font. A thin 0.3pt rule above the footer.
+- **No** wording such as "Assignment for ...", and no all-capitals text. This is a capstone
+  project, not a course assignment.
+- The team is in the English-taught program: every word on the cover, header and footer is in
+  English.
 
-## Front matter và thứ tự tài liệu
+## Front matter and document order
 
-Hiện thực ở `main.tex` và `frontmatter/`. Thứ tự đã chốt:
+Implemented in `main.tex` and `frontmatter/`. Settled order:
 
-1. Bìa (không đánh số)
-2. Declaration: `\chapter*{Declaration}`, có trong mục lục. Một đoạn cam đoan, cuối trang ghi nơi,
-   ngày và "The authors" kèm tên 3 thành viên. **Không** có bảng chữ ký, khung hay MSSV.
+1. Cover (not numbered)
+2. Declaration: `\chapter*{Declaration}`, listed in the table of contents. One paragraph of
+   declaration; at the bottom, place, date and "The authors" with the 3 members' names. **No**
+   signature table, box or student IDs.
 3. Acknowledgement
-4. Abstract: kết thúc bằng một dòng `Keywords:` (4–6 từ khóa)
+4. Abstract: ends with one `Keywords:` line (4–6 keywords)
 5. Table of Contents
-6. List of Figures, List of Tables (tùy chọn `lists`)
-7. List of Abbreviations (gói `acro`, layout `longtable`, chỉ hiện từ có dùng `\ac`). Không đặt
-   bảng từ viết tắt riêng trong chương. Chỉ **hai cột**: từ viết tắt và dạng đầy đủ, xếp theo thứ
-   tự chữ cái. **Không có cột số thứ tự** (nhóm chốt ngày 2026-12-12). Lý do: người đọc tra theo
-   chữ cái; số thứ tự không mang thông tin và đổi mỗi khi thêm hoặc bớt một từ.
-8. Các chương (sang số Ả Rập, bắt đầu từ `Page 1`)
-9. References (`IEEEtran`, tiêu đề "References")
+6. List of Figures, List of Tables (option `lists`)
+7. List of Abbreviations (package `acro`, layout `longtable`, shows only terms used with `\ac`). No
+   separate abbreviation table inside chapters. **Two columns** only: abbreviation and full form,
+   in alphabetical order. **No row-number column** (team decision of 2026-12-12). Reason: readers
+   look terms up alphabetically; a row number carries no information and changes every time a
+   term is added or removed.
+8. Chapters (Arabic numerals, starting from `Page 1`)
+9. References (`IEEEtran`, titled "References")
 10. Appendices
 
-Đánh số trang: `\frontmatter` (La Mã i, ii, …) đặt trước bìa, `\mainmatter` (Ả Rập) đặt ngay
-trước chương đầu tiên. Không tự đánh số trang bằng tay.
+Page numbering: `\frontmatter` (Roman i, ii, …) before the cover, `\mainmatter` (Arabic) right
+before the first chapter. Never number pages by hand.
 
-Không có trang **Members & Workload** (nhóm đã bỏ). Không thêm lại bảng thành viên hay phân công
-vào front matter.
+There is no **Members & Workload** page (the team removed it). Do not add a member or workload
+table back into the front matter.
 
-## Bảng, hình, caption
+## Tables, figures, captions
 
-- Caption bảng đặt **trên** bảng, caption hình đặt **dưới** hình. Nhãn "Table 1.2:" / "Figure
-  1.2:" in đậm (`caption`, `labelfont=bf`).
-- Bảng kẻ kiểu `booktabs` (`\toprule`, `\midrule`, `\bottomrule`), không kẻ dọc.
-- Hình vẽ bằng TikZ theo quy ước của [07-figures.md](07-figures.md).
+- Table captions go **above** the table, figure captions **below** the figure. The labels "Table
+  1.2:" / "Figure 1.2:" are bold (`caption`, `labelfont=bf`).
+- Tables use `booktabs` rules (`\toprule`, `\midrule`, `\bottomrule`), no vertical rules.
+- Figures are drawn in TikZ following [07-figures.md](07-figures.md).
 
-## Khối nhấn mạnh
+## Emphasis blocks
 
-- Câu hỏi nghiên cứu (Problem Statement, chương 1) đặt trong `quote`, in nghiêng (`\emph`). Không
-  đóng hộp.
-- **Không dùng hộp có nền màu hay viền màu (`tcolorbox`, `keybox`, `mdframed`) trong thân bài.**
-  Lý do: báo cáo và bài báo khoa học hầu như không dùng hộp màu, nên trông giống sách giáo khoa
-  hay slide. Hộp màu cũng in đen trắng xấu, và khó dùng nhất quán khi chỉ có một vài khối. Môi
-  trường `keybox` vẫn có trong `report.sty`, nhưng report không dùng (nhóm chốt ngày 2026-12-12).
-- Muốn nhấn một ý thì dùng câu văn, `\paragraph{...}` hoặc `\term{...}` cho thuật ngữ mới.
+- The research question (Problem Statement, chapter 1) is in a `quote`, in italics (`\emph`). No
+  box.
+- **No boxes with a colored background or border (`tcolorbox`, `keybox`, `mdframed`) in the
+  body.** Reason: reports and scientific papers almost never use colored boxes, so they look like
+  a textbook or slides. Colored boxes also print badly in black and white, and are hard to use
+  consistently when there are only a few blocks. The `keybox` environment still exists in
+  `report.sty`, but the report does not use it (team decision of 2026-12-12).
+- To stress a point, use a sentence, `\paragraph{...}`, or `\term{...}` for a new term.
