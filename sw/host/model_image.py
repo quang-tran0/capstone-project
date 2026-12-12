@@ -125,18 +125,61 @@ def build(model):
     return img
 
 
+MAX_SEGMENTS = 160
+CMD_SYNC = 1
+SYNC_CHECKSUM_ERROR = 0xFFFFFFEC        # -20 from the runner: DDR does not hold the image
+
+
+def checksum(segments):
+    """sum(word_i * (2 i + 1)) mod 2^64 over the 64-bit little-endian words of every segment
+    (zero-padded to 8 bytes), i counted across segments; the runner computes the same."""
+    total, index = 0, 0
+    for _, data in segments:
+        data = data + bytes(-len(data) % 8)
+        words = np.frombuffer(data, dtype="<u8")
+        weights = np.arange(index, index + words.size, dtype=np.uint64) * np.uint64(2) + np.uint64(1)
+        with np.errstate(over="ignore"):
+            total = (total + int((words * weights).sum(dtype=np.uint64))) & (2**64 - 1)
+        index += words.size
+    return total
+
+
+def header(img):
+    """struct image_header (sw/include/minilm.h)."""
+    segs = [(a, len(d)) for a, d in img.segments if a != IMAGE_HEADER_ADDR]
+    if len(segs) > MAX_SEGMENTS:
+        raise ValueError("too many image segments")
+    flat = [v for s in segs for v in s] + [0] * (2 * (MAX_SEGMENTS - len(segs)))
+    return (struct.pack("<II", IMAGE_MAGIC, img.size()) + img.digest()
+            + struct.pack(f"<IIIQ{2 * MAX_SEGMENTS}I", len(segs), 0, 0, checksum(img.segments), *flat))
+
+
 def upload(board, img, force=False):
-    """Writes the image unless the board already holds it; then CMD_SYNC is needed."""
-    digest = img.digest()
-    header = board.read(IMAGE_HEADER_ADDR, 28)
-    magic, size = struct.unpack("<II", header[:8])
-    if not force and magic == IMAGE_MAGIC and size == img.size() and header[8:] == digest:
+    """Writes the image unless the board's header says it already holds it."""
+    head = header(img)
+    if not force and board.read(IMAGE_HEADER_ADDR, 28) == head[:28]:
         return False
     board.write32(IMAGE_HEADER_ADDR, 0)
     for addr, data in sorted(img.segments, key=lambda s: -len(s[1])):
         board.write(addr, data)
-    board.write(IMAGE_HEADER_ADDR, struct.pack("<II", IMAGE_MAGIC, img.size()) + digest)
+    board.write(IMAGE_HEADER_ADDR, head)
     return True
+
+
+def ensure(board, img, log=print):
+    """Image in DDR and accepted by the runner (CMD_SYNC checks the checksum of every segment,
+    so a stale DDR after a board reset is caught). Returns the CMD_SYNC answer (0 = ready)."""
+    import time
+    t0 = time.time()
+    wrote = upload(board, img)
+    r = board.command(CMD_SYNC)["done"]
+    if r == SYNC_CHECKSUM_ERROR and not wrote:
+        log("DDR content does not match the image: writing it again")
+        wrote = upload(board, img, force=True)
+        r = board.command(CMD_SYNC)["done"]
+    log(f"model image {img.size() / 1e6:.1f} MB: "
+        + (f"written in {time.time() - t0:.0f} s" if wrote else "already in DDR, checksum ok"))
+    return r
 
 
 def write_file(img, path, base):

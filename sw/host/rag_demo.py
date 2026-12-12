@@ -132,12 +132,7 @@ def main():
         mb = board.wait_ready()
         if mb["selftest"]:
             raise SystemExit("runner self-test failed:\n" + board.log())
-        t0 = time.time()
-        if model_image.upload(board, img):
-            print(f"model image written: {img.size() / 1e6:.1f} MB in {time.time() - t0:.0f} s")
-        else:
-            print(f"model image already in DDR ({img.size() / 1e6:.1f} MB)")
-        if board.command(CMD_SYNC)["done"] != 0:
+        if model_image.ensure(board, img) != 0:
             raise SystemExit("runner rejected the model description")
 
         print(f"\nembedding {len(chunks)} chunks on the board ...")

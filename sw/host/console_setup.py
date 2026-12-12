@@ -65,11 +65,7 @@ def main():
         mb = board.wait_ready()
         if mb["selftest"]:
             raise SystemExit("runner self-test failed:\n" + board.log())
-        t0 = time.time()
-        print(f"model + tokenizer image: {img.size() / 1e6:.1f} MB ...")
-        wrote = model_image.upload(board, img)
-        print(f"  {'written in %.0f s' % (time.time() - t0) if wrote else 'already in DDR'}")
-        if board.command(CMD_SYNC)["done"] != 0:
+        if model_image.ensure(board, img) != 0:
             raise SystemExit("runner rejected the model or tokenizer description")
 
         board.write(DB_TEXT_ADDR, db_image([c.text for c in chunks]))

@@ -12,6 +12,7 @@
 #include "axi_dma.h"
 #include "board.h"
 #include "cache.h"
+#include "gemm_cpu.h"
 #include "gemm_job.h"
 #include "mailbox.h"
 #include "minilm.h"
@@ -181,24 +182,69 @@ uint32_t plat_addr(const void *ptr) {
     return (uint32_t)(uintptr_t)ptr;
 }
 
+static int cpu_gemm;
+
+void plat_set_cpu_gemm(int on) {
+    cpu_gemm = on;
+}
+
+int plat_cpu_gemm(void) {
+    return cpu_gemm;
+}
+
 enum job_err plat_gemm(struct job_desc *job) {
-    return job_run(job);
+    return cpu_gemm ? gemm_cpu(job) : job_run(job);
 }
 
 /* ---------------- mailbox ---------------- */
 
 static int model_ready;
 
+/* 0 when every segment of the image matches the checksum of its header. */
+static int image_check(void) {
+    const struct image_header *h = (const struct image_header *)IMAGE_HEADER_ADDR;
+    if (h->magic != IMAGE_MAGIC || h->n_segments > IMAGE_MAX_SEGMENTS) {
+        return -1;
+    }
+    uint64_t sum = 0, index = 0;
+    for (uint32_t s = 0; s < h->n_segments; s++) {
+        const uint64_t *w     = (const uint64_t *)(uintptr_t)h->segment[s][0];
+        uint32_t        len   = h->segment[s][1];
+        uint32_t        whole = len / 8;
+        for (uint32_t i = 0; i < whole; i++, index++) {
+            sum += w[i] * (2 * index + 1);
+        }
+        if (len % 8) {
+            uint64_t       last = 0;
+            const uint8_t *b    = (const uint8_t *)&w[whole];
+            for (uint32_t i = 0; i < len % 8; i++) {
+                last |= (uint64_t)b[i] << (8 * i);
+            }
+            sum += last * (2 * index + 1);
+            index++;
+        }
+    }
+    return sum == h->checksum ? 0 : -1;
+}
+
+/* The model is required; the tokenizer only for the console (rag_demo.py sends token ids). */
 static void do_sync(volatile struct mailbox *mb) {
     dcache_flush_all();
-    int r = ml_init((const struct model_desc *)MODEL_DESC_ADDR);
-    if (r == 0 && tok_init((const struct tok_desc *)TOK_DESC_ADDR) != 0) {
-        r = -10;
+    model_ready = 0;
+    console_ready(0);
+    if (image_check() != 0) {
+        mb->done = (uint32_t)-20;
+        uart_puts("Model image checksum mismatch: the host writes it again\n");
+        return;
     }
+    int r       = ml_init((const struct model_desc *)MODEL_DESC_ADDR);
     model_ready = r == 0;
     mb->done    = (uint32_t)r;
-    console_ready(model_ready);
-    uart_puts(model_ready ? "Model and tokenizer ready\n" : "Model description not valid\n");
+    int tok     = model_ready && tok_init((const struct tok_desc *)TOK_DESC_ADDR) == 0;
+    console_ready(tok);
+    uart_puts(!model_ready ? "Model description not valid\n"
+              : tok        ? "Model and tokenizer ready\n"
+                           : "Model ready (no tokenizer: console disabled)\n");
 }
 
 static void do_index(volatile struct mailbox *mb) {
@@ -217,7 +263,11 @@ static void do_embed(volatile struct mailbox *mb) {
         res->status = 102;
     }
     else {
-        ml_embed((const struct embed_cmd *)CMD_ADDR, res);
+        const struct embed_cmd *cmd = (const struct embed_cmd *)CMD_ADDR;
+        int                     old = plat_cpu_gemm();
+        plat_set_cpu_gemm(cmd->cpu_gemm != 0);
+        ml_embed(cmd, res);
+        plat_set_cpu_gemm(old);
     }
     res->timer_hz = (uint32_t)timer_freq();
     mb->failed    = res->status;

@@ -41,6 +41,21 @@ struct model_desc {
     struct layer_desc layer[ML_LAYERS];
 };
 
+/* Header of the image written by the host (sw/host/model_image.py): the runner checks the
+ * checksum of every segment on CMD_SYNC, because DDR may not keep its content when the board
+ * is reset and loaded again. */
+#define IMAGE_HEADER_ADDR  0x1F001000u
+#define IMAGE_MAGIC        0x31474D49u /* "IMG1" */
+#define IMAGE_MAX_SEGMENTS 160
+
+struct image_header {
+    uint32_t magic, size;
+    uint8_t  sha1[20];
+    uint32_t n_segments, rsvd[2];
+    uint64_t checksum; /* sum of word_i * (2 i + 1), 64-bit words, i across segments */
+    uint32_t segment[IMAGE_MAX_SEGMENTS][2]; /* address, length */
+};
+
 /* ---- command and result, in the uncached mailbox region ---- */
 
 #define CMD_ADDR    0x10900000u
@@ -52,7 +67,7 @@ struct embed_cmd {
     uint32_t n_tokens;   /* 1..128 */
     uint32_t db_store;   /* slot + 1 to store the embedding, 0 = do not store */
     uint32_t db_compare; /* cosine against db entries 0..db_compare-1 */
-    uint32_t rsvd;
+    uint32_t cpu_gemm;   /* 1: GEMM jobs on the CPU instead of the PL */
     uint32_t tokens[ML_MAX_TOKENS];
 };
 
@@ -94,6 +109,9 @@ struct embed_result {
 uint64_t plat_ticks(void);
 void    *plat_ptr(uint32_t addr);    /* DDR address -> pointer */
 uint32_t plat_addr(const void *ptr); /* pointer -> DDR address */
+/* GEMM jobs on the PL (0, default) or on the CPU (1, sw/src/gemm_cpu.c), for comparison. */
+void plat_set_cpu_gemm(int on);
+int  plat_cpu_gemm(void);
 /* Runs one job; the input stream and the result buffer are in the work area. */
 enum job_err plat_gemm(struct job_desc *job);
 
