@@ -444,7 +444,7 @@ advantage, was not measured.
     Q3 & The complete design meets \SI{200}{\mega\hertz} after place and route on the target device. & met\\
     Q4 & All six products of every layer run as \acs{gemm} jobs in the \acs{pl}; the \acs{ps} runs the rest. & met\\
     Q5 & Every embedding computed on the board is bit-exact with the golden model, on all sentences tested. & met on the sentences tested\\
-    Q6 & Cosine with PyTorch float32 at least 0.998 on the 22 sentences of \file{model/report.md}; on the 79 sentences run on the board, minimum 0.99518 and 21 below 0.998, all long. & partly met; 100-sentence set open\\
+    Q6 & Cosine with PyTorch float32 at least 0.998 on the 22 sentences of \file{model/report.md}; on the 79 sentences run on the board, minimum 0.99518 and 21 below 0.998, 17 of them of 80 tokens or more. & partly met; 100-sentence set open\\
     Q7 & Software runs bare metal, loaded over \acs{jtag}; PYNQ on Kria Ubuntu moved to phase 2. & not met as specified\\
     Q8 & \SI{390}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} for 127 tokens (targets 500 and 100). & met\\
     Q9 & \acs{mvp} running and measured on the board in December 2026. & met\\

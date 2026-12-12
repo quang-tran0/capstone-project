@@ -65,7 +65,9 @@ into a \ac{mvp} and stretch goals:
   \item[Minimum viable product] One generic matrix-multiplication engine in the \ac{pl} that
         executes every matrix product of the encoder together with its rescale to fixed point.
         Activation quantization, softmax, LayerNorm, \ac{gelu}, the residual additions, mean
-        pooling and the cosine run on the \ac{ps}, under Python with PYNQ on Kria Ubuntu.
+        pooling and the cosine run on the \ac{ps}, under Python with PYNQ on Kria Ubuntu; in the
+        phase reported here they run as a bare-metal C program instead
+        (\cref{sec:impl-software}).
   \item[Stretch goals] The nonlinear operators in the \ac{pl}, and overlapping consecutive tiles of
         the engine. These are started only after the \ac{mvp} has been measured on the board.
 \end{description}

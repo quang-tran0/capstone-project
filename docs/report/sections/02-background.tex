@@ -157,8 +157,8 @@ The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986} is built around a Zynq
 \ac{soc}, the device \texttt{xck26-sfvc784-2LV-c}. The chip combines two parts:  % chktex 8
 
 \begin{itemize}
-  \item a \ac{ps} with a quad-core Arm Cortex-A53, which runs Kria Ubuntu and the PYNQ framework,
-        and a \ac{ddr}4 memory controller;
+  \item a \ac{ps} with a quad-core Arm Cortex-A53, for which AMD provides Kria Ubuntu and the
+        PYNQ framework, and a \ac{ddr}4 memory controller;
   \item a \ac{pl} fabric with the resources listed in \cref{tab:device}.
 \end{itemize}
 
@@ -183,5 +183,7 @@ The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986} is built around a Zynq
 The \ac{ps} and the \ac{pl} communicate through \ac{axi} ports. In this design, the \ac{ps} configures
 the accelerator through a memory-mapped AXI4-Lite interface, and the operands and results move as
 AXI4-Stream transfers through an AMD AXI \ac{dma}~\cite{amd_pg021}, which reads from and writes to
-\ac{ddr} memory through a high-performance port. PYNQ provides the Python drivers for the \ac{dma}
-and the allocation of physically contiguous buffers.
+\ac{ddr} memory through a high-performance port. Under Kria Ubuntu, PYNQ provides the Python
+drivers for the \ac{dma} and the allocation of physically contiguous buffers; the bare-metal
+software of this phase programs the \ac{dma} and the accelerator registers directly
+(\cref{sec:impl-software}).
