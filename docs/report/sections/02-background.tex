@@ -1,13 +1,187 @@
-\section{Background}\label{sec:background}
+\chapter{Background}\label{sec:background}
 
-\subsection{Sentence Embeddings and Retrieval-Augmented Generation}\label{sec:bg-embedding}
+This chapter introduces the concepts on which the design is built. It first explains how sentence
+embeddings are used for retrieval and how the transformer encoder computes them, with the
+dimensions of the model used in this project. It then presents integer quantization, which allows
+the encoder to run without floating point, and systolic arrays, which execute its matrix products
+efficiently. The chapter ends with the target platform.
 
-\subsection{Transformer Encoder Architecture}\label{sec:bg-transformer}
-% BERT encoder layer, the MiniLM-L12 model used in this project.
+\section{Sentence Embeddings and Retrieval-Augmented Generation}\label{sec:bg-embedding}
 
-\subsection{Integer Quantization}\label{sec:bg-quantization}
+A sentence embedding is a fixed-length vector that represents the meaning of a sentence, such that
+sentences with similar meanings have vectors pointing in similar directions. Sentence-BERT
+\cite{reimers2019sbert} obtains such vectors by fine-tuning a pre-trained transformer encoder on
+pairs of sentences and taking the mean of the output token vectors, so that the cosine similarity
+of two embeddings measures how close the two sentences are in meaning. Reimers and Gurevych later
+extended the approach to many languages by multilingual knowledge
+distillation~\cite{reimers2020multilingual}: a student model learns to map a sentence and its
+translations to the same vector as an English teacher model.
 
-\subsection{Systolic Arrays}\label{sec:bg-systolic}
+In a \ac{rag} system~\cite{lewis2020rag}, these embeddings drive the retrieval step. Every passage
+of the document collection is embedded once and stored in an index. When a question arrives, it is
+embedded with the same model, the passages with the highest cosine similarity are retrieved, and
+they are given to a language model together with the question. The quality of the retrieval
+depends on the ranking of the passages, not on the exact values of the cosines; this is why an
+approximate, integer version of the model is acceptable as long as it keeps the embeddings very
+close to those of the original model.
 
-\subsection{Target Platform}\label{sec:bg-platform}
-% Kria KV260: PS/PL, DSP, BRAM, DDR.
+\section{Transformer Encoder Architecture}\label{sec:bg-transformer}
+
+The model \modelname{}~\cite{hf2021minilmmodel} is a
+BERT-style~\cite{devlin2019bert} transformer encoder~\cite{vaswani2017attention} with the compact
+MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation of
+\cite{reimers2020multilingual}. A sentence is processed in four stages:
+
+\begin{enumerate}
+  \item \textbf{Embedding.} The sentence is split into tokens, and each token is mapped to a vector
+        of the hidden size by an embedding table; position and token-type embeddings are added, and
+        the result is normalized by LayerNorm~\cite{ba2016layernorm}.
+  \item \textbf{Self-attention.} In every encoder layer, each token vector is projected to a query,
+        a key and a value ($Q$, $K$, $V$). For each of the 12 heads, the scores $QK^\top$ are
+        scaled by $1/\sqrt{32}$, normalized by softmax into probabilities $P$, and used to mix the
+        values, $PV$. An output projection combines the heads, and a residual addition and a
+        LayerNorm follow.
+  \item \textbf{Feed-forward network.} Each token vector passes through a \ac{ffn} of two linear
+        layers with the \ac{gelu} activation~\cite{hendrycks2016gelu} between them, again followed
+        by a residual addition and a LayerNorm.
+  \item \textbf{Pooling.} After the last layer, the token vectors are averaged into one sentence
+        embedding of 384 values.
+\end{enumerate}
+
+\Cref{tab:model} gives the dimensions of the model, as used throughout this report.
+
+\begin{table}[H]
+  \centering
+  \caption{MiniLM model dimensions}
+  \label{tab:model}
+  \begin{tabular}{@{}l l l@{}}
+    \toprule
+    \textbf{Quantity} & \textbf{Symbol} & \textbf{Value}\\
+    \midrule
+    Encoder layers              & --       & 12\\
+    Hidden size                 & $N$      & 384\\
+    Attention heads, head size  & $H$, $D$ & 12, 32\\
+    \acs{ffn} intermediate size & $F$      & 1536\\
+    Vocabulary                  & --       & 250\,037 tokens\\
+    Tokens per sentence         & $L$      & $\le 128$ (project limit)\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Each encoder layer performs six kinds of matrix product per sentence: the $Q$, $K$, $V$ and output
+projections ($L\times384\times384$ each), the two layers of the \ac{ffn} ($L\times384\times1536$ and
+$L\times1536\times384$), and the per-head attention products $QK^\top$ and $PV$. At $L = 128$ these
+products amount to 239.08~million \acp{mac} per layer and 2.869~billion per sentence. The remaining
+operators (softmax, LayerNorm, \ac{gelu}, the residual additions and pooling) are elementwise or
+row-wise and cost only a small fraction of this. Accelerating the matrix products therefore removes
+almost all of the arithmetic from the processor.
+
+\section{Integer Quantization}\label{sec:bg-quantization}
+
+Quantization replaces the real-valued tensors of a model by narrow integer \emph{codes} and a
+\emph{scale} that gives the codes their real value. Jacob et al.~\cite{jacob2018quantization}
+showed that inference can then be carried out with integer arithmetic only, provided that every
+real multiplier is represented as an integer mantissa times a power of two. This project uses
+symmetric INT8 codes in $[-127, 127]$ and scales of the form
+\begin{equation}
+  S = m\cdot 2^{-n}, \qquad m \in [1, 127],\ n \in [0, 31],
+  \label{eq:scale}
+\end{equation}
+so that a real value $x$ is represented as $x \approx q \cdot S$ with an INT8 code $q$.
+
+\paragraph{Granularity of the scales.} A single scale for a whole tensor is simple but inaccurate
+for transformers, because a few channels of the activations carry values far larger than the
+rest; with one scale, the ordinary values use only a few of the 255 codes. LLM.int8()~\cite{dettmers2022llmint8}
+showed that \emph{vector-wise} scales, one per row of the activation matrix and one per column of
+the weight matrix, retain far more accuracy. The golden model of this project follows the same
+idea: one scale per token for activations, $Q$ and $K$, one per output channel for weights and for
+$V$. On the golden model, this choice raises the cosine similarity between the integer and the
+floating-point embeddings from about 0.85 with per-tensor scales to about 0.998.
+
+\paragraph{Why the scales factor out.} The essential property of these scales is that they lie
+outside the sum of the matrix product. If all codes of row $i$ of $A$ share the scale $S^{row}_i$ and
+all codes of column $j$ of $B$ share the scale $S^{col}_j$, then
+\begin{equation}
+  \sum_k a_{ik} b_{kj} \approx \Big(\sum_k A_{ik} B_{kj}\Big)\cdot S^{row}_i S^{col}_j ,
+  \label{eq:factor}
+\end{equation}
+where $A$ and $B$ are the code matrices. The sum is a pure INT8 product, which hardware computes
+cheaply, and the product of two scales has the same form as \cref{eq:scale}:
+$S^{row}_i S^{col}_j = (m^{row}_i m^{col}_j)\cdot 2^{-(n^{row}_i + n^{col}_j)}$. Converting the
+integer sum back to a real value therefore costs one integer multiplication and one shift per
+result, with neither division nor floating point.
+
+\paragraph{Integer-only transformers.} I-BERT~\cite{kim2021ibert} extended integer-only inference to
+the nonlinear operators of BERT, with polynomial approximations of \ac{gelu}, softmax and
+LayerNorm and an integer square root. The golden model of this project shares this goal but uses
+its own methods, based on lookup tables and one Newton step (\cref{sec:impl-golden}).
+
+\section{Systolic Arrays}\label{sec:bg-systolic}
+
+A systolic array~\cite{kung1982systolic} is a grid of identical \acp{pe}, each connected only to
+its nearest neighbors. Operands are passed from \ac{pe} to \ac{pe} in a regular rhythm, so that every
+value read from memory is reused by many \acp{pe} over short wires. This makes systolic arrays well
+suited to matrix multiplication in hardware: the memory bandwidth grows with the edge of the array,
+while the compute grows with its area.
+
+Chen et al.~\cite{chen2016eyeriss} classify the dataflows of such arrays by the data that stays in
+place in each \ac{pe}. In a \emph{weight-stationary} array, such as the one of the \ac{tpu}
+\cite{jouppi2017tpu}, each \ac{pe} holds a weight while activations and partial sums move. In an
+\emph{output-stationary} array, each \ac{pe} holds one element of the result, $C_{ij}$, in its
+accumulator, while the operands $A_{ik}$ and $B_{kj}$ move through the array: $A$ from left to right
+along the rows, $B$ from top to bottom along the columns.
+
+For $A_{ik}$ and $B_{kj}$ to meet in \ac{pe} $(i,j)$, the operands must enter the array with a
+\emph{skew}: row $i$ receives $A_{ik}$ at step $k+i$ and column $j$ receives $B_{kj}$ at step $k+j$.
+$A_{ik}$ then needs $j$ hops to the right and $B_{kj}$ needs $i$ hops down, so both reach \ac{pe}
+$(i,j)$ at step $k+i+j$. As a result, all \acp{pe} on one anti-diagonal work on the same term $k$,
+and the computation spreads through the array as a diagonal wavefront (\cref{fig:dataflow}).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/array_dataflow}
+  \caption[Output-stationary dataflow]{Output-stationary dataflow in a $4\times4$ array. Row $i$ of
+           $A$ and column $j$ of $B$ enter skewed by $i$ and $j$ steps; the element nearest the array
+           enters first.}
+  \label{fig:dataflow}
+\end{figure}
+
+The last \ac{pe}, $(n-1, n-1)$ in an $n\times n$ array, adds its last term $2(n-1)$ steps after the
+last operand has entered. These extra steps, during which the array is filled with empty slots,
+are a fixed overhead per tile; their cost relative to the useful work shrinks as the inner
+dimension $K$ grows.
+
+\section{Target Platform}\label{sec:bg-platform}
+
+The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986} is built around a Zynq UltraScale+
+\ac{soc}, the device \texttt{xck26-sfvc784-2LV-c}. The chip combines two parts:
+
+\begin{itemize}
+  \item a \ac{ps} with a quad-core Arm Cortex-A53, which runs Kria Ubuntu and the PYNQ framework,
+        and a \ac{ddr}4 memory controller;
+  \item a \ac{pl} fabric with the resources listed in \cref{tab:device}.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Resources of the \texttt{xck26-sfvc784-2LV-c} programmable logic}
+  \label{tab:device}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+    \toprule
+    \textbf{Resource} & \textbf{Available} & \textbf{Use in this design}\\
+    \midrule
+    CLB \acsp{lut}         & 117\,120 & Logic, multiplexers, distributed RAM (\acs{lutram}), shift registers (\acs{srl}).\\
+    CLB \acsp{ff}          & 234\,240 & Pipeline and state registers.\\
+    DSP48E2 slices         & 1\,248   & One $27\times18$ multiplier with a 48-bit accumulator each~\cite{amd_ug579}; one per INT8 \acs{mac}.\\
+    Block RAM (36 Kb)      & 144      & Not used by the core.\\
+    UltraRAM (288 Kb)      & 64       & $4096\times72$-bit blocks~\cite{amd_ug573}; operand buffers.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The \ac{ps} and the \ac{pl} communicate through \ac{axi} ports. In this design, the \ac{ps} configures
+the accelerator through a memory-mapped AXI4-Lite interface, and the operands and results move as
+AXI4-Stream transfers through an AMD AXI \ac{dma}~\cite{amd_pg021}, which reads from and writes to
+\ac{ddr} memory through a high-performance port. PYNQ provides the Python drivers for the \ac{dma}
+and the allocation of physically contiguous buffers.

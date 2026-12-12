@@ -1,7 +1,99 @@
-\section{Related Work}\label{sec:related-work}
+\chapter{Related Work}\label{sec:related-work}
 
-\subsection{Transformer Accelerators on FPGA}\label{sec:rw-fpga}
+This chapter places the project among published work. It reviews integer quantization of
+transformer models, then transformer accelerators on \acp{fpga}, including one on the same KV260
+board, and hardware for \ac{rag}. It closes by stating what the project shares with this work and
+where it differs. Only works whose content has been checked are cited, and each is cited only for
+what it reports.
 
-\subsection{Quantization of Transformer Models}\label{sec:rw-quantization}
+\section{Quantization of Transformer Models}\label{sec:rw-quantization}
 
-\subsection{Summary and Positioning}\label{sec:rw-summary}
+Jacob et al.~\cite{jacob2018quantization} introduced integer-arithmetic-only inference for neural
+networks: tensors are stored as 8-bit codes with an affine scale, and every real multiplier that
+arises when the scales are combined is represented as a fixed-point mantissa times a power of two.
+The scales $m\cdot2^{-n}$ of this project are of exactly this form.
+
+I-BERT~\cite{kim2021ibert} carried integer-only inference over to transformers. Besides the
+matrix products, it computes \ac{gelu}, softmax and LayerNorm in integer arithmetic, with
+low-order polynomial approximations and an integer square root. The golden model of this project
+pursues the same goal by different means: \ac{gelu} and the exponential of softmax are read from
+lookup tables computed offline, and the reciprocal of the softmax sum and the reciprocal square
+root of LayerNorm are obtained from a table lookup refined by one Newton step.
+
+LLM.int8()~\cite{dettmers2022llmint8} studied large language models and found that a few
+activation channels carry values so large that a single scale per tensor destroys the precision of
+all other channels. Its \emph{vector-wise} quantization, with one scale per row of the activations
+and one per column of the weights, corresponds to the per-token and per-channel scales of this
+project. LLM.int8() additionally routes the outlier features through a 16-bit path; this design
+keeps every operand in INT8 and relies on the fine-grained scales alone, which keeps the cosine of
+the embeddings of MiniLM above 0.998.
+
+\section{Transformer Accelerators on FPGA}\label{sec:rw-fpga}
+
+Running transformer encoders on \acp{fpga} is well established. FTRANS~\cite{li2020ftrans}
+compresses the weights of transformer models with block-circulant matrices, so that the models fit
+in the resources of an \ac{fpga}. Lu et al.~\cite{lu2020mhaffn} accelerate the multi-head attention
+and the feed-forward blocks of the transformer with hardware shared between the two.
+FQ-BERT~\cite{liu2021fqbert} quantizes the whole of BERT, including softmax and LayerNorm, to 4-bit
+weights and 8-bit activations, and runs it on ZCU102 and ZCU111 boards.
+
+Closest in platform, Li and Chen~\cite{li2025kv260} accelerate the $Q$, $K$ and $V$ projections of
+DistilBERT on the same KV260 board with PYNQ. They report a speedup of up to seven times for these
+layers, but only about two times end to end, which they attribute largely to the cost of data
+transfers between the \ac{ps} and the \ac{pl}. This observation is relevant to the present design,
+which keeps the activation matrix of a job on chip so that each weight byte crosses the memory
+interface only once (\cref{sec:design-memory}). A broader survey of hardware accelerators for
+transformer-based large language models, on \acp{fpga} and other platforms, is given by Koilia and
+Kachris~\cite{koilia2024survey}.
+\Cref{tab:related} summarizes the works discussed above.
+
+\begin{table}[H]
+  \centering
+  \caption{Comparison with related transformer accelerators on FPGA}
+  \label{tab:related}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X X@{}}
+    \toprule
+    \textbf{Work} & \textbf{Platform} & \textbf{Accelerated part} & \textbf{Arithmetic and
+      application}\\
+    \midrule
+    FTRANS~\cite{li2020ftrans} & FPGA & Whole transformer & Block-circulant compressed weights;
+      language models\\
+    Lu et al.~\cite{lu2020mhaffn} & Xilinx FPGA & Attention and \acs{ffn} blocks & Shared datapath,
+      hand-written HDL\\
+    FQ-BERT~\cite{liu2021fqbert} & ZCU102, ZCU111 & Whole BERT encoder, with softmax and LayerNorm &
+      4-bit weights, 8-bit activations; classification\\
+    Li and Chen~\cite{li2025kv260} & KV260 & $Q$, $K$, $V$ projections of DistilBERT & Quantized
+      tiled \acs{gemm}; classification\\
+    \textbf{This work} & KV260 & All six matrix products of every layer; other operators on the
+      \acs{ps} & INT8 with per-token and per-channel scales, bit-exact with a golden model; multilingual
+      sentence embedding for \acs{rag}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Hardware for retrieval.} Chameleon~\cite{jiang2024chameleon} accelerates the vector
+search of a \ac{rag} system on \acp{fpga}, while the language model runs on \acp{gpu}. It speeds up
+the \emph{search} for the nearest passages, whereas this project speeds up the
+\emph{computation} of the embedding of the question. The two steps are complementary.
+
+\section{Summary and Positioning}\label{sec:rw-summary}
+
+The review shows that the building blocks of this project are known: integer-only inference with
+power-of-two scales, vector-wise INT8 quantization, systolic arrays and transformer encoders on
+\acp{fpga}, including on the KV260. The project does not claim novelty for any of them.
+
+To check whether the combination had been addressed, the team surveyed the literature indexed by
+OpenAlex up to 2026-11-27; the search and the screened papers are kept in
+\file{docs/research/related-work.md}. No \ac{fpga} accelerator was found for a sentence-embedding
+model used for retrieval, nor for a multilingual transformer model. The position of this project is
+therefore defined by three points:
+
+\begin{itemize}
+  \item the target workload, a multilingual sentence-embedding model for \ac{rag}, executed on an
+        edge \ac{fpga};
+  \item the methodology, an integer golden model that defines every bit of the hardware and checks
+        the width of every register;
+  \item the architecture, a single generic \ac{gemm} engine in hand-written \ac{rtl} that executes
+        all matrix products of the encoder, rather than one datapath per layer type.
+\end{itemize}

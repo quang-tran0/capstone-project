@@ -1,7 +1,77 @@
-\section{Conclusion}\label{sec:conclusion}
+\chapter{Conclusion}\label{sec:conclusion}
 
-\subsection{Summary}\label{sec:summary}
+\section{Summary}\label{sec:summary}
 
-\subsection{Limitations}\label{sec:limitations}
+This project set out to accelerate a multilingual sentence-embedding model, \modelname{}, on
+the Kria KV260 for retrieval scoring, within the resources of a low-cost edge device. The approach divides the work between the two parts of the
+\ac{soc}: the \ac{pl} executes every matrix product of the encoder as a generic integer GEMM job,
+and the \ac{ps} executes the remaining operators. The work makes the following contributions.
 
-\subsection{Future Work}\label{sec:future-work}
+\begin{itemize}
+  \item An integer arithmetic for the whole encoder, with INT8 operands scaled per token and per
+        channel, scales of the form $m \cdot 2^{-n}$ and Q.16 results, implemented as a bit-exact
+        golden model in NumPy. On 22 Vietnamese sentences, its embeddings reach a cosine
+        similarity of at least 0.998461 with those of the float32 model, and the ranking of the
+        relevant passages is unchanged.
+  \item A single job format that expresses all six matrix products of a layer, including the
+        rescale and the bias, so that one engine serves the whole model. A NumPy reference of this
+        job reproduces all \num{3844368} results of the golden model bit for bit.
+  \item A complete \ac{pl} core in SystemVerilog, built around a $16\times16$ output-stationary
+        systolic array with on-chip buffers in \ac{uram}, sixteen rescale units and AXI4-Lite and
+        AXI4-Stream interfaces. It reproduces real model tiles bit for bit in simulation and meets
+        \SI{200}{\mega\hertz} after place and route on the target device with
+        \SI{0.490}{\nano\second} of setup slack, using \SI{12.0}{\percent} of the \acp{lut} and
+        \SI{24.4}{\percent} of the \ac{dsp} slices.
+  \item A verification flow in four levels, in which every block is checked against exact values
+        derived from the golden model, and the sensitivity of the tests is confirmed by injected
+        bugs.
+\end{itemize}
+
+From the measured tile period of $K + 49$ cycles, the \ac{pl} engine is estimated to process a
+128-token sentence in about \SI{71}{\milli\second}, within the target of \SI{100}{\milli\second}.
+
+\section{Limitations}\label{sec:limitations}
+
+The results above are subject to the following limitations.
+
+\begin{itemize}
+  \item \textbf{No measurement on the board.} All hardware results come from simulation and from
+        \ac{ooc} implementation. The core has not yet been integrated with the AXI \ac{dma} in a
+        block design, and the system-level test (T17) has not been run. The latency figures are
+        therefore estimates.
+  \item \textbf{Software on the \ac{ps}.} The software flow has been designed but not yet
+        implemented on the board, so the end-to-end latency depends on the cost of the
+        operators on the \ac{ps}, which has only been estimated.
+  \item \textbf{Size of the accuracy evaluation.} The accuracy has been measured on 22 sentences
+        of a single retrieval example, whereas requirement Q6 specifies a fixed set of 100
+        sentences.
+  \item \textbf{Unit tests of the \ac{pe}.} The dedicated tests of the \ac{pe} (T01 to T05) are still
+        in progress, although the \ac{pe} is exercised by every test of the blocks that contain it.
+  \item \textbf{Assumptions of the performance model.} The \ac{dma} duty cycle of
+        \SI{50}{\percent}, the cost per element on the \ac{ps} and the driver overhead per job are
+        assumptions that remain to be measured; the \ac{pl} target still holds down to a duty cycle
+        of \SI{25}{\percent}.
+  \item \textbf{Tile overhead.} Filling and draining the array cost 49 cycles per tile, which limits
+        the array utilization to \SI{87.6}{\percent} over a layer.
+\end{itemize}
+
+\section{Future Work}\label{sec:future-work}
+
+The next steps follow directly from these limitations.
+
+\begin{itemize}
+  \item \textbf{Board integration.} Build the block design with the AXI \ac{dma}, implement the
+        complete design, and run the system-level test: bit-exactness with the golden model and
+        accuracy on the set of 100 sentences. The \texttt{CYCLES} register then gives the
+        measured duration of every job.
+  \item \textbf{Operators on the \ac{ps} in C.} Implement LayerNorm, softmax, \ac{gelu} and the
+        quantization in C, as assumed by the end-to-end estimate of \SI{402}{\milli\second} against the
+        target of \SI{500}{\milli\second}.
+  \item \textbf{Overlapping tiles.} Pass a ``first'' bit with the operands instead of a global
+        clear, and drain the results from shadow registers, so that one tile drains while the next
+        computes. This would recover most of the 49 cycles of overhead per tile.
+  \item \textbf{Nonlinear operators in the \ac{pl}.} Move softmax, LayerNorm and \ac{gelu}, which
+        already use only integer operations and lookup tables in the golden model, into the
+        \ac{pl}. This is the stretch goal of the project and would remove most of the work left on
+        the \ac{ps}; the resources left free by the core leave room for it.
+\end{itemize}

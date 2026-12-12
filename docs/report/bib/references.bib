@@ -3,3 +3,236 @@
 %   - Vietnamese author names and organisations go in double braces:
 %     author = {{Nguyễn Văn A}}, author = {{Name of Organisation}}.
 %   - Protect capitals and commands in titles with braces: {IEEE}, {FPGA}.
+%
+% The entries below were checked against the publisher, the proceedings or
+% arXiv on 2026-12-12 (copied from docs/draft/bib/references.bib; the two need
+% not stay in sync). Cite a work only for what it actually contains.
+
+% --- Models and applications --------------------------------------------------
+
+@inproceedings{vaswani2017attention,
+  author    = {Ashish Vaswani and Noam Shazeer and Niki Parmar and Jakob Uszkoreit and
+               Llion Jones and Aidan N. Gomez and {\L}ukasz Kaiser and Illia Polosukhin},
+  title     = {Attention Is All You Need},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  pages     = {5998--6008},
+  year      = {2017}
+}
+
+@inproceedings{devlin2019bert,
+  author    = {Jacob Devlin and Ming-Wei Chang and Kenton Lee and Kristina Toutanova},
+  title     = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language
+               Understanding},
+  booktitle = {Proc. Conf. North American Chapter of the Association for Computational
+               Linguistics (NAACL-HLT)},
+  pages     = {4171--4186},
+  year      = {2019}
+}
+
+@inproceedings{reimers2019sbert,
+  author    = {Nils Reimers and Iryna Gurevych},
+  title     = {{Sentence-BERT}: Sentence Embeddings using {Siamese} {BERT}-Networks},
+  booktitle = {Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP-IJCNLP)},
+  pages     = {3982--3992},
+  year      = {2019}
+}
+
+@inproceedings{reimers2020multilingual,
+  author    = {Nils Reimers and Iryna Gurevych},
+  title     = {Making Monolingual Sentence Embeddings Multilingual using Knowledge
+               Distillation},
+  booktitle = {Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {4512--4525},
+  year      = {2020}
+}
+
+@inproceedings{wang2020minilm,
+  author    = {Wenhui Wang and Furu Wei and Li Dong and Hangbo Bao and Nan Yang and Ming Zhou},
+  title     = {{MiniLM}: Deep Self-Attention Distillation for Task-Agnostic Compression of
+               Pre-Trained Transformers},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {33},
+  year      = {2020}
+}
+
+@misc{hf2021minilmmodel,
+  author       = {{Sentence-Transformers}},
+  title        = {paraphrase-multilingual-{MiniLM}-{L12}-v2},
+  howpublished = {Model card, Hugging Face,
+                  \url{https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@inproceedings{lewis2020rag,
+  author    = {Patrick Lewis and Ethan Perez and Aleksandra Piktus and Fabio Petroni and
+               Vladimir Karpukhin and Naman Goyal and Heinrich K{\"u}ttler and Mike Lewis and
+               Wen-tau Yih and Tim Rockt{\"a}schel and Sebastian Riedel and Douwe Kiela},
+  title     = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {33},
+  pages     = {9459--9474},
+  year      = {2020}
+}
+
+@misc{hendrycks2016gelu,
+  author       = {Dan Hendrycks and Kevin Gimpel},
+  title        = {Gaussian Error Linear Units ({GELUs})},
+  howpublished = {arXiv:1606.08415},
+  year         = {2016}
+}
+
+@misc{ba2016layernorm,
+  author       = {Jimmy Lei Ba and Jamie Ryan Kiros and Geoffrey E. Hinton},
+  title        = {Layer Normalization},
+  howpublished = {arXiv:1607.06450},
+  year         = {2016}
+}
+
+% --- Quantization ---------------------------------------------------------------
+
+@inproceedings{jacob2018quantization,
+  author    = {Benoit Jacob and Skirmantas Kligys and Bo Chen and Menglong Zhu and
+               Matthew Tang and Andrew Howard and Hartwig Adam and Dmitry Kalenichenko},
+  title     = {Quantization and Training of Neural Networks for Efficient
+               Integer-Arithmetic-Only Inference},
+  booktitle = {Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {2704--2713},
+  year      = {2018},
+  doi       = {10.1109/CVPR.2018.00286}
+}
+
+@inproceedings{kim2021ibert,
+  author    = {Sehoon Kim and Amir Gholami and Zhewei Yao and Michael W. Mahoney and
+               Kurt Keutzer},
+  title     = {{I-BERT}: Integer-only {BERT} Quantization},
+  booktitle = {Proc. 38th Int. Conf. Machine Learning (ICML)},
+  series    = {PMLR},
+  volume    = {139},
+  pages     = {5506--5518},
+  year      = {2021}
+}
+
+@inproceedings{dettmers2022llmint8,
+  author    = {Tim Dettmers and Mike Lewis and Younes Belkada and Luke Zettlemoyer},
+  title     = {{LLM.int8()}: 8-bit Matrix Multiplication for Transformers at Scale},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {35},
+  year      = {2022}
+}
+
+% --- Systolic arrays and dataflow -------------------------------------------------
+
+@article{kung1982systolic,
+  author  = {H. T. Kung},
+  title   = {Why Systolic Architectures?},
+  journal = {Computer},
+  volume  = {15},
+  number  = {1},
+  pages   = {37--46},
+  year    = {1982}
+}
+
+@inproceedings{chen2016eyeriss,
+  author    = {Yu-Hsin Chen and Joel Emer and Vivienne Sze},
+  title     = {Eyeriss: A Spatial Architecture for Energy-Efficient Dataflow for
+               Convolutional Neural Networks},
+  booktitle = {Proc. ACM/IEEE 43rd Annu. Int. Symp. Computer Architecture (ISCA)},
+  pages     = {367--379},
+  year      = {2016},
+  doi       = {10.1109/ISCA.2016.40}
+}
+
+@inproceedings{jouppi2017tpu,
+  author    = {Norman P. Jouppi and others},
+  title     = {In-Datacenter Performance Analysis of a Tensor Processing Unit},
+  booktitle = {Proc. 44th Annu. Int. Symp. Computer Architecture (ISCA)},
+  pages     = {1--12},
+  year      = {2017}
+}
+
+% --- Transformer accelerators on FPGA ------------------------------------------------
+
+@inproceedings{li2020ftrans,
+  author    = {Bingbing Li and Santosh Pandey and Haowen Fang and Yanjun Lyv and Ji Li and
+               Jieyang Chen and Mimi Xie and Lipeng Wan and Hang Liu and Caiwen Ding},
+  title     = {{FTRANS}: Energy-Efficient Acceleration of Transformers using {FPGA}},
+  booktitle = {Proc. ACM/IEEE Int. Symp. Low Power Electronics and Design (ISLPED)},
+  pages     = {175--180},
+  year      = {2020},
+  doi       = {10.1145/3370748.3406567}
+}
+
+@inproceedings{lu2020mhaffn,
+  author    = {Siyuan Lu and Meiqi Wang and Shuang Liang and Jun Lin and Zhongfeng Wang},
+  title     = {Hardware Accelerator for Multi-Head Attention and Position-Wise Feed-Forward
+               in the Transformer},
+  booktitle = {Proc. IEEE 33rd Int. System-on-Chip Conf. (SOCC)},
+  year      = {2020},
+  note      = {arXiv:2009.08605}
+}
+
+@inproceedings{liu2021fqbert,
+  author    = {Zejian Liu and Gang Li and Jian Cheng},
+  title     = {Hardware Acceleration of Fully Quantized {BERT} for Efficient Natural Language
+               Processing},
+  booktitle = {Proc. Design, Automation \& Test in Europe Conf. (DATE)},
+  year      = {2021},
+  note      = {arXiv:2103.02800}
+}
+
+@misc{li2025kv260,
+  author       = {Richie Li and Sicheng Chen},
+  title        = {Design and Implementation of an {FPGA}-Based Hardware Accelerator for
+                  Transformer},
+  howpublished = {arXiv:2503.16731},
+  year         = {2025}
+}
+
+@misc{koilia2024survey,
+  author       = {Nikoletta Koilia and Christoforos Kachris},
+  title        = {Hardware Acceleration of {LLMs}: A Comprehensive Survey and Comparison},
+  howpublished = {arXiv:2409.03384},
+  year         = {2024}
+}
+
+% --- Retrieval hardware ------------------------------------------------------------
+
+@article{jiang2024chameleon,
+  author  = {Wenqi Jiang and Marco Zeller and Roger Waleffe and Torsten Hoefler and
+             Gustavo Alonso},
+  title   = {Chameleon: A Heterogeneous and Disaggregated Accelerator System for
+             Retrieval-Augmented Language Models},
+  journal = {Proc. VLDB Endowment},
+  volume  = {18},
+  number  = {1},
+  pages   = {42--52},
+  year    = {2024},
+  doi     = {10.14778/3696435.3696439}
+}
+
+% --- Vendor documentation ------------------------------------------------------------
+
+@manual{amd_ds986,
+  organization = {{AMD}},
+  title        = {Kria {KV260} Vision {AI} Starter Kit Data Sheet ({DS986})},
+  note         = {v1.3},
+  year         = {2025}
+}
+
+@manual{amd_pg021,
+  organization = {{AMD}},
+  title        = {{AXI} {DMA} {LogiCORE} {IP} Product Guide ({PG021})},
+  note         = {v7.1},
+  year         = {2025}
+}
+
+@manual{amd_ug573,
+  organization = {{AMD}},
+  title        = {{UltraScale} Architecture Memory Resources User Guide ({UG573})}
+}
+
+@manual{amd_ug579,
+  organization = {{AMD}},
+  title        = {{UltraScale} Architecture {DSP} Slice User Guide ({UG579})}
+}

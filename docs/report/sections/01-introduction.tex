@@ -1,12 +1,141 @@
-\section{Introduction}\label{sec:introduction}
+\chapter{Introduction}\label{sec:introduction}
 
-\subsection{Background and Motivation}\label{sec:motivation}
-% Sentence embeddings for RAG, why run them on an edge FPGA.
+This chapter introduces the project. It explains why sentence embeddings are worth accelerating on
+an edge device, states the problem that the project addresses, and sets out the objectives, the
+scope and the requirements that the design must meet. It then summarizes the contributions of the
+work and outlines the structure of the report.
 
-\subsection{Problem Statement}\label{sec:problem}
+\section{Background and Motivation}\label{sec:motivation}
 
-\subsection{Objectives and Scope}\label{sec:objectives}
+Large language models answer questions fluently, but they answer only from what they learned
+during training and cannot cite a source. A \ac{rag} system~\cite{lewis2020rag} addresses this
+limitation by first retrieving the passages of a document collection that are closest in meaning
+to the question, and then letting the language model answer from these passages. The retrieval
+step relies on \emph{sentence embeddings}~\cite{reimers2019sbert}: every sentence is mapped to a
+fixed-length vector, and the closeness of two sentences is measured by the cosine of the angle
+between their vectors. The passages of the collection are embedded once, offline, whereas every
+new question must be embedded at the moment it is asked. The latency of this step is therefore
+directly visible to the user.
 
-\subsection{Contributions}\label{sec:contributions}
+Sentence embeddings are computed by transformer encoders~\cite{vaswani2017attention}, whose cost
+lies almost entirely in matrix multiplications. On a server, a \ac{gpu} performs these products
+easily. Many applications, however, need retrieval close to the data or to the user, for example
+on an embedded device that must keep its documents private or work without a network connection.
+The processors of such devices execute the matrix products of an encoder slowly. An \ac{fpga}
+\ac{soc}, which combines processor cores with \ac{pl} on one chip, makes it possible to move these
+products into dedicated hardware while the rest of the application stays in software.
 
-\subsection{Report Structure}\label{sec:structure}
+This project targets the AMD Kria KV260 board~\cite{amd_ds986} and the model
+\modelname{}~\cite{hf2021minilmmodel}. The model is small enough
+for an edge device (12 encoder layers, a hidden size of 384), and it is multilingual: it was trained
+by multilingual knowledge distillation~\cite{reimers2020multilingual}, so that sentences with the
+same meaning in different languages, Vietnamese included, map to nearby vectors. This matters for a
+document collection written in the language of its users.
+
+\section{Problem Statement}\label{sec:problem}
+
+At a sequence length of 128 tokens, one sentence requires about 2.87 billion \ac{mac} operations
+(\cref{sec:bg-transformer}), almost all of them in the matrix products of the encoder layers. The
+quad-core Arm Cortex-A53 of the KV260 cannot execute this amount of work at an interactive rate
+together with the rest of the application. The problem addressed by this project is therefore:
+
+\begin{quote}
+  \emph{How can the matrix products of a multilingual sentence-embedding model be executed in the
+  programmable logic of the KV260, using only integer arithmetic, while keeping the embeddings
+  close enough to those of the floating-point model for retrieval, and while every result of the
+  hardware can be checked bit for bit against a software reference?}
+\end{quote}
+
+Three difficulties make this problem more than a straightforward port. First, floating-point
+arithmetic is expensive in an \ac{fpga}, so the model must be quantized to narrow integers without
+losing the accuracy that retrieval needs. Second, the weights of the model (about
+\SI{21}{\mega\byte} even as INT8) do not fit in on-chip memory and must be streamed from external
+\ac{ddr} memory, whose bandwidth is limited. Third, a hardware design of this size can only be
+trusted if every intermediate result can be compared with a reference that performs exactly the
+same integer operations.
+
+\section{Objectives and Scope}\label{sec:objectives}
+
+The objective of the project is to design, implement and verify an accelerator that computes the
+matrix products of the model in the \ac{pl} of the KV260, bit-exactly with an integer golden model,
+and to integrate it with software on the \ac{ps} that runs the complete model. The work is divided
+into a \ac{mvp} and stretch goals:
+
+\begin{description}
+  \item[Minimum viable product] One generic matrix-multiplication engine in the \ac{pl} that
+        executes every matrix product of the encoder together with its rescale to fixed point.
+        Activation quantization, softmax, LayerNorm, \ac{gelu}, the residual additions, mean
+        pooling and the cosine run on the \ac{ps}, under Python with PYNQ on Kria Ubuntu.
+  \item[Stretch goals] The nonlinear operators in the \ac{pl}, and overlapping consecutive tiles of
+        the engine. These are started only after the \ac{mvp} has been measured on the board.
+\end{description}
+
+\Cref{tab:requirements} lists the system-level requirements derived from these objectives. They fix
+the model and its input size (Q1, Q2), the target device and clock (Q3), the partition between the
+\ac{ps} and the \ac{pl} (Q4), the accuracy (Q5, Q6), the software platform (Q7), the latency targets
+(Q8) and the schedule (Q9). \Cref{sec:eval-discussion} reports how far each requirement has been met.
+
+\begin{table}[H]
+  \centering
+  \caption{System requirements}
+  \label{tab:requirements}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Requirement}\\
+    \midrule
+    Q1 & Model \modelname{}: 12 layers, hidden size 384, 12 heads
+         of size 32, \acs{ffn} size 1536.\\
+    Q2 & Sequence length $L \le 128$ tokens, batch size 1.\\
+    Q3 & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs{pl} clock at \SI{200}{\mega\hertz}.\\
+    Q4 & The \acs{pl} computes every matrix multiplication and its rescale to \qf{16} (plus bias);
+         the \acs{ps} computes everything else.\\
+    Q5 & Embeddings computed on the board are bit-exact with the golden model in
+         \file{model/numpy/}.\\
+    Q6 & Cosine similarity between the embeddings and those of PyTorch float32 is at least 0.998 on
+         a fixed set of 100 sentences.\\
+    Q7 & \acs{ps} software on Kria Ubuntu with PYNQ.\\
+    Q8 & Latency at $L = 128$: \acs{pl} engine (all jobs including \acs{dma}) at most
+         \SI{100}{\milli\second}; end to end at most \SI{500}{\milli\second}.\\
+    Q9 & \acs{mvp} completed by 2026-12-31; nonlinear operators in the \acs{pl} are a stretch
+         goal.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Contributions}\label{sec:contributions}
+
+BERT-class models, INT8 matrix multiplication and matrix-multiplication engines on the KV260 have
+all been demonstrated before (\cref{sec:related-work}), and this project does not claim novelty for
+them. Its contributions are the following:
+
+\begin{enumerate}
+  \item \textbf{A multilingual sentence-embedding model for retrieval on an edge \ac{fpga}.} In a
+        survey of the literature indexed by OpenAlex up to 2026-11-27, the team found no
+        \ac{fpga} accelerator for a sentence-embedding model used for retrieval, nor for a
+        multilingual transformer model (\cref{sec:rw-summary}).
+  \item \textbf{A bit-exact integer golden model.} A NumPy model executes the whole encoder with
+        integer operations only, declares the width of every register and raises an error on any
+        overflow. Its embeddings stay within a cosine of 0.998 of the floating-point model, and it
+        defines every bit that the hardware must produce (\cref{sec:impl-golden}).
+  \item \textbf{One generic \ac{gemm} engine in hand-written \ac{rtl}.} All six kinds of matrix
+        product of an encoder layer are expressed as one parameterized operation, the \ac{gemm}
+        job, and executed by a single engine built around a $16\times16$ output-stationary
+        systolic array (\cref{sec:design}).
+  \item \textbf{A verified and implemented \ac{pl} core.} The hardware blocks are verified by
+        self-checking tests, the complete core reproduces real MiniLM tiles bit for bit, and it
+        meets its \SI{200}{\mega\hertz} target after place and route on the KV260 device
+        (\cref{sec:evaluation}).
+\end{enumerate}
+
+\section{Report Structure}\label{sec:structure}
+
+The rest of this report is organized as follows. \Cref{sec:background} introduces the background
+on sentence embeddings, the transformer encoder, integer quantization, systolic arrays and the
+target platform. \Cref{sec:related-work} reviews related work and positions the project.
+\Cref{sec:design} presents the system design: the partition between hardware and software, the
+number formats, the \ac{gemm} job, the datapath and the memory organization. \Cref{sec:implementation}
+describes the implementation of the golden model, of every hardware block and of the software flow.
+\Cref{sec:evaluation} reports the verification, the accuracy, the timing and resource results and
+the estimated performance. \Cref{sec:conclusion} concludes the report and outlines future work.
+The register map and the complete test plan are given in the appendices.

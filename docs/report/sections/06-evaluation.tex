@@ -1,11 +1,273 @@
-\section{Verification and Evaluation}\label{sec:evaluation}
+\chapter{Verification and Evaluation}\label{sec:evaluation}
 
-\subsection{Verification Methodology}\label{sec:eval-verification}
+This chapter evaluates the work. It first describes how the hardware is verified, from single
+blocks to the complete core. It then reports the accuracy of the integer arithmetic, both as
+bit-exactness between the hardware, the job reference and the golden model, and as closeness of
+the golden-model embeddings to those of the floating-point model. The timing and resource results
+after place and route follow, and then the estimated performance. The chapter closes with a
+discussion of the results against the requirements of \cref{tab:requirements}.
 
-\subsection{Accuracy}\label{sec:eval-accuracy}
+\section{Verification Methodology}\label{sec:eval-verification}
 
-\subsection{Timing and Resource Utilization}\label{sec:eval-timing}
+Verification is organized in four levels, from single blocks to whole sentences on the board. Each
+level relies on the one below it, so that an error is found at the smallest level at which it can
+appear:
 
-\subsection{Performance}\label{sec:eval-performance}
+\begin{description}
+  \item[Block level] Self-checking SystemVerilog tests in \file{hw/testcases/<block>/}, each with
+        its own reference model, run on one common testbench that selects the test by name. Directed
+        tests cover every functional requirement of the block; long random runs with random stalls,
+        back-pressure, resets and clears follow, at several block sizes.
+  \item[Reference level] The NumPy function \texttt{gemm\_job} reproduces every product of the
+        golden model bit for bit on real tensors (\cref{sec:design-job}).
+  \item[Datapath level] The GEMM Tile, the GEMM Controller and the TPU top are driven with input
+        vectors exported from the golden model and compare every output word with the expected
+        vectors (\cref{fig:tb-arch}).
+  \item[System level] Software on the \ac{ps} runs whole sentences through the accelerator and
+        compares the embeddings with the golden model (bit-exact, Q5) and with PyTorch (cosine,
+        Q6). This level requires the integration on the board and has not been carried out yet.
+\end{description}
 
-\subsection{Discussion}\label{sec:eval-discussion}
+\begin{figure}[H]
+  \centering
+  \input{figures/tb_arch}
+  \caption{Golden-vector testbench for \module{gemm_tile} and above}
+  \label{fig:tb-arch}
+\end{figure}
+
+The tests run on QuestaSim; a single command runs the whole regression, in which each test is
+repeated with several random seeds and block sizes, and Vivado xsim is used to inspect waveforms.
+\Cref{tab:test-summary} summarizes the tests by block; the complete test plan, with the
+requirements covered by each test, is given in \cref{app:testplan}.
+
+\begin{table}[H]
+  \centering
+  \caption{Summary of the verification by block}
+  \label{tab:test-summary}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X c@{}}
+    \toprule
+    \textbf{Test} & \textbf{Block} & \textbf{Main checks} & \textbf{Status}\\
+    \midrule
+    T01--T05 & \module{pe} & Reset, \acs{mac}, stall, clear, overflow, one test per requirement & in progress\\
+    T06, T07 & \module{systolic_array} & Random matrix products with bubbles and stalls, $1\times1$ to $16\times16$; clear & passed\\
+    T08 & \module{sync_fifo} & Reset, empty, full, wrap-around, random traffic vs.\ a queue model & passed\\
+    T09 & reference & \texttt{gemm\_job} vs.\ the golden model, \num{3844368} results & passed\\
+    T10--T12 & skew, drain, rescale & Every requirement; for the Rescale Unit every shift in $[-16, 61]$ and 3\,880 real elements & passed\\
+    T13 & buffers & Latency, back-pressure, ping-pong with $K$ up to 1536 & passed\\
+    T14 & \module{gemm_tile} & Tile period, stalls, back-pressure; 16 real MiniLM tiles & passed\\
+    T15 & loader, packer & Beat destinations, sub-jobs, \sig{tlast} errors; beat order, jobs up to 9\,216 tiles & passed\\
+    T16 & \module{tpu_top} & Complete jobs over AXI4-Lite and AXI4-Stream; 16 real MiniLM tiles as jobs & passed\\
+    T18, T19 & controller, registers & Random jobs in a harness of the real blocks; register model & passed\\
+    T17 & board & 100 sentences, bit-exact vs.\ NumPy and cosine vs.\ PyTorch & not started\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The dedicated tests of the \ac{pe} (T01 to T05) are still being completed; the \ac{pe} itself is
+exercised by every test of the systolic array and of the blocks above it.
+
+\paragraph{Sensitivity of the tests.} A test that passes is only meaningful if it would fail on a
+faulty design. Bugs were therefore injected into several blocks to check that the tests detect
+them. All 10 bugs injected into the register file are caught (for example a start accepted while
+busy, clear winning over set, or a cycle counter off by one), as are all wiring bugs injected into
+the TPU top (an unconnected soft reset, an open overflow or protocol-error signal, reversed
+lanes). Of 11 bugs injected into the GEMM Controller, 8 are caught; the other 3 remove redundant
+conditions whose absence cannot change the behavior, because the stream order of the loader and
+the handshake of the GEMM Tile already guarantee them.
+
+\section{Accuracy}\label{sec:eval-accuracy}
+
+\paragraph{Bit-exactness.} The chain from the golden model to the hardware is checked link by
+link. First, \texttt{gemm\_job} reproduces all \num{3844368} results of the $Q$, $K$, $V$, score,
+context, attention-output and \ac{ffn} products of the golden model, computed on real sentences
+through all 12 layers, without a single mismatch or 32-bit overflow (T09); 200 random jobs covering
+the whole shift range $[-16, 61]$ also match. Second, the Rescale Unit reproduces 3\,880 real
+elements of all job types (T12). Third, 16 real MiniLM tiles of every job type ($Q$, $K$, $V$,
+score, context, attention output, \ac{ffn}1 and \ac{ffn}2, with $K$ from 14 to 1536) pass through
+the GEMM Tile with all 256 result rows bit-exact (T14), and through the complete TPU top as jobs
+over its AXI interfaces with the same result (T16). The hardware therefore computes exactly what
+the golden model computes, as far as the matrix products are concerned.
+
+\paragraph{Golden model versus floating point.} The accuracy of the integer arithmetic itself was
+measured by running the golden model and the PyTorch float32 model, with the same weights and the
+same tokenizer, on a Vietnamese retrieval example: one query and 21 passages on varied
+topics, one of which answers the query; 22 sentences in total. \Cref{tab:accuracy} summarizes the result, taken from \file{model/report.md}.
+
+\begin{table}[H]
+  \centering
+  \caption{Golden model (integer) versus PyTorch (float32) on 22 sentences}
+  \label{tab:accuracy}
+  \small
+  \begin{tabularx}{\linewidth}{@{}X r@{}}
+    \toprule
+    \textbf{Metric} & \textbf{Value}\\
+    \midrule
+    Cosine similarity of the embeddings, minimum over 22 sentences & 0.998461\\
+    Cosine similarity of the embeddings, mean over 22 sentences    & 0.99923\\
+    Absolute error of the retrieval score (query--passage cosine), mean & 0.00456\\
+    Absolute error of the retrieval score, maximum                 & 0.01058\\
+    Rank of the best passage                                       & identical\\
+    Ranks 1 to 11                                                  & identical\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The integer model ranks the passages exactly as the floating-point model does for the first 11
+places, including the relevant passage, which both place first with a score of 0.739 (float) and
+0.736 (integer). The only differences are two swaps of adjacent ranks between 12 and 15, among
+passages whose scores lie within 0.02 of zero, that is, passages unrelated to the query. A
+layer-by-layer comparison for the query shows that the cosine between the integer and the
+floating-point outputs decreases only slowly through the encoder, from 0.999829 after the first
+layer to 0.999056 after the last, so the error grows little from one layer to the next.
+
+These figures meet the accuracy target of Q6 (a cosine of at least 0.998) on the sentences
+evaluated so far. Q6 itself specifies a fixed set of 100 sentences; that evaluation, together with
+the bit-exact comparison on the board (Q5), is part of the remaining system-level test.
+
+\section{Timing and Resource Utilization}\label{sec:eval-timing}
+
+\paragraph{Method.} Each block is synthesized, placed and routed \ac{ooc} with Vivado 2025.1 on the
+device \texttt{xck26-sfvc784-2LV-c}, at a clock period of \SI{5.000}{\nano\second}
+(\SI{200}{\mega\hertz}). A wrapper registers every input and every output of the block, as its real
+neighbors will, so that every path through the block is timed from register to register. The clock
+is never lowered to make a block pass. The only methodology warning reported for any block is
+TIMING-18 (no input or output delay on the \ac{ooc} ports), which is expected because the wrapper
+registers the ports. The reports of every block are kept in \file{hw/synth/reports/<block>/}. These
+results are timing checks for the target device; they do not replace a test on the board.
+
+\paragraph{Results by block.} \Cref{tab:impl-blocks} lists the timing and the resources of every
+block after place and route. Every block meets the \SI{200}{\mega\hertz} target with positive setup
+and hold slack and no pulse-width violation.
+
+\begin{table}[H]
+  \centering
+  \caption{Timing and resources of each block after place and route (200 MHz, OOC)}
+  \label{tab:impl-blocks}
+  \small
+  \begin{tabular}{@{}l r r r r r r@{}}
+    \toprule
+    \textbf{Block} & \textbf{\acs{wns} (ns)} & \textbf{\acs{whs} (ns)} & \textbf{\acs{lut}} & \textbf{\acs{ff}} & \textbf{\acs{dsp}} & \textbf{\acs{uram}}\\
+    \midrule
+    \module{systolic_array}        & 1.070 & 0.010 & 143    & 3\,808 & 256 & 0\\
+    \module{skew_buffer}           & 3.546 & 0.016 & 135    & 164    & 0   & 0\\
+    \module{array_drain}           & 2.827 & 0.010 & 2\,076 & 564    & 0   & 0\\
+    \module{rescale_unit} (one)    & 1.960 & 0.017 & 646    & 318    & 3   & 0\\
+    \module{gemm_tile}             & 0.343 & 0.010 & 12\,777 & 11\,234 & 304 & 0\\
+    \module{a_buffer}              & 1.625 & 0.011 & 2      & 259    & 0   & 6\\
+    \module{b_tile_buffer}         & 2.892 & 0.025 & 6      & 135    & 0   & 2\\
+    \module{gemm_loader}           & 0.999 & 0.010 & 466    & 444    & 0   & 0\\
+    \module{out_packer}            & 1.501 & 0.012 & 536    & 51     & 0   & 0\\
+    \module{gemm_ctrl}             & 2.431 & 0.012 & 135    & 816    & 0   & 0\\
+    \module{axil_regs}             & 3.056 & 0.017 & 75     & 118    & 0   & 0\\
+    \midrule
+    \module{tpu_top} (whole core)  & 0.490 & 0.010 & 14\,011 & 13\,060 & 304 & 8\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Resources are those of the block itself, without the registers of the \ac{ooc} wrapper. Blocks
+placed together share logic, so the sum of the individual blocks differs from the larger blocks
+that contain them. Inside the GEMM Tile, for example, the Array Drain needs 229 \acp{lut} instead of
+2\,076, because its row multiplexer merges with the output logic of the \acp{pe}, whereas the
+systolic array needs 2\,110 instead of 143, because its accumulators are now read.
+
+\paragraph{Critical paths.} In the systolic array alone, the critical path is the \sig{step_en}
+signal, which fans out to all 256 \acp{pe}. The GEMM Tile removes this problem by driving
+\sig{step_en} from registers replicated with a maximum fan-out of 32. Its critical path, with a
+slack of \SI{0.343}{\nano\second}, then runs from the row index of the drain through the 16-to-1
+multiplexer of the row fields to the \ac{dsp} inputs of the first rescale stage. This margin was
+considered thin, but in the complete TPU top the same path meets timing with
+\SI{0.490}{\nano\second} of slack, so no change was needed.
+
+\paragraph{Whole core.} \Cref{tab:impl-top-util} breaks down the resources of the TPU top, placed and
+routed as one block, by its sub-blocks. The GEMM Tile accounts for almost all of them; within it,
+the sixteen Rescale Units take most of the \acp{lut}, mainly for their barrel shifters, and the
+array takes 256 of the 304 \ac{dsp} slices.
+
+\begin{table}[H]
+  \centering
+  \caption{Resources of \module{tpu_top} by block after place and route}
+  \label{tab:impl-top-util}
+  \small
+  \begin{tabular}{@{}l r r r r r@{}}
+    \toprule
+    \textbf{Block} & \textbf{\acs{lut}} & \textbf{of which \acs{lutram}} & \textbf{\acs{ff}} & \textbf{\acs{dsp}} & \textbf{\acs{uram}}\\
+    \midrule
+    \module{gemm_tile}     & 12\,781 & 0   & 11\,230 & 304 & 0\\
+    \module{gemm_loader}   & 472     & 292 & 444     & 0   & 0\\
+    \module{out_packer}    & 481     & 296 & 52      & 0   & 0\\
+    \module{axil_regs}     & 148     & 0   & 118     & 0   & 0\\
+    \module{gemm_ctrl}     & 127     & 0   & 820     & 0   & 0\\
+    \module{a_buffer}      & 0       & 0   & 259     & 0   & 6\\
+    \module{b_tile_buffer} & 5       & 0   & 136     & 0   & 2\\
+    \midrule
+    \module{tpu_top}       & 14\,011 & 588 & 13\,060 & 304 & 8\\
+    Device total           & 117\,120 & 57\,600 & 234\,240 & 1\,248 & 64\\
+    Utilization            & \SI{12.0}{\percent} & \SI{1.0}{\percent} & \SI{5.6}{\percent} & \SI{24.4}{\percent} & \SI{12.5}{\percent}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Resource budget.} The block design adds the AXI \ac{dma}, the SmartConnect interconnects
+and the reset logic around the core. These have not been implemented yet; estimated at about
+6\,050 \acp{lut}, 8\,550 \acp{ff} and 3 block RAMs, they would bring the whole design to about
+\SI{17}{\percent} of the \acp{lut}, \SI{9}{\percent} of the \acp{ff} and \SI{24}{\percent} of the
+\ac{dsp} slices of the device. This leaves ample room for the stretch goals.
+
+\section{Performance}\label{sec:eval-performance}
+
+The performance of the accelerator has not yet been measured on the board. What has been measured
+is the tile period of the \ac{rtl}: in simulation, the GEMM Tile accepts a new tile command every
+$K + 49$ cycles without stalls (requirement GT4), and the GEMM Controller sustains exactly this rate
+in its harness of real blocks (GC8). Applied to the products of the model
+(\cref{sec:design-budget}), this period gives \num{1065600} cycles per layer, or
+\SI{63.9}{\milli\second} of compute for 12 layers at \SI{200}{\mega\hertz}, with \SI{87.6}{\percent}
+utilization of the array. Assuming that the \ac{dma} delivers a beat on half of the cycles, the
+\ac{pl} engine needs an estimated \SI{71.1}{\milli\second} per 128-token sentence.
+
+The peak throughput of the $16\times16$ array at \SI{200}{\mega\hertz} is \num{51.2}~billion
+\acp{mac} per second. The 49 cycles of fill, drain and overhead per tile cost \SI{12.4}{\percent} of
+this peak over a whole layer. The relative cost is highest in the attention-score products, whose
+tiles take 81 cycles with $K = 32$, of which 49 are overhead.
+Overlapping the drain of one tile with the computation of the next would recover most of this loss
+(\cref{sec:future-work}).
+
+\section{Discussion}\label{sec:eval-discussion}
+
+\Cref{tab:req-status} compares the results with the system requirements of \cref{tab:requirements}.
+
+\begin{table}[H]
+  \centering
+  \caption{Status of the system requirements}
+  \label{tab:req-status}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+    \toprule
+    \textbf{ID} & \textbf{Result} & \textbf{Status}\\
+    \midrule
+    Q1, Q2 & The golden model, the job format and the hardware support the full model at $L \le 128$. & met\\
+    Q3 & The whole core meets \SI{200}{\mega\hertz} after place and route on the target device. & met (\acs{ooc})\\
+    Q4 & One generic engine executes all six products with rescale and bias; bit-exact on real tiles. & met in simulation\\
+    Q5 & Bit-exact in simulation at the level of jobs and tiles; the board test remains. & pending\\
+    Q6 & Minimum cosine 0.998461 on 22 sentences (golden model vs.\ PyTorch); the set of 100 remains. & met so far\\
+    Q7 & Software flow designed; not yet implemented on the board. & pending\\
+    Q8 & \acs{pl} engine estimated at \SI{71}{\milli\second} (target \SI{100}{\milli\second}); end to end estimated at \SI{402}{\milli\second} with C operators. & estimated\\
+    Q9 & Hardware core complete; board integration under way. & in progress\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The results support three observations. First, the integer arithmetic is accurate enough for
+retrieval: the ranking of relevant passages is unchanged, and the differences that remain concern
+only passages that score close to zero. Second, defining the hardware against a bit-exact golden
+model paid off: every block was verified against exact expected values, not against a tolerance,
+and the complete core reproduces real model data without a single mismatch. Third, the \ac{pl} is
+not the bottleneck of the \ac{mvp}: with about a quarter of the \ac{dsp} slices it is estimated to
+meet its latency target, while the operators on the \ac{ps} dominate the end-to-end latency.
+
+Compared with the closest related work, Li and Chen~\cite{li2025kv260}, who accelerate only the
+$Q$, $K$, $V$ projections of DistilBERT on the KV260 and observe that data transfers limit the end-to-end
+speedup, this design moves all six matrix products of every layer into the \ac{pl} and keeps the
+activations of a job on chip, so that each weight byte is transferred only once. A quantitative
+comparison of speed must wait for the measurements on the board.

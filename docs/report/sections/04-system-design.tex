@@ -1,11 +1,352 @@
-\section{System Design}\label{sec:design}
+\chapter{System Design}\label{sec:design}
 
-\subsection{System Overview}\label{sec:design-overview}
+This chapter presents the design of the accelerator as a whole, before the individual blocks are
+described in \cref{sec:implementation}. It starts with an overview of the system and the partition
+of the work between the processor and the programmable logic. It then fixes the number formats,
+defines the \ac{gemm} job, the single operation that the hardware executes, and describes the
+datapath and the memory organization that follow from it. The chapter closes with a performance
+budget that estimates the latency of one sentence before the design runs on the board.
 
-\subsection{Hardware/Software Partitioning}\label{sec:design-partitioning}
+\section{System Overview}\label{sec:design-overview}
 
-\subsection{Number Representation}\label{sec:design-numbers}
+\Cref{fig:system} shows the complete system on the KV260. The \ac{ps} runs the application in
+Python with PYNQ on Kria Ubuntu. It describes each matrix product to the accelerator, the TPU top
+(\module{tpu_top}), through AXI4-Lite registers, and is interrupted when the product is finished.
+Operands and results move through an AXI \ac{dma}~\cite{amd_pg021} with 128-bit streams, which
+reaches the \ac{ddr}4 memory through the high-performance port \texttt{S\_AXI\_HP0\_FPD}. The memory
+holds the weights of the model in a pre-formatted \emph{weight blob} and two job buffers, one for
+the inputs and one for the results. The whole \ac{pl} runs on a single \SI{200}{\mega\hertz} clock,
+so the design contains no clock-domain crossing.
 
-\subsection{Datapath Architecture}\label{sec:design-datapath}
+\begin{figure}[H]
+  \centering
+  \input{figures/system_overview}
+  \caption[System partition on the KV260]{System partition on the KV260. /$n$ is a bus width in
+           bits.}
+  \label{fig:system}
+\end{figure}
 
-\subsection{Memory Organization}\label{sec:design-memory}
+Inside the TPU top, the work is shared among the blocks of \cref{fig:pl-submodules}. The GEMM
+Loader parses the input stream into two on-chip buffers, the GEMM Controller schedules the tiles of
+the product, the GEMM Tile computes one $16\times16$ block of the result at a time, and the Output
+Packer streams the results back. An AXI4-Lite register file holds the job description and raises
+the interrupt. Each block is described in \cref{sec:impl-rtl}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pl_submodules}
+  \caption[PL submodules of the TPU top]{PL submodules of the TPU top. Solid borders: blocks
+           implemented in \acs{rtl}; dashed: stretch goals.}
+  \label{fig:pl-submodules}
+\end{figure}
+
+The TPU top is integrated in a Vivado block design together with the Zynq UltraScale+ \ac{ps}, the
+AXI \ac{dma} and two SmartConnect interconnects, as summarized in \cref{tab:bd}.
+
+\begin{table}[H]
+  \centering
+  \caption{Integration in the Vivado block design}
+  \label{tab:bd}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Path} & \textbf{Connection}\\
+    \midrule
+    Control & \texttt{M\_AXI\_HPM0\_FPD} $\to$ SmartConnect $\to$ \module{tpu_top} AXI4-Lite at
+              \hex{A000_0000} and \texttt{axi\_dma} at \hex{A001_0000} (64~KiB each).\\
+    Data    & \texttt{axi\_dma} in simple mode (no scatter-gather, as required by the PYNQ driver;
+              128-bit stream) $\to$ SmartConnect $\to$ \texttt{S\_AXI\_HP0\_FPD}.\\
+    Interrupts & \sig{pl_ps_irq0[0]}: \acs{dma} \acs{mm2s}; \sig{[1]}: \acs{dma} \acs{s2mm};
+              \sig{[2]}: \module{tpu_top} job done.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Hardware/Software Partitioning}\label{sec:design-partitioning}
+
+The partition follows from the cost analysis of \cref{sec:bg-transformer}: the six matrix products
+of each layer account for almost all of the 2.869~billion \acp{mac} of a sentence, whereas the
+remaining operators are cheap but varied. In the \ac{mvp}, the \ac{pl} therefore computes
+\emph{every matrix multiplication together with its rescale to fixed point}, and the \ac{ps} computes
+everything else:
+
+\begin{itemize}
+  \item \textbf{\ac{pl}:} the $Q$, $K$, $V$ projections, the attention scores $QK^\top$, the
+        attention context $PV$, the output projection and the two layers of the \ac{ffn}, each with
+        its rescale and bias.
+  \item \textbf{\ac{ps}:} tokenization, the embedding lookup and its LayerNorm, the quantization of
+        activations to INT8 between products, softmax, LayerNorm, \ac{gelu}, the residual
+        additions, mean pooling and the cosine.
+\end{itemize}
+
+This partition has two further advantages. First, a single generic engine replaces six dedicated
+datapaths, which keeps the hardware small and its verification focused. Second, the nonlinear
+operators, whose integer algorithms are the most intricate part of the golden model, remain in
+software, where they can be changed without rebuilding the bitstream. The price is that the
+\ac{ps} must quantize the activations between every two products; the performance budget of
+\cref{sec:design-budget} shows that, as a consequence, the \ac{ps} and not the \ac{pl} bounds the
+latency of the \ac{mvp}. Moving the nonlinear operators into the \ac{pl} is the main stretch goal.
+
+\section{Number Representation}\label{sec:design-numbers}
+
+The accelerator uses only the few integer formats listed in \cref{tab:formats}. Matrix operands
+are narrow INT8 codes, which keeps the multipliers small, and the scales that give these codes a
+real value are kept outside the matrix product and applied once per result (\cref{eq:factor}).
+All other values, including the results, use one wide fixed-point format, \qf{16} in 32 bits, so
+that they can be added directly; a residual addition, for example, is a plain integer addition.
+
+\begin{table}[H]
+  \centering
+  \caption{Data formats}
+  \label{tab:formats}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Name} & \textbf{Format} & \textbf{Use}\\
+    \midrule
+    Code         & INT8, $[-127,127]$          & \acs{gemm} operands $A$ and $B$ (probabilities $P$: $[0,127]$).\\
+    Accumulator  & INT32                       & \acs{pe} accumulator, $\sum_k A_{ik}B_{kj}$.\\
+    Row scale    & $m^{row}$ u20, $s^{row}$ s7 & Per row of $A$, folded on the \acs{ps} (\cref{tab:job-fields}).\\
+    Column scale & $m^{col}$ u7, $n^{col}$ u5  & Per column of $B$.\\
+    Result, bias & INT32, \qf{16}              & Residual stream, layer outputs, bias: value $=\text{raw}\cdot2^{-16}$.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The 32-bit accumulator is sufficient for every product of the model. With an inner dimension of at
+most $K = 1536$ and codes in $[-127, 127]$, the accumulator is bounded by
+$|\mathrm{acc}| \le 1536\cdot127^2 = 24\,774\,144 < 2^{25}$, which requires 26 signed bits.
+
+\section{The GEMM Job}\label{sec:design-job}
+
+The central design decision is to express all six kinds of matrix product as instances of one
+operation, the \ac{gemm} job. A job takes a code matrix $A$ ($M\times K$, INT8) and a code matrix
+$B$ ($K\times N$, INT8) and computes
+\begin{equation}
+  C_{ij} = \operatorname{rshift}\!\Big(\big(\textstyle\sum_{k<K} A_{ik} B_{kj}\big)
+           \cdot m^{row}_i \cdot m^{col}_j,\ \ s^{row}_i + n^{col}_j\Big) + b_j ,
+  \label{eq:job}
+\end{equation}
+where $\operatorname{rshift}(v,s)$ rounds half up,
+\[
+  \operatorname{rshift}(v,s) =
+  \begin{cases}
+    (v + 2^{s-1}) \gg s & s > 0,\\
+    v \ll (-s)          & s \le 0,
+  \end{cases}
+\]
+and $b_j$ is a bias in \qf{16}. This is \cref{eq:factor} with the scales folded into a row field
+($m^{row}_i$, $s^{row}_i$) and a column field ($m^{col}_j$, $n^{col}_j$). Only the content of the
+fields changes from one product to the next, as shown in \cref{tab:job-fields}.
+
+\begin{table}[H]
+  \centering
+  \caption[Job fields for each matrix product]{Job fields for each matrix product. $m_{recip}$, $n_{recip}$: mantissa and exponent of the reciprocal of the softmax sum.}
+  \label{tab:job-fields}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l l l l l c@{}}
+    \toprule
+    \textbf{Product} & \textbf{$A$ rows} & \textbf{$B$ columns} & \textbf{$m^{row}$} & \textbf{$s^{row}$} & \textbf{Column scale} & \textbf{Bias}\\
+    \midrule
+    $Q$, $K$, $V$ (one job, $N = 1152$) & $x$ & $[W_q\,|\,W_k\,|\,W_v]$ & $m_x$ & $n_x-16$ & weight & yes\\
+    Score, per head   & $Q_h$ & $K_h^\top$ & $m_Q\cdot5793$ & $n_Q-1$ & $K$ token & 0\\
+    Context, per head & $P$   & $V_h$      & $m_{recip}$ & $n_{recip}-16$ & $V$ channel & 0\\
+    Attn.\ output, \acs{ffn}1, \acs{ffn}2 & $x$ & $W$ & $m_x$ & $n_x-16$ & weight & yes\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Some constants of the model do not appear as separate operations in the hardware. The attention
+scaling factor $5793 = \operatorname{round}(2^{15}/\sqrt{32})$, the reciprocal of the softmax sum
+and the offset $-16$ that converts the result to \qf{16} are folded into the row fields by the
+\ac{ps}. Because integer multiplication is associative, this folding does not change a single bit
+of the result. The fields are bounded by $m^{row}m^{col} \le 735\,711\cdot127 < 2^{27}$ and
+$s^{row}+n^{col} \in [-16, 61]$, which fixes the widths of the rescale datapath
+(\cref{sec:impl-rescale}).
+
+The equivalence between \cref{eq:job} and the golden model was checked before any hardware was
+built. The function \texttt{gemm\_job} in \file{model/numpy/gemm_job.py} computes \cref{eq:job} from
+exactly these fields, and the script \file{model/numpy/check_gemm_job.py} recomputes every $Q$, $K$,
+$V$, score, context, attention-output and \ac{ffn} product of the golden model on real sentences
+through all 12 layers. All \num{3844368} results are equal bit for bit, and no 32-bit overflow
+occurs (\cref{sec:eval-accuracy}).
+
+\section{Datapath Architecture}\label{sec:design-datapath}
+
+Within a job, data moves through the engine in three stages:
+\begin{enumerate}
+  \item The GEMM Loader parses the input stream into the A Buffer, the B Tile Buffer and the
+        scale and bias storage.
+  \item For each $16\times16$ output tile, the GEMM Controller streams one column of the $A$ tile
+        and one row of the $B$ tile per step through the skew buffers into the output-stationary
+        systolic array (\cref{sec:bg-systolic}).
+  \item The Array Drain reads the finished accumulators one row per cycle, sixteen Rescale Units
+        apply \cref{eq:job}, and the Output Packer streams the rows out.
+\end{enumerate}
+
+\paragraph{Array size.} The array has $16\times16$ \acp{pe}. This size is a system-level choice
+rather than a limit of the \ac{rtl}: one 128-bit stream beat carries exactly 16 INT8 codes, that
+is, one edge vector of the array, so operand beats can enter the array without reformatting. The
+underlying \ac{pe} and array modules remain parameterized and are tested at other sizes. The
+performance budget (\cref{sec:design-budget}) shows that a larger array would not shorten the
+latency of the \ac{mvp} noticeably.
+
+\paragraph{Loop order.} A job is generally larger than the array, so it is split into tiles. The
+engine iterates over column tiles of $B$ in the outer loop and over row tiles of $A$ in the inner
+loop:
+\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, columns=fullflexible]
+load all row tiles of A into a_buffer            # once per job
+for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
+  for rt in 0 .. MT-1:
+    clear; K steps; 30 flush steps; drain 16 rows -> rescale -> out
+\end{lstlisting}
+With this order, the activation matrix $A$, which is small (at most $128\times1536$ codes), stays
+on chip for the whole job, and each weight tile of $B$ is used once for all row tiles and then
+discarded. Every weight byte is therefore read from \ac{ddr} memory exactly once per job, or
+\SI{21.48}{\mega\byte} per sentence, independently of the sentence length. The opposite order
+would read the weights again for every row tile and require about \SI{3.2}{\giga\byte\per\second}
+of weight traffic, which is the whole bandwidth of the port.
+
+\paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles, as broken down in
+\cref{tab:tile-cycles}. This figure was measured on the \ac{rtl} of the GEMM Tile
+(\cref{sec:impl-gemm-tile}). Only the $K$ streaming cycles perform useful work; the other 49
+cycles are a fixed overhead per tile, which is why short products, such as the attention scores
+with $K = 32$, use the array less efficiently.
+
+\begin{table}[H]
+  \centering
+  \caption{Cycles of one output tile}
+  \label{tab:tile-cycles}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+    \toprule
+    \textbf{Phase} & \textbf{Cycles} & \textbf{Reason}\\
+    \midrule
+    Stream   & $K$ & One $A$ beat and one $B$ beat per step.\\
+    Flush    & 30  & Lane 15 enters 15 steps late, then needs 15 hops to \acs{pe} $(15,15)$.\\
+    Drain    & 16  & The Array Drain reads one accumulator row per cycle.\\
+    Overhead & 3   & Clear, drain start and acceptance of the next command.\\
+    \midrule
+    \textbf{Total} & $\mathbf{K+49}$ & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Memory Organization}\label{sec:design-memory}
+
+\paragraph{On-chip buffers.} The loop order determines which operand must be kept on chip.
+\Cref{tab:buffers} lists the resulting storage. The A Buffer holds the whole $A$ of a job; the B
+Tile Buffer holds only the current tile of $B$ and the next one, which is loaded while the current
+one is used (ping-pong). The row scales are small and are kept in distributed RAM in the GEMM
+Loader; the column scales and the bias of a tile are stored next to the tile in the B Tile Buffer,
+so that they are double-buffered with it.
+
+\begin{table}[H]
+  \centering
+  \caption{On-chip buffers}
+  \label{tab:buffers}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l l X@{}}
+    \toprule
+    \textbf{Buffer} & \textbf{Words $\times$ width} & \textbf{Memory} & \textbf{Purpose}\\
+    \midrule
+    A Buffer        & $12\,288\times128$ b & 6 \acs{uram} & Whole $A$ of a job (8 row tiles of up to 1536 beats).\\
+    B Tile Buffer   & $2\times2048\times128$ b & 2 \acs{uram} & Current $B$ tile and the prefetched next one.\\
+    Row Table       & $8\times512$ b       & \acs{lutram} & $m^{row}$, $s^{row}$ of every row, in the GEMM Loader.\\
+    Column fields   & $6\times128$ b per bank & \acs{uram} & Column scales and bias, stored with their tile.\\
+    Output \acs{fifo} & $16\times513$ b    & \acs{lutram} & One result row per word; decouples the drain from the \acs{dma}.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Stream format.} Operands and results are exchanged with the \ac{dma} as AXI4-Stream
+transfers of 128-bit beats. An $A$ beat is one column of an $A$ row tile, and a $B$ beat is one row
+of a $B$ column tile, so the beats enter the array unchanged apart from the skew. The stream
+carries no headers or lengths: its structure follows entirely from the job dimensions written to
+the registers. The input of a job consists of the ROW packets, one per row tile of $A$ with its row
+scales, followed by the COL packets, one per column tile of $B$ with its column scales and bias
+(\cref{tab:stream-in}). The output follows the loop order, column tile outer and row tile inner;
+each tile produces 16 rows of four beats, each row holding 16 \qf{16} values.
+
+\begin{table}[H]
+  \centering
+  \caption{Input stream of a job (repeated \reg{BATCH} times)}
+  \label{tab:stream-in}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c X@{}}
+    \toprule
+    \textbf{Packet} & \textbf{Beats} & \textbf{Contents}\\
+    \midrule
+    ROW, per row tile $rt$ & 4 & 16 words of 32 bits: \texttt{\{5'b0, s\_row[6:0], m\_row[19:0]\}} for rows $16rt..16rt{+}15$.\\
+                           & $K$ & Beat $k$ = $A[16rt..16rt{+}15,\,k]$.\\
+    COL, per column tile $ct$ & 2 & 16 words of 16 bits: \texttt{\{4'b0, n\_col[4:0], m\_col[6:0]\}}.\\
+                              & 4 & 16 words of 32 bits: bias in \qf{16} (zeros for score and context).\\
+                              & $K$ & Beat $k$ = $B[k,\,16ct..16ct{+}15]$.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+When $M$, $N$ or, for the context product, $K$ is not a multiple of 16, the \ac{ps} pads the
+operands with zero codes and discards the padded results. The per-head score and context products
+are batched: one job carries the 12 heads as 12 sub-jobs streamed back to back.
+
+\paragraph{External memory.} The weights of the 12 layers (\SI{21.48}{\mega\byte} as
+pre-formatted COL packets) and the word-embedding table do not fit on chip and stay in \ac{ddr}
+memory. The weights are prepared offline in the order in which the engine consumes them, so that a
+weight job streams them with a single zero-copy \ac{dma} transfer (\cref{sec:impl-software}).
+
+\section{Performance Budget}\label{sec:design-budget}
+
+The tile cost of \cref{tab:tile-cycles} allows the compute time of the whole model to be estimated
+before the design runs on the board. \Cref{tab:tile-cost} applies the $K + 49$ cycles per tile to
+the products of one encoder layer at $L = 128$.
+
+\begin{table}[H]
+  \centering
+  \caption{Tiles and cycles per encoder layer at $L = 128$}
+  \label{tab:tile-cost}
+  \small
+  \begin{tabular}{@{}l r r r c r r r@{}}
+    \toprule
+    \textbf{Product} & $M$ & $K$ & $N$ & \textbf{MT $\times$ NT} & \textbf{Tiles} & \textbf{Cycles/tile} & \textbf{Cycles}\\
+    \midrule
+    QKV                       & 128 & 384  & 1152 & $8\times72$ & 576 & 433  & 249\,408\\
+    Score, $\times12$ heads   & 128 & 32   & 128  & $8\times8$  & 768 & 81   & 62\,208\\
+    Context, $\times12$ heads & 128 & 128  & 32   & $8\times2$  & 192 & 177  & 33\,984\\
+    Attention output          & 128 & 384  & 384  & $8\times24$ & 192 & 433  & 83\,136\\
+    \acs{ffn}1                & 128 & 384  & 1536 & $8\times96$ & 768 & 433  & 332\,544\\
+    \acs{ffn}2                & 128 & 1536 & 384  & $8\times24$ & 192 & 1585 & 304\,320\\
+    \midrule
+    \textbf{Layer}            &     &      &      &             &     &      & \textbf{1\,065\,600}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:latency} extends the result to a complete sentence. The figures are estimates: the
+compute cycles follow from the measured tile period, but the \ac{dma} duty cycle and the cost of the
+\ac{ps} operators are assumptions that remain to be measured on the board.
+
+\begin{table}[H]
+  \centering
+  \caption{Estimated latency per sentence at $L = 128$}
+  \label{tab:latency}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+    \toprule
+    \textbf{Item} & \textbf{Latency} & \textbf{Basis}\\
+    \midrule
+    One layer, compute      & \SI{5.328}{\milli\second} & \num{1065600} cycles at \SI{200}{\mega\hertz}.\\
+    12 layers, compute      & \SI{63.9}{\milli\second}  & \SI{87.6}{\percent} array utilization.\\
+    \acs{pl} engine with \acs{dma} & \SI{71.1}{\milli\second} & Assumes a beat on \SI{50}{\percent} of cycles; target \SI{100}{\milli\second}.\\
+    End to end, \acs{ps} operators in C     & $\approx$\SI{402}{\milli\second} & Assumed \acs{ps} cost per element; target \SI{500}{\milli\second}.\\
+    End to end, \acs{ps} operators in NumPy & $\approx$\SI{1.9}{\second} & Same, with the NumPy implementation.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The estimate leads to two conclusions. First, the \ac{pl} engine needs about \SI{71}{\milli\second}
+per sentence, within its \SI{100}{\milli\second} target; the target would still hold with a
+\ac{dma} duty cycle as low as \SI{25}{\percent}. Second, the operators on the \ac{ps} need several
+times longer than the \ac{pl}, so the latency of the \ac{mvp} is bounded by the \ac{ps}. A larger
+array would therefore not shorten it noticeably, and the array is kept at $16\times16$; the
+\ac{ps} operators are to be written in C to reach the end-to-end target.

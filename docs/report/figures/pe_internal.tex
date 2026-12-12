@@ -1,0 +1,41 @@
+% PE internal structure. Included by 04-blocks.
+% Datapath notation (FIGURES.md): grey boxes with a clock mark are registers, /n is a bus width,
+% the detail line of a register gives its enable and clear.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    preg/.style={reg, minimum width=22mm, minimum height=11.5mm}]
+  % ---------------- grid ----------------
+  \def\cB{13}   % x of the operand branches
+  \def\cR{36}   % register / multiplier column
+  \def\cS{60}   % adder column
+  \def\cA{88}   % accumulator column
+
+  \node[sig, anchor=east] (ain) at (0, 6)  {a\_in};
+  \node[sig, anchor=east] (bin) at (0, -6) {b\_in};
+
+  \node[preg] (ra) at (\cR, 17)  {A Register\bdetail{en: step\_en}};
+  \node[preg] (rb) at (\cR, -17) {B Register\bdetail{en: step\_en}};
+  \node[op] (mul) at (\cR, 0) {$\times$};
+  \node[op] (add) at (\cS, 0) {$+$};
+  \node[reg, minimum width=27mm, minimum height=15mm] (acc) at (\cA, 0)
+    {Accumulator\bdetail{en: step\_en $\wedge$ both valid}\bdetail{clear: acc\_clear}};
+
+  \node[sig, anchor=west] (aout)   at (\cR+30, 17)  {a\_out};
+  \node[sig, anchor=west] (bout)   at (\cR+30, -17) {b\_out};
+  \node[sig, anchor=west] (accout) at (\cA+28, 0)   {acc\_out};
+
+  % operands: branch to the forwarding register and to the multiplier
+  \draw (ain.east) -- pic[pos=0.45]{bw=8} (\cB, 6);
+  \draw[->] (\cB, 6) |- (ra.west);
+  \draw[->] (\cB, 6) -- (\cB, 1.4) -- ([yshift=1.4mm]mul.west);
+  \draw (bin.east) -- pic[pos=0.45]{bw=8} (\cB, -6);
+  \draw[->] (\cB, -6) |- (rb.west);
+  \draw[->] (\cB, -6) -- (\cB, -1.4) -- ([yshift=-1.4mm]mul.west);
+  \fill (\cB, 6) circle (0.6) (\cB, -6) circle (0.6);
+
+  \draw[->] (ra.east) -- pic{bw=8} (aout.west);
+  \draw[->] (rb.east) -- pic{bw=8} (bout.west);
+  \draw[->] (mul) -- pic{bw=16} (add);
+  \draw[->] (add) -- pic{bw=32} (acc);
+  \draw[->] (acc.east) -- pic{bw=32} (accout.west);
+  \draw[->] ([xshift=-9mm]acc.south) -- ++(0,-5) -| (add.south);
+\end{tikzpicture}

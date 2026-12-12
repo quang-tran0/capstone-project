@@ -1,7 +1,462 @@
-\section{Implementation}\label{sec:implementation}
+\chapter{Implementation}\label{sec:implementation}
 
-\subsection{Golden Model}\label{sec:impl-golden}
+This chapter describes how the design of \cref{sec:design} is implemented. It starts with the
+integer golden model, which defines every bit that the hardware must produce. It then presents the
+hardware blocks of the \ac{pl} core, from the processing element up to the TPU top, each with its
+role, its operation and its main implementation result. The chapter ends with the software flow on
+the \ac{ps}. The detailed interface of every block, its functional requirements and the register
+map are specified in the design specification of the project (\file{docs/draft/}); the register
+map is also reproduced in \cref{app:registers}.
 
-\subsection{RTL Modules}\label{sec:impl-rtl}
+\section{Golden Model}\label{sec:impl-golden}
 
-\subsection{Software}\label{sec:impl-software}
+The golden model in \file{model/numpy/} executes the whole encoder, from token identifiers to the
+sentence embedding, with integer operations only: addition, subtraction, multiplication, shifts,
+comparisons and table lookups. Floating point, division, square roots, $\exp$ and $\mathrm{erf}$
+appear only in the offline preparation of the weights, the constants and the lookup tables. The
+model plays two roles: it shows that the integer arithmetic keeps the accuracy needed for retrieval
+(\cref{sec:eval-accuracy}), and it is the bit-exact reference against which the \ac{rtl} is tested.
+
+\paragraph{Hardware data types.} Every run-time value is an object of the class \texttt{Fixed}: an
+integer array with a declared width and number of fractional bits. Arithmetic on \texttt{Fixed}
+follows the width-growth rules of a hardware description language, so that the width of every
+intermediate result is known, and the method \texttt{resize(bits)} plays the role of declaring a
+register: it raises an error if a value does not fit. A second class, \texttt{Scale}, holds a scale
+$m\cdot2^{-n}$ and implements the rescale of \cref{eq:job}. Because no run-time value is a bare
+64-bit integer, an overflow anywhere in the model is detected instead of being silently absorbed.
+
+\paragraph{Quantization.} Weights are quantized offline, one scale per output channel. Activations
+are quantized at run time, one scale per token: the peak magnitude of the row is found, divided by
+127 through a multiplication by a constant, and the largest exponent $n$ for which the mantissa
+fits 7 bits is selected, as a priority encoder would. The codes are then obtained by multiplying
+with a 128-entry reciprocal table instead of dividing.
+
+\paragraph{Nonlinear operators.} The operators that the \ac{ps} executes in the \ac{mvp} are also
+integer-only in the golden model:
+\begin{itemize}
+  \item \textbf{Softmax} subtracts the row maximum, converts $e^{-t}$ into $2^{-w}$ with a
+        fixed-point constant for $\log_2 e$, and reads the fractional power of two from a
+        257-entry table; the reciprocal of the sum is folded into the row field of the context job
+        (\cref{tab:job-fields}).
+  \item \textbf{LayerNorm} avoids the division by the hidden size by normalizing
+        $d_i = N x_i - \sum_j x_j$, scales the row to 18 bits so that each square fits a DSP48E2
+        multiplier, and computes the reciprocal square root of the sum of squares once per row.
+  \item \textbf{\ac{gelu}} multiplies its input by $\Phi(x)$ read from a 1024-entry table over
+        $[-8, 8)$.
+  \item \textbf{Reciprocal and reciprocal square root} normalize their input with a leading-one
+        detector, read an initial value from a table and refine it with one Newton step, with a
+        relative error below $10^{-4}$.
+\end{itemize}
+
+\paragraph{Reference for one job.} The function \texttt{gemm\_job} computes \cref{eq:job} from the
+job fields alone and is the reference used by the hardware tests. The script
+\file{check_gemm_job.py} checks it against the layers of the golden model and exports real tiles,
+with their inputs and expected outputs, as test vectors for the \ac{rtl}.
+
+\section{RTL Modules}\label{sec:impl-rtl}
+
+The \ac{pl} core is written in synthesizable SystemVerilog and consists of the fourteen modules of
+\cref{tab:modules}. All modules follow the same conventions: one clock, a synchronous active-low
+reset \sig{rst_n}, explicitly signed arithmetic, and valid/ready handshakes between blocks. Control
+registers and valid bits are reset, whereas wide datapath registers, such as forwarded operands and
+memory contents, are deliberately not reset; their content is never used while the matching valid
+bit is 0, and omitting the reset allows the tools to map them to \acs{dsp}, \acs{srl},
+\acs{lutram} or \acs{uram} resources.
+
+\begin{table}[H]
+  \centering
+  \caption{Modules of the PL core (paths under \file{hw/rtl/})}
+  \label{tab:modules}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Module} & \textbf{File} & \textbf{Role}\\
+    \midrule
+    \module{pe}             & \file{gemm/pe.sv}             & INT8 \acs{mac} cell.\\
+    \module{systolic_array} & \file{gemm/systolic_array.sv} & $16\times16$ mesh of \acsp{pe}.\\
+    \module{sync_fifo}      & \file{common/sync_fifo.sv}    & Single-clock show-ahead \acs{fifo}.\\
+    \module{skew_buffer}    & \file{gemm/skew_buffer.sv}    & Lane $i$ delayed by $i$ steps.\\
+    \module{array_drain}    & \file{gemm/array_drain.sv}    & Reads the accumulators one row per cycle.\\
+    \module{rescale_unit}   & \file{gemm/rescale_unit.sv}   & Rescale to \qf{16} (16 instances).\\
+    \module{a_buffer}       & \file{mem/a_buffer.sv}        & Whole $A$ of a job, \acs{uram}.\\
+    \module{b_tile_buffer}  & \file{mem/b_tile_buffer.sv}   & Ping-pong $B$ tiles, \acs{uram}.\\
+    \module{gemm_tile}      & \file{gemm/gemm_tile.sv}      & Sequencer, skew, array, drain and rescale.\\
+    \module{gemm_loader}    & \file{axi/gemm_loader.sv}     & AXI4-Stream input to the buffers.\\
+    \module{out_packer}     & \file{axi/out_packer.sv}      & Result rows to the AXI4-Stream output.\\
+    \module{gemm_ctrl}      & \file{ctrl/gemm_ctrl.sv}      & Tile loops, buffer reads, tile commands.\\
+    \module{axil_regs}      & \file{axi/axil_regs.sv}       & AXI4-Lite register file and interrupt.\\
+    \module{tpu_top}        & \file{top/tpu_top.sv}         & The whole \acs{pl} core.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The timing and resource figures quoted in this section were obtained after place and route of each
+block on its own; the method and the complete results are given in \cref{sec:eval-timing}.
+
+% -------------------------------------------------------------------
+\subsection{Processing Element and Systolic Array}\label{sec:impl-array}
+
+The \ac{pe} is the basic computing unit. In every cycle in which the array advances
+(\sig{step_en} = 1), it multiplies its two INT8 operands and adds the 16-bit signed product to a
+32-bit accumulator, provided that both operands are marked valid; at the same time it forwards $A$
+to its right neighbor and $B$ to the neighbor below (\cref{fig:pe}). Because each operand travels
+together with its valid bit, empty slots in the stream never corrupt a result. A separate
+\sig{acc_clear} resets the accumulator before a new tile, also while the array is stalled.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pe_internal}
+  \caption[PE internal structure]{\acs{pe} internal structure. Grey boxes with a clock mark are
+           registers; /$n$ is a bus width in bits.}
+  \label{fig:pe}
+\end{figure}
+
+The systolic array is a $16\times16$ mesh of \acp{pe} connected only to their neighbors
+(\cref{fig:array-struct}). It deliberately contains nothing but \acp{pe}: the skew of the inputs,
+the reading of the results and the sequencing are assigned to dedicated blocks, which keeps the
+array regular and easy to verify at any size. With skewed inputs, the operands meet as a diagonal
+wavefront (\cref{sec:bg-systolic}), and \ac{pe} $(i,j)$ holds
+$C_{ij} = \sum_k A_{ik}B_{kj}$ after its last term at step $K-1+i+j$. Thanks to the valid bits, the
+same array handles the flush at the end of a tile, partial tiles at the edge of a job and bubbles
+in the input stream without additional logic.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/array_structure}
+  \caption[Systolic array structure]{Systolic array structure, $3\times3$ instance. Orange: $A$ and
+           its valid, moving right; teal: $B$ and its valid, moving down; n.c.: not connected.}
+  \label{fig:array-struct}
+\end{figure}
+
+Each \ac{pe} maps its multiply-accumulate to one DSP48E2 slice~\cite{amd_ug579}, so the array uses
+256 \ac{dsp} slices, 3\,808 \acp{ff} and 143 \acp{lut}. It meets the \SI{200}{\mega\hertz} target
+with a \ac{wns} of \SI{1.070}{\nano\second}; its critical path is \sig{step_en}, which fans out to
+all 256 \acp{pe}. The GEMM Tile therefore drives \sig{step_en} from replicated registers.
+
+% -------------------------------------------------------------------
+\subsection{Skew Buffer}\label{sec:impl-skew}
+
+The A Buffer and the B Tile Buffer deliver one beat per step: 16 codes that share the same index
+$k$. The array, however, needs these values at different times (\cref{sec:bg-systolic}). The Skew
+Buffer delays lane $i$ of each beat by $i$ steps, so that a beat that arrives as a vertical line
+enters the array as a diagonal (\cref{fig:skew-lanes}). Lane $i$ is a chain of $i$ delay stages
+enabled by the same \sig{step_en} as the array, so the skew stalls together with the \acp{pe} and a
+stall never changes the alignment of the operands. Lane 0 is a direct connection; the GEMM Tile
+therefore registers each beat before the Skew Buffers, so that every input of the array comes from
+a flip-flop.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/skew_lanes}
+  \caption{Skew Buffer lanes feeding a $4\times4$ array}
+  \label{fig:skew-lanes}
+\end{figure}
+
+The delay stages map to \ac{srl} shift registers followed by a final flip-flop. One 16-lane
+instance uses 135 \acp{lut} (124 as shift registers) and 164 \acp{ff}, with a \ac{wns} of
+\SI{3.546}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{Array Drain}\label{sec:impl-drain}
+
+In an output-stationary array, the 256 results of a tile are all available at once in the
+accumulators, but the rescale path behind the array processes one row of 16 values per cycle.
+Rescaling all 256 values in parallel would need 256 Rescale Units, about 768 \ac{dsp} slices or more
+than half of the device, for a step that takes 16 cycles per tile. The Array Drain therefore
+serializes the results: a row counter and a 16-to-1 multiplexer copy one row of accumulators per
+cycle into an output register, together with the row index, and pass it on through a valid/ready
+handshake (\cref{fig:drain-internal}). Under back-pressure the current row is held, so no row is
+lost or repeated. The drain reports that it is busy until the last row has been loaded, which lets
+the next tile start one cycle before that row is accepted.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/drain_internal}
+  \caption{Array Drain structure}
+  \label{fig:drain-internal}
+\end{figure}
+
+On its own, the 512-bit multiplexer costs 2\,076 \acp{lut}; placed inside the GEMM Tile, it merges
+with the output logic of the \acp{pe} and needs only 229 (\cref{sec:eval-timing}).
+
+% -------------------------------------------------------------------
+\subsection{Rescale Unit}\label{sec:impl-rescale}
+
+The Rescale Unit converts one accumulator into \qf{16} by evaluating \cref{eq:job}. Sixteen units,
+one per column, convert a complete drained row in every cycle; they share the row fields of the
+current row and each has its own column fields and bias. Each unit is a seven-stage pipeline
+(\cref{fig:rescale-internal}):
+\begin{enumerate}
+  \item the scale product $m = m^{row}m^{col}$ and the total shift $s = s^{row} + n^{col}$;
+  \item[2--3.] the main product $\mathrm{acc}\cdot m$, $26\times27$ bits, in \ac{dsp} slices;
+  \item[4.] the rounding constant $2^{s-1}$ when the value is shifted right;
+  \item[5--6.] a 72-bit barrel shifter, split into a coarse shift by multiples of 8 bits and a fine
+        shift of 0 to 7 bits, so that each stage fits within one clock period;
+  \item[7.] the bias addition and the range check.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/rescale_internal}}
+  \caption[Rescale Unit pipeline]{Rescale Unit pipeline: each stage ends in a register (grey bar).
+           /$n$ is the width of the value on the main path.}
+  \label{fig:rescale-internal}
+\end{figure}
+
+\Cref{tab:rescale-example} follows one real element through the pipeline: the element
+$X\cdot W_Q$ of layer 0, token 1, channel 0, with the token scale $m_x = 76$, $n_x = 12$, the
+channel scale $m_w = 80$, $n_w = 16$, the bias $-1202$ and the accumulator $-26\,375$.
+
+\begin{table}[H]
+  \centering
+  \caption{Worked example through the Rescale Unit pipeline}
+  \label{tab:rescale-example}
+  \small
+  \begin{tabularx}{\linewidth}{@{}c l r X@{}}
+    \toprule
+    \textbf{Stage} & \textbf{Operation} & \textbf{Value} & \textbf{Note}\\
+    \midrule
+    1    & $m = m^{row}\cdot m^{col}$ & $6\,080$          & $76 \cdot 80$\\
+         & $s = s^{row} + n^{col}$    & $12$              & $(12-16) + 16$; shift right\\
+    2, 3 & $p = \mathrm{acc}\cdot m$  & $-160\,360\,000$  & $-26\,375 \cdot 6\,080$\\
+    4    & $r = p + 2^{s-1}$          & $-160\,357\,952$  & $+2^{11} = 2\,048$\\
+    5, 6 & $q = r \gg 12$             & $-39\,150$        & coarse shift 8, fine shift 4\\
+    7    & $C = q + b$                & $-40\,352$        & $-39\,150 - 1\,202$; fits 32 bits\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The result $-40\,352/2^{16} = -0.615723$ agrees with the floating-point value $-0.6157$, and the
+golden model and the \ac{rtl} produce the same integer. The rounding mode, half up with ties towards
+$+\infty$, was chosen because it is the one implemented by the golden model; any other mode would
+differ on ties and break bit-exactness. One unit uses 3 \ac{dsp} slices, 646 \acp{lut} (mostly for
+the barrel shifter and the 64-bit rounding adder) and 318 \acp{ff}, with a \ac{wns} of
+\SI{1.960}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{A Buffer and B Tile Buffer}\label{sec:impl-buffers}
+
+The two buffers hold the operands of a job between the input stream and the GEMM Tile
+(\cref{tab:buffers}). Both are built from URAM288 blocks of $4096\times72$ bits~\cite{amd_ug573},
+so a 128-bit beat occupies two blocks side by side (\cref{fig:buffers-structure}). The A Buffer
+cascades three depths of two blocks, 6 \acs{uram} in total. The B Tile Buffer uses 2 \acs{uram},
+each split into two banks of 2048 words; a bank holds one tile of up to 1536 beats, and six of its
+unused words hold the column fields and the bias of that tile.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_structure}
+  \caption{URAM organization of the A Buffer and the B Tile Buffer}
+  \label{fig:buffers-structure}
+\end{figure}
+
+Both buffers share the same read pipeline of three registers (the \acs{uram} read, its output
+register and the cascade register), so read data appears three cycles after its request, and the
+pipeline holds its contents under back-pressure. The B Tile Buffer adds a bank control that tracks
+the write bank, the read bank and the number of full banks. \Cref{fig:buffers-pingpong} shows the
+resulting ping-pong: while the controller reads one tile, the loader writes the next one into the
+other bank, and the input stream is stalled only when both banks are full.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/buffers_pingpong}}
+  \caption{B Tile Buffer ping-pong over three tiles (not to scale)}
+  \label{fig:buffers-pingpong}
+\end{figure}
+
+The tools infer exactly the planned \acs{uram} blocks. The A Buffer meets the
+\SI{200}{\mega\hertz} target with a \ac{wns} of \SI{1.625}{\nano\second} on the path through the
+\acs{uram} cascade, the B Tile Buffer with \SI{2.892}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{GEMM Tile}\label{sec:impl-gemm-tile}
+
+The GEMM Tile combines the blocks presented so far into one complete engine for a $16\times16$
+output tile, and adds the sequencer that coordinates them (\cref{fig:gemm-tile-internal}). It
+exposes three independent valid/ready interfaces: tile commands, which carry $K$ and the scale
+fields of the tile; operand beats; and result rows. The GEMM Controller therefore issues only one
+command per tile, while the GEMM Tile handles every cycle-level detail of clearing, stepping,
+flushing and draining the array.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/gemm_tile_internal}
+  \caption[GEMM Tile structure]{GEMM Tile structure. Solid: data; dotted: control. Grey boxes with
+           a clock mark are registers; $16\times8$ = 16 lanes of 8 bits.}
+  \label{fig:gemm-tile-internal}
+\end{figure}
+
+The sequencer runs the phases of \cref{tab:tile-cycles}: one clear cycle, $K$ streaming cycles,
+30 flush cycles, the drain start, 16 drain cycles and the acceptance of the next command. It stalls
+the array whenever no operand beat is available. All its control outputs come from registers, and
+\sig{step_en} and \sig{acc_clear}, which each drive 256 \acp{pe}, are replicated with a maximum
+fan-out of 32. The scale fields are kept in two copies: a command copy, written when a command is
+accepted, and a drain copy, loaded when the drain of that tile begins. The next tile can therefore
+stream into the array while the previous one is still being rescaled, and every row is rescaled
+with the fields of its own tile. As a result, consecutive tiles follow each other every $K + 49$
+cycles, and the first result row of a tile leaves $K + 41$ cycles after its command.
+
+The GEMM Tile uses 304 \ac{dsp} slices (256 for the \acp{pe} and 48 for the Rescale Units),
+12\,777 \acp{lut} and 11\,234 \acp{ff}, and meets the \SI{200}{\mega\hertz} target with a \ac{wns} of
+\SI{0.343}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{GEMM Loader}\label{sec:impl-loader}
+
+The GEMM Loader is the AXI4-Stream slave of the core. Because the input stream carries no headers,
+whether a beat is a row scale, an $A$ operand, a column scale, a bias or a $B$ operand follows only
+from its position. A parser state machine (\cref{fig:loader-fsm}) therefore counts the beats
+against the job dimensions and writes each beat to its destination: the ROW headers to the Row
+Table, the $A$ beats to the A Buffer, and the COL headers and $B$ beats to the free bank of the B
+Tile Buffer, which it commits after the last beat.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/loader_fsm}
+  \caption{GEMM Loader state machine}
+  \label{fig:loader-fsm}
+\end{figure}
+
+The loader controls the stream through \sig{s_tready}: it stalls the stream while no bank of the B
+Tile Buffer is free, and, for batched jobs, before the $A$ of the next sub-job until the controller
+has released the current one, so that an $A$ still in use is never overwritten. It also checks
+\sig{s_tlast} against the job dimensions and reports a misplaced or missing \sig{s_tlast} as a
+protocol error, without ever changing the number of beats it takes; a malformed stream therefore
+cannot put the loader out of step with the job. The loader uses 466 \acp{lut}, 292 of them as the
+distributed RAM of the Row Table, and 444 \acp{ff}, with a \ac{wns} of \SI{0.999}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{Output Packer}\label{sec:impl-packer}
+
+The Output Packer is the AXI4-Stream master of the core (\cref{fig:packer-structure}). The GEMM
+Tile delivers one result row of 512 bits per handshake and drains a tile in 16 cycles, whereas the
+stream carries 128 bits per beat, so a tile needs 64 cycles to leave. The packer stores whole rows
+in an Output \ac{fifo} of 16 words (an instance of \module{sync_fifo} in \ac{lutram}), cuts the
+oldest row into four beats, counts the tiles of the job and sets \sig{m_tlast} on the last beat.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/packer_structure}
+  \caption{Output Packer structure. Solid: data; dotted: control.}
+  \label{fig:packer-structure}
+\end{figure}
+
+The key design choice is to buffer rows rather than beats. A \ac{fifo} of beats behind a
+row-to-beat converter would accept only one row every four cycles and stretch the drain of every
+tile; a first version built this way indeed needed 134 instead of 113 cycles per tile at $K = 64$.
+Because the \ac{fifo} stores whole rows, the drain keeps its 16 cycles, and the 64 beats of a tile
+leave while the next tile streams through the array. Since the tile period is at least 81 cycles,
+more than the 64 cycles the beats need, the stream slows the tile down only when the \ac{dma}
+itself pauses. The packer uses 536 \acp{lut} (296 for the \ac{fifo}) and 51 \acp{ff}, with a
+\ac{wns} of \SI{1.501}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{GEMM Controller}\label{sec:impl-ctrl}
+
+The GEMM Controller runs a job (\cref{fig:ctrl-structure}): for \reg{BATCH} sub-jobs, and in each
+of them for every column tile $ct$ (outer loop) and row tile $rt$ (inner loop), it reads $K$ beats
+of $A$ and $B$ from the two buffers and gives the GEMM Tile one command with $K$, the row fields of
+$rt$ and the column fields of $ct$. It consists of two parts that run independently. The read side
+first reads the six header beats of the column tile, then the operand beats of every row tile,
+issuing each request to both buffers in the same cycle so that their identical pipelines deliver
+the two beats of a step together; header beats are steered to a column-field register and never
+reach the GEMM Tile. The command side issues the tile commands in the same order once the header
+of the column tile has arrived.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/ctrl_structure}
+  \caption{GEMM Controller and its neighbors. Solid: data; dotted: control.}
+  \label{fig:ctrl-structure}
+\end{figure}
+
+The controller also returns the buffers to the loader as soon as they are no longer needed: the B
+bank after the last read of a column tile, and the A Buffer and the Row Table after the last read
+and the last command of a sub-job. The cycle-level control of the array stays in the GEMM Tile, so
+the controller never drives \sig{step_en} or \sig{acc_clear}. Without stalls, it issues a tile
+command every $K + 49$ cycles, so the GEMM Tile never waits for it. It uses 135 \acp{lut} and 816
+\acp{ff}, 704 of which hold the column fields, with a \ac{wns} of \SI{2.431}{\nano\second}.
+
+% -------------------------------------------------------------------
+\subsection{AXI4-Lite Registers and TPU Top}\label{sec:impl-top}
+
+The AXI4-Lite register file is the only path through which the software controls the accelerator.
+It holds the eight registers of \cref{app:registers}: the control register, which starts or aborts
+a job and enables the interrupt; the status register, with sticky flags for job completion, result
+overflow and stream protocol errors; the four job dimensions; a cycle counter that measures the
+length of the last job; and a version register. It accepts the write address and the write data in
+either order, refuses to change the dimensions while a job is running, and drives the interrupt
+while \reg{STATUS.DONE} and \reg{CTRL.IRQ_EN} are both set. It uses 75 \acp{lut} and 118 \acp{ff}.
+
+The TPU top instantiates all blocks and wires them together; its ports are shown in
+\cref{fig:ports}. Apart from the datapath reset, it adds no logic of its own. The system reset
+\sig{rst_n} resets the whole core, whereas the soft reset \reg{CTRL.SOFT_RESET} resets only the
+datapath and leaves the registers unchanged, which lets the software abort a job without
+reprogramming the accelerator. The datapath reset is registered once, so that its large fan-out is
+driven from a flip-flop.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/tpu_top_ports}
+  \caption{\module{tpu_top} ports}
+  \label{fig:ports}
+\end{figure}
+
+Placed and routed as a whole, the TPU top meets the \SI{200}{\mega\hertz} target with a \ac{wns}
+of \SI{0.490}{\nano\second} and uses 14\,011 \acp{lut}, 13\,060 \acp{ff}, 304 \ac{dsp} slices and
+8 \ac{uram} blocks (\cref{sec:eval-timing}).
+
+\section{Software}\label{sec:impl-software}
+
+The software on the \ac{ps} has been designed but not yet implemented on the board; this section
+describes the flow that it follows. It is written in Python with PYNQ and works in three phases.
+
+\paragraph{Offline preparation.} Once, on a PC, the golden model quantizes every weight matrix per
+output channel and builds the \emph{weight blob}: for every layer, the COL packets of
+\cref{tab:stream-in} for the four weight products, ready to stream, so that a weight job is a
+single zero-copy \ac{mm2s} transfer (\cref{tab:blob}). The embedding tables, the LayerNorm
+constants and the lookup tables stay in ordinary \ac{ps} memory; the \ac{pl} never reads them.
+
+\begin{table}[H]
+  \centering
+  \caption{Weight blob layout per layer}
+  \label{tab:blob}
+  \small
+  \begin{tabular}{@{}l l r r@{}}
+    \toprule
+    \textbf{Offset in layer} & \textbf{Product} & \textbf{Column tiles $\times$ beats} & \textbf{Size (B)}\\
+    \midrule
+    \hex{00_0000} & QKV ($W_q$, $W_k$, $W_v$ along $N$) & $72\times390$  & 449\,280\\
+    \hex{07_0000} & Attention output                    & $24\times390$  & 149\,760\\
+    \hex{0A_0000} & \acs{ffn}1                          & $96\times390$  & 599\,040\\
+    \hex{14_0000} & \acs{ffn}2                          & $24\times1542$ & 592\,128\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Each layer occupies 1\,790\,208 bytes, or \SI{21.48}{\mega\byte} for the 12 layers, and layer $l$
+starts at offset $l\cdot\hex{20_0000}$.
+
+\paragraph{Initialization.} When the application starts, it loads the overlay, maps the registers
+of the TPU top and of the \ac{dma}, allocates the weight blob and the two job buffers once in
+physically contiguous \ac{cma} memory (\SI{25.5}{\mebi\byte} in total), and soft-resets the
+accelerator.
+
+\paragraph{Running one job.} Every matrix product is executed as one job in five steps: the \ac{ps}
+quantizes the \qf{16} input per token and writes the ROW packets into the input buffer; it writes
+the dimension registers and \reg{CTRL.START}; it starts the \ac{s2mm} transfer of the results and the
+\ac{mm2s} transfers of the input buffer and, for a weight job, of the weight slice; it waits for the
+\ac{dma} and for \reg{STATUS.DONE} and checks the error flags; and it reads the results, dropping
+padded rows and columns. An encoder layer consists of six jobs, so one sentence requires 72 jobs.
+
+\paragraph{One sentence end to end.} \Cref{fig:sentence-flow} shows the processing of one sentence,
+with the jobs of the \ac{pl} shaded. Between jobs, the \ac{ps} quantizes the \qf{16} results to INT8
+codes: the hidden state and the LayerNorm outputs per token, $Q$ and $K$ per token, $V$ per channel,
+the softmax probabilities, the context and the \ac{gelu} output.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/sentence_flow}
+  \caption{Flow of one sentence in the MVP (PL jobs shaded)}
+  \label{fig:sentence-flow}
+\end{figure}

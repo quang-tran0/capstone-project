@@ -1,0 +1,26 @@
+% GEMM Loader state machine. Included by 04-blocks.
+% One row of states in stream order; the loops back go over the top (more row tiles, more
+% column tiles) and under it (next sub-job, end of the job).
+\begin{tikzpicture}[x=1mm, y=1mm,
+    st/.style={draw, fill=blkblue, rounded corners=3pt, minimum width=20mm, minimum height=9mm,
+               align=center, font=\small}]
+  \def\p{30}
+  \node[st] (idle) at (0, 0)      {Idle};
+  \node[st] (rh)   at (\p, 0)     {ROW\\header};
+  \node[st] (rb)   at (2*\p, 0)   {A beats};
+  \node[st] (ch)   at (3*\p, 0)   {COL\\header};
+  \node[st] (cb)   at (4*\p, 0)   {B beats};
+  \node[st] (wa)   at (2*\p, -20) {Wait for\\A release};
+
+  \draw[->] (idle) -- node[above, lbl] {start} (rh);
+  \draw[->] (rh) -- node[above, lbl] {4 beats} (rb);
+  \draw[->] (rb) -- node[above, lbl] {last row} (ch);
+  \draw[->] (ch) -- node[above, lbl] {6 beats} (cb);
+  % loops over the top
+  \draw[->] (rb.north) -- ++(0,7) -| node[pos=0.25, above, lbl] {next row tile} (rh.north);
+  \draw[->] (cb.north) -- ++(0,7) -| node[pos=0.25, above, lbl] {next column tile} (ch.north);
+  % next sub-job and end
+  \draw[->] (cb.south) |- node[pos=0.75, below, lbl] {next sub-job} (wa.east);
+  \draw[->] (wa.west) -| node[pos=0.25, below, lbl] {released} (rh.south);
+  \draw[->] ([xshift=6mm]cb.south) -- ++(0,-30) -| node[pos=0.25, below, lbl] {last beat of the job} (idle.south);
+\end{tikzpicture}

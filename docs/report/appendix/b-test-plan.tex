@@ -1,0 +1,62 @@
+\chapter{Test Plan}\label{app:testplan}
+
+\Cref{tab:testplan} lists every test of the verification plan, with the requirements of the
+design specification that it checks. Requirement identifiers such as R1 or GT4 refer to the
+requirement tables of the specification of each block.
+
+\begin{small}
+\begin{longtable}{@{}l l p{0.55\linewidth} l@{}}
+  \caption{Test plan}\label{tab:testplan}\\
+  \toprule
+  \textbf{Test} & \textbf{Block} & \textbf{Checks} & \textbf{Status}\\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Test} & \textbf{Block} & \textbf{Checks} & \textbf{Status}\\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  T01 & \module{pe} & R1, R7: reset during accumulation and clear. & in progress\\
+  T02 & \module{pe} & R2, R8: directed \acsp{mac}, extreme pairs $-128$, $127$. & in progress\\
+  T03 & \module{pe} & R3--R5: hold on \sig{step_en} = 0 and on invalid operands. & in progress\\
+  T04 & \module{pe} & R6: clear during a stall, clear with a valid \acs{mac}. & in progress\\
+  T05 & \module{pe} & R9: wrap past $2^{31}$. & in progress\\
+  T06 & \module{systolic_array} & Random $A$ and $B$ with valid bubbles and stalls, compared
+        with a matrix product. & passed\\
+  T07 & \module{systolic_array} & New tile with \sig{acc_clear} only. & passed\\
+  T08 & \module{sync_fifo} & FI1--FI7: reset with pending requests, read when empty, write when
+        full, read and write while full, pointer wrap, random traffic with periodic reset. &
+        passed\\
+  T09 & reference & \texttt{gemm\_job} reproduces the \texttt{Linear}, score and context outputs of
+        the golden model bit for bit (\num{3844368} results, no mismatch). & passed\\
+  T10 & \module{skew_buffer} & SK1--SK5: reset, lane $i$ delayed by exactly $i$ steps, stalls,
+        per-lane valids, random; 1, 2, 5 and 16 lanes. & passed\\
+  T11 & \module{array_drain} & DR1--DR7: reset, row order and timing, back-pressure, sampling and
+        back-to-back tiles, start while busy, random; $1\times1$ to $16\times16$. & passed\\
+  T12 & \module{rescale_unit} & RS1--RS7: every shift in $[-16, 61]$, rounding ties, field corners,
+        overflow, throughput, back-pressure, random; 3\,880 real elements of all job types. &
+        passed\\
+  T13 & buffers & BF1--BF9: reset, full-depth fill and read-back, latency 3, back-pressure, random
+        reads and writes; ping-pong with $K$ up to 1536, flags, ignored commit, release and
+        writes, random. & passed\\
+  T14 & \module{gemm_tile} & GT1--GT8: reset, identity tile, tile period, random tiles with stalls,
+        back-pressure, $K = 1536$; 16 real MiniLM tiles of all job types, bit-exact. & passed\\
+  T15 & loader, packer & Loader LD1--LD8: beat destinations, row table, sub-jobs, bank
+        back-pressure, \sig{tlast} errors, random. Packer OP1--OP7: beat order, \sig{tlast},
+        \sig{done}, overflow, reset, one beat per cycle, back-pressure, random jobs up to 9\,216
+        tiles. & passed\\
+  T16 & \module{tpu_top} & Through AXI4-Lite and AXI4-Stream as the \acs{ps} drives it: random jobs
+        of every shape, weight job as two transfers, $\reg{BATCH} = 12$, overflow,
+        \reg{PROTO_ERR}, soft reset; 16 real MiniLM tiles of all job types as jobs, bit-exact. &
+        passed\\
+  T17 & board & 100 reference sentences: bit-exact with the golden model, cosine $\ge 0.998$ with
+        PyTorch. & not started\\
+  T18 & \module{gemm_ctrl} & GC1--GC8 in a harness of the real loader, buffers, tile and packer:
+        random jobs, \reg{BATCH} up to 12, back-pressure, reset, $K = 1536$, tile period $K + 49$;
+        8 of 11 injected bugs caught, 3 equivalent. & passed\\
+  T19 & \module{axil_regs} & AX1--AX8: reset values, fields, reserved bits, \sig{wstrb}, writes
+        while busy, START and SOFT\_RESET pulses, interrupt, W1C flags, \reg{CYCLES}, channel order
+        and delays, random accesses against a model; 10 of 10 injected bugs caught. & passed\\
+\end{longtable}
+\end{small}

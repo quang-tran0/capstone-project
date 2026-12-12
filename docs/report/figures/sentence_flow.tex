@@ -1,0 +1,42 @@
+% MVP software flow for one sentence; shaded boxes run in the PL. Details in 06-programming.
+% Edge labels give the tensor shape per sentence (as in ML accelerator papers).
+% The boxes outside the layer loop stand 9 mm off it, so the loop border touches no box.
+\begin{tikzpicture}[node distance=5mm,
+    ps/.style={blk, fill=white, minimum width=48mm, minimum height=7mm},
+    pl/.style={blk, minimum width=48mm, minimum height=7mm}]
+  \node[ps] (tok) {Tokenize \& Embed};
+  \node[ps, below=9mm of tok] (q1)  {Quantize};
+  \node[pl, below=of q1]  (qkv) {QKV Projection};
+  \node[ps, below=of qkv] (qq)  {Quantize};
+  \node[pl, below=of qq]  (sc)  {Attention Scores};
+  \node[ps, below=of sc]  (sm)  {Softmax};
+  \node[pl, below=of sm]  (cx)  {Attention Context};
+  \node[ps, below=of cx]  (q2)  {Quantize};
+  \node[pl, below=of q2]  (ao)  {Attention Output};
+  \node[ps, below=of ao]  (ln1) {Residual \& LayerNorm};
+  \node[pl, below=of ln1] (f1)  {FFN 1};
+  \node[ps, below=of f1]  (g)   {GELU};
+  \node[pl, below=of g]   (f2)  {FFN 2};
+  \node[ps, below=of f2]  (ln2) {Residual \& LayerNorm};
+  \node[ps, below=9mm of ln2] (pool){Pooling \& Cosine};
+
+  % every edge carries the shape of the tensor on it (L tokens, 12 heads)
+  \foreach \src/\dst/\shp in {q1/qkv/{L\times384}, qkv/qq/{L\times1152},
+      qq/sc/{L\times1152}, sc/sm/{12\times L\times L}, sm/cx/{12\times L\times L},
+      cx/q2/{L\times384}, q2/ao/{L\times384}, ao/ln1/{L\times384}, ln1/f1/{L\times384},
+      f1/g/{L\times1536}, g/f2/{L\times1536}, f2/ln2/{L\times384}}
+    \draw[->] (\src) -- node[right, lbl, inner sep=1.5pt] {$\shp$} (\dst);
+  % the two edges that cross the loop border: label on the stretch outside it
+  \draw[->] (tok) -- node[pos=0.25, right, lbl, inner sep=1.5pt] {$L\times384$} (q1);
+  \draw[->] (ln2) -- node[pos=0.75, right, lbl, inner sep=1.5pt] {$L\times384$} (pool);
+
+  \node[group, fit=(q1)(ln2)] (layer) {};
+  \draw[->] (ln2.east) -- ++(9mm,0) |- (q1.east)
+       node[pos=0.25, right, lbl] {$\times 12$};
+
+  % legend
+  \node[ps, minimum width=8mm, minimum height=4mm, right=14mm of tok.east, anchor=west] (lps) {};
+  \node[lbl, anchor=west] at (lps.east) {PS};
+  \node[pl, minimum width=8mm, minimum height=4mm, below=2mm of lps] (lpl) {};
+  \node[lbl, anchor=west] at (lpl.east) {PL};
+\end{tikzpicture}

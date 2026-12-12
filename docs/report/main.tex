@@ -7,13 +7,14 @@
 %    preamble/report.sty         packages, layout, macros (no report text)
 %    preamble/covers/, headers/  cover and header/footer styles
 %    frontmatter/                pages before the table of contents
-%    sections/                   one file per section of the report
+%    sections/                   one file per chapter of the report
 %    appendix/                   one file per appendix
 %    bib/references.bib          bibliography database
 %    figures/                    report figures (\includegraphics{name} looks here),
 %                                school logo, cover background (template images)
 % =============================================================================
-\documentclass[a4paper]{article}
+\documentclass[a4paper,12pt,twoside,openright]{report}  % 12pt; report: \chapter on top (article: \section);
+                                                   % twoside, openright: both sides, chapters open on the right
 
 % Options (any combination, see README.md):
 %   english | vietnamese    language of headings, cover and tables
@@ -23,13 +24,18 @@
 %   style=modern | classic  cover, header and footer style
 %                           (or separately: cover=..., header=...)
 %   background              image behind the cover
+%   font=lmodern | cm       Latin Modern, or the Computer Modern fonts of vntex
+%   spacing=single | onehalf line spacing of the text
 %   sectionmarks            fix the section name in the modern header
+%   thumbs                  chapter number tab on the page edge (report class)
 % e.g. \usepackage[style=classic, vietnamese, draft]{preamble/report}
 %      \usepackage{preamble/report}      (no option: modern style, English)
-\usepackage[style=classic]{preamble/report}
+\usepackage[style=classic, lists, thumbs, font=cm, spacing=onehalf]{preamble/report}
 \input{preamble/metadata}
 \input{preamble/abbreviations}
 \input{preamble/notation}
+\input{preamble/packages}
+\input{preamble/macros}
 
 % While drafting, compile only some chapters (page numbers and references to
 % the other chapters are kept from the last full build):
@@ -37,16 +43,18 @@
 
 \begin{document}
 
-% --- Front matter -------------------------------------------------------------
+% --- Front matter (pages i, ii, ...) -----------------------------------------
+\frontmatter
 \makecover
-\input{frontmatter/members}
-% \input{frontmatter/declaration}   % declaration page, if the course asks
-\clearpage
+\input{frontmatter/declaration}
+\input{frontmatter/acknowledgement}
+\input{frontmatter/abstract}
 {\hypersetup{linkcolor=black}\tableofcontents}
 \listoftodos                % list of \todo / \note, printed only in [draft]
 \printfrontlists            % figures/tables [lists], abbreviations (if any)
 
-% --- Main matter (each \include starts on a new page) -------------------------
+% --- Main matter (pages 1, 2, ...; each \include starts on a new page) --------
+\mainmatter
 \include{sections/01-introduction}
 \include{sections/02-background}
 \include{sections/03-related-work}
@@ -56,13 +64,14 @@
 \include{sections/07-conclusion}
 
 % --- Back matter --------------------------------------------------------------
-% Uncomment both lines once the text has its first \cite{...}: with no
-% citation at all, BibTeX stops with "I found no \citation commands".
-% \bibliographystyle{IEEEtran}
-% \bibliography{bib/references}
+\renewcommand{\bibname}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{bib/references}   % only the cited entries are printed
 
 \begin{appendices}
-\include{appendix/a-additional-material}
+\crefalias{chapter}{appendix}   % \cref prints "Appendix B", not "Chapter B"
+\include{appendix/a-register-map}
+\include{appendix/b-test-plan}
 \end{appendices}
 
 \end{document}

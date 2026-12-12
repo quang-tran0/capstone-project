@@ -1,0 +1,48 @@
+% System partition: PS (software) and PL. Included by 01-introduction.
+% Grid: PS column at x = 0, PL column at x = 95; both groups end on the same line above DDR4.
+% Each box has a plain title and one detail line; /n marks the width of each bus (FIGURES.md).
+% Labels sit on free stretches of their arrows, clear of the group borders (FIGURES.md, rule 15).
+\begin{tikzpicture}[x=1mm, y=1mm,
+    ps/.style={blk, minimum width=38mm, minimum height=10.5mm},
+    pl/.style={blk, minimum width=32mm, minimum height=10.5mm}]
+  % ---------------- grid ----------------
+  \def\cP{0}  \def\cL{95}           % PS column, PL column
+  \def\gB{-55}                      % bottom of both groups
+  \def\dY{-74}                      % DDR4 row
+
+  % ---------------- PS ----------------
+  \foreach \n/\t/\d [count=\i from 0] in {
+      tok/Tokenizer/{token IDs, attention mask},
+      emb/Embedding Lookup/{table lookup, LayerNorm},
+      ops/Nonlinear Operators/{softmax, LayerNorm, GELU},
+      pool/Pooling \& Cosine/{mean pooling, RAG score}}
+    \node[ps] (\n) at (\cP, {-14*\i}) {\t\bdetail{\d}};
+  \draw[group] (-24, 9) rectangle (24, \gB);
+  \node[grouplabel] at (-24, 9) {PS: Cortex-A53, Ubuntu + PYNQ};
+
+  % ---------------- PL ----------------
+  \node[pl, minimum height=15mm] (tpu) at (\cL, -14) {TPU Top\bdetail{16\,$\times$\,16 INT8 array}};
+  \node[pl, fill=white]          (dma) at (\cL, -41) {AXI DMA\bdetail{simple mode}};
+  \draw[group] (70, 0) rectangle (122, \gB);
+  \node[grouplabel] at (70, 0) {PL: one 200\,MHz clock};
+
+  % ---------------- DDR ----------------
+  \node[mem, minimum width=146mm, minimum height=10.5mm, anchor=west] (ddr) at (-24, \dY)
+    {DDR4\bdetail{weight blob, \texttt{in} / \texttt{out} job buffers (CMA)}};
+
+  % ---------------- connections ----------------
+  % PS <-> TPU Top: register access and interrupt, straight across the gap
+  \draw[->] (24, -11) -- node[above, lbl] {AXI4-Lite} pic[pos=0.25]{bw=32} (tpu.west |- 0, -11);
+  \draw[->] (tpu.west |- 0, -17) -- node[below, lbl] {IRQ} (24, -17);
+  % TPU Top <-> DMA: the two streams, symmetric about the column
+  % (names on one line, width marks on another, both mirrored)
+  \draw[->] ([xshift=-7mm]dma.north) -- node[pos=0.72, left, lbl] {AXIS in} pic[pos=0.3]{bwl=128}
+            ([xshift=-7mm]tpu.south);
+  \draw[->] ([xshift=7mm]tpu.south) -- node[pos=0.28, right, lbl] {AXIS out} pic[pos=0.7]{bwr=128}
+            ([xshift=7mm]dma.north);
+  % memory
+  \draw[<->] (\cP, \gB) -- (\cP, \dY+5.25);
+  % below the PL border: width to the left, port to the right
+  \draw[<->] (dma.south) -- node[pos=0.72, right, xshift=1.2mm, lbl] {AXI4, HP0} pic[pos=0.72]{bwl=128}
+             (\cL, \dY+5.25);
+\end{tikzpicture}

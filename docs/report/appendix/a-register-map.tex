@@ -1,0 +1,70 @@
+\chapter{Register Map}\label{app:registers}
+
+The software controls the accelerator through the AXI4-Lite slave of \module{tpu_top}, at the base
+address \hex{A000_0000}. All registers are 32 bits wide and word aligned. Reserved bits read as 0
+and ignore writes; every access receives an OKAY response, and unmapped addresses read as 0 and
+ignore writes. The addresses of the operands and results in memory are not registers of the core:
+the \ac{ps} programs them directly into the AXI \ac{dma}. \Cref{tab:regmap} lists the registers and
+\cref{tab:regfields} their fields.
+
+\begin{table}[H]
+  \centering
+  \caption{Register map}
+  \label{tab:regmap}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l c l X@{}}
+    \toprule
+    \textbf{Offset} & \textbf{Name} & \textbf{Access} & \textbf{Reset} & \textbf{Description}\\
+    \midrule
+    \hex{00} & \reg{CTRL}    & RW      & \hex{0000_0000} & Start, soft reset, interrupt enable\\
+    \hex{04} & \reg{STATUS}  & RO/W1C  & \hex{0000_0000} & Busy, done, overflow, protocol error\\
+    \hex{08} & \reg{DIM_K}   & RW      & \hex{0000_0000} & Inner dimension $K$\\
+    \hex{0C} & \reg{DIM_MT}  & RW      & \hex{0000_0000} & Row tiles $\lceil M/16\rceil$\\
+    \hex{10} & \reg{DIM_NT}  & RW      & \hex{0000_0000} & Column tiles $\lceil N/16\rceil$\\
+    \hex{14} & \reg{BATCH}   & RW      & \hex{0000_0000} & Sub-jobs in this job\\
+    \hex{18} & \reg{CYCLES}  & RO      & \hex{0000_0000} & Cycles of the last job\\
+    \hex{1C} & \reg{VERSION} & RO      & build ID        & Build identifier\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Register fields}
+  \label{tab:regfields}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l c X@{}}
+    \toprule
+    \textbf{Register} & \textbf{Bits} & \textbf{Access} & \textbf{Field and function}\\
+    \midrule
+    \reg{CTRL}   & 0     & RW  & \reg{START}: write 1 to start a job with the current dimension
+                                 registers; ignored while busy; self-clearing.\\
+                 & 1     & RW  & \reg{SOFT_RESET}: write 1 to abort the job and reset the datapath;
+                                 self-clearing.\\
+                 & 2     & RW  & \reg{IRQ_EN}: drive \sig{irq} while \reg{STATUS.DONE} = 1.\\
+    \midrule
+    \reg{STATUS} & 0     & RO  & \reg{BUSY}: a job is running.\\
+                 & 1     & W1C & \reg{DONE}: the last job has completed;
+                                 \sig{irq} = \reg{DONE} $\wedge$ \reg{CTRL.IRQ_EN}.\\
+                 & 2     & W1C & \reg{OVERFLOW}: a result did not fit in 32 bits.\\
+                 & 3     & W1C & \reg{PROTO_ERR}: \sig{s_axis_tlast} was not where the job
+                                 dimensions place it.\\
+    \midrule
+    \reg{DIM_K}  & 10:0  & RW  & $K$, 1 to 1536; $K \le 1536$ guarantees that no accumulator
+                                 overflows.\\
+    \reg{DIM_MT} & 3:0   & RW  & Row tiles, 1 to 8 ($M \le 128$).\\
+    \reg{DIM_NT} & 6:0   & RW  & Column tiles, 1 to 96 ($N \le 1536$).\\
+    \reg{BATCH}  & 3:0   & RW  & Sub-jobs streamed back to back, 1 to 12 (12 for the per-head score
+                                 and context jobs).\\
+    \midrule
+    \reg{CYCLES} & 31:0  & RO  & Clock cycles from \reg{CTRL.START} to \reg{STATUS.DONE} of the last
+                                 job; held until the next start.\\
+    \reg{VERSION}& 31:0  & RO  & The \param{VERSION} parameter of \module{tpu_top}, set when the
+                                 bitstream is built (\hex{0001_0000} by default).\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The dimension registers can be written only while \reg{STATUS.BUSY} = 0, so that a running job
+always sees consistent dimensions. The event flags of \reg{STATUS} are sticky and are cleared by
+writing 1. The register file is implemented by \module{axil_regs}.

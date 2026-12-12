@@ -1,0 +1,58 @@
+% Rescale Unit pipeline, 7 stages. Included by 04-blocks.
+% Datapath notation (FIGURES.md): each stage is its logic (blue) closed by a pipeline register
+% (grey bar with a clock mark); stage 3 is the DSP output register alone. /n is the width of the
+% value on the main path (acc, then p); m, s, bias and the valid bit travel alongside.
+% One row on a fixed chain of gaps so the figure fits the 160 mm text width.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    st/.style={draw, fill=blkblue, rounded corners=2pt, minimum width=10mm, minimum height=11mm,
+               inner sep=0.8pt, align=center, font=\scriptsize, anchor=west},
+    ff/.style={ffbar, anchor=west},
+    num/.style={lbl, gray, anchor=south},
+    fml/.style={lbl, anchor=north, text height=1.6ex, text depth=0.4ex}]
+  \def\gF{0.8}   % logic -> its register
+  \def\gW{6.8}   % register -> next stage, carries the width mark
+
+  \node[st, minimum width=11mm] (s1) at (0,0) {Scale\\product};
+  \node[ff] (f1) at ([xshift=\gF mm]s1.east) {};
+  \node[st] (s2) at ([xshift=\gW mm]f1.east) {$\mathrm{acc}\cdot m$};
+  \node[ff] (f2) at ([xshift=\gF mm]s2.east) {};
+  \node[ff] (f3) at ([xshift=2mm]f2.east) {};
+  \node[st] (s4) at ([xshift=\gW mm]f3.east) {Round};
+  \node[ff] (f4) at ([xshift=\gF mm]s4.east) {};
+  \node[st] (s5) at ([xshift=\gW mm]f4.east) {Shift\\by 8};
+  \node[ff] (f5) at ([xshift=\gF mm]s5.east) {};
+  \node[st] (s6) at ([xshift=\gW mm]f5.east) {Shift\\0..7};
+  \node[ff] (f6) at ([xshift=\gF mm]s6.east) {};
+  \node[st] (s7) at ([xshift=\gW mm]f6.east) {Add\\bias};
+  \node[ff] (f7) at ([xshift=\gF mm]s7.east) {};
+
+  % stage numbers above the logic; stage 3 has only its register
+  \foreach \n in {1,2,4,5,6,7} \node[num] at (s\n.north) {\n};
+  \node[num] at (f3.north) {3};
+
+  % main path
+  \foreach \n in {1,2,4,5,6,7} \draw (s\n.east) -- (f\n.west);
+  \draw (f2.east) -- (f3.west);
+  \draw[->] (f1.east) -- pic[pos=0.35]{bw=26} (s2.west);
+  \draw[->] (f3.east) -- pic[pos=0.35]{bw=54} (s4.west);
+  \draw[->] (f4.east) -- pic[pos=0.35]{bw=64} (s5.west);
+  \draw[->] (f5.east) -- pic[pos=0.35]{bw=72} (s6.west);
+  \draw[->] (f6.east) -- pic[pos=0.35]{bw=72} (s7.west);
+
+  % inputs: all four scale fields enter stage 1 (m = m_row * m_col, s = s_row + n_col)
+  \draw[<-] (s1.west) -- pic[pos=0.7]{bw=32} ++(-6,0) node[font=\scriptsize\ttfamily, anchor=east] {acc};
+  \draw[<-] (s1.south) -- ++(0,-6)
+    node[sig, anchor=north, align=center] {m\_row, m\_col\\s\_row, n\_col};
+  \draw[<-] (s7.south) -- pic[pos=0.6]{bwr=32} ++(0,-6) node[sig, anchor=north] {bias};
+
+  % outputs
+  \draw[->] ([yshift=2.5mm]f7.east) -- pic[pos=0.45]{bw=32} ++(6,0)
+    node[font=\scriptsize\ttfamily, anchor=west] {out\_data};
+  \draw[->] ([yshift=-2.5mm]f7.east) -- ++(6,0)
+    node[font=\scriptsize\ttfamily, anchor=west] {out\_overflow};
+
+  % formulas under the stages, on one baseline
+  \node[fml] at ($(s2.south)!0.5!(f3.south)+(0,-1.5)$) {in DSPs};
+  \node[fml] at ($(s4.south)+(0,-1.5)$) {$p + 2^{s-1}$};
+  \node[fml] at ($(s5.south)!0.5!(s6.south)+(0,-1.5)$) {$\gg s$ or $\ll -s$};
+\end{tikzpicture}
