@@ -1,5 +1,5 @@
 # Convenience wrapper; all settings are in latexmkrc, so `latexmk` alone works the same
-# on Linux and Windows. make -> spec.pdf
+# on Linux and Windows. make -> draft.pdf
 .DEFAULT_GOAL := pdf
 
 .PHONY: pdf watch clean

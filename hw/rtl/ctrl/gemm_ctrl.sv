@@ -27,7 +27,7 @@
 // loader may then overwrite A and the Row Table. The job ends (done) when the Output
 // Packer has sent the last beat (out_done).
 //
-// Spec: docs/spec, section "GEMM Controller" (GC1-GC8).
+// Spec: docs/draft, section "GEMM Controller" (GC1-GC8).
 module gemm_ctrl #(
     parameter int K_MAX  = 1536,
     parameter int MT_MAX = 8,

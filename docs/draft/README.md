@@ -5,12 +5,12 @@ Source of the MiniLM Accelerator design specification.
 ## Build
 
 All build settings live in `latexmkrc`, so the same command works on Linux, Windows and macOS.
-From the `docs/spec/` directory:
+From the `docs/draft/` directory:
 
 ```
-latexmk          # spec.pdf (auxiliary files go to build/)
+latexmk          # draft.pdf (auxiliary files go to build/)
 latexmk -pvc     # rebuild on every save
-latexmk -C       # remove spec.pdf and build/
+latexmk -C       # remove draft.pdf and build/
 ```
 
 On Linux, `make`, `make watch` and `make clean` do the same.
@@ -22,7 +22,7 @@ On Linux, `make`, `make watch` and `make clean` do the same.
 | Windows | [TeX Live](https://tug.org/texlive/windows.html) (includes Perl, which latexmk needs), or MiKTeX + [Strawberry Perl](https://strawberryperl.com/) |
 
 VS Code: the LaTeX Workshop extension uses latexmk and picks up `latexmkrc`; open the
-`docs/spec/` folder (or `main.tex`) and save to build.
+`docs/draft/` folder (or `main.tex`) and save to build.
 
 Keep paths in `\input{...}` with forward slashes and without spaces; they work on every OS.
 
@@ -48,7 +48,7 @@ Conventions:
 
 - `\sig{}`, `\reg{}`, `\param{}`, `\module{}`, `\file{}`, `\hex{}` for names; plain `_` works in text.
 - `\planned` marks something not in RTL yet, `\tbd` / `\tbd[note]` something not decided.
-  `grep -rn '\\tbd\|\\planned' docs/spec/` lists everything still open; also update `appendix/a-open-issues.tex`.
+  `grep -rn '\\tbd\|\\planned' docs/draft/` lists everything still open; also update `appendix/a-open-issues.tex`.
 - Figures: every box carries only a short plain title ("GEMM Loader", "A Buffer"), not the RTL
   module name and no subtitle; arrow labels are one or two words. Module names, sizes and other
   details go in the text next to the figure. Register layouts and port/waveform diagrams keep

@@ -15,7 +15,7 @@
 //
 // overflow pulses for one cycle when a row with any in_overflow bit is taken.
 //
-// Spec: docs/spec, section "Output Packer" (OP1-OP7).
+// Spec: docs/draft, section "Output Packer" (OP1-OP7).
 module out_packer #(
     parameter int N          = 16,           // values per row
     parameter int FIFO_ROWS  = 16,           // Output FIFO depth in rows (= one tile)

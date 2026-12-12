@@ -1,4 +1,4 @@
-// axil_regs helpers. Requirements AX1-AX8: docs/spec, section "AXI4-Lite Registers".
+// axil_regs helpers. Requirements AX1-AX8: docs/draft, section "AXI4-Lite Registers".
 //
 // AXI4-Lite master tasks. The request signals ax_aw*, ax_w*, ax_ar*, ax_bready, ax_rready
 // drive both axil_regs (block tests) and tpu_top (top tests); ax_target selects whose

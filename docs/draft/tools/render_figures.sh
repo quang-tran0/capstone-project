@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Render figures of docs/spec/figures/ one by one, to check them as images.
+# Render figures of docs/draft/figures/ one by one, to check them as images.
 #
 #   tools/render_figures.sh                  every figure
 #   tools/render_figures.sh pl_submodules    only these (names without .tex)
 #
-# Run from docs/spec/. Output: build/figures/<name>.pdf and <name>.png
+# Run from docs/draft/. Output: build/figures/<name>.pdf and <name>.png
 # (150 dpi). Prints each figure's width and flags figures wider than the
 # text (160 mm). Needs pdflatex and pdftoppm (TeX Live on Windows ships
 # pdftoppm; on Linux install poppler-utils). Drawing rules: FIGURES.md.

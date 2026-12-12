@@ -21,7 +21,7 @@
 // ranges: acc does not fit ACC_USED bits or s = s_row + n_col is outside
 // [S_MIN, S_MAX] (then out_data is not specified).
 //
-// Spec: docs/spec, section "Rescale Unit" (RS1-RS7).
+// Spec: docs/draft, section "Rescale Unit" (RS1-RS7).
 module rescale_unit #(
     parameter int TAG_WIDTH = 1
 ) (

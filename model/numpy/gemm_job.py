@@ -1,4 +1,4 @@
-"""Reference of the PL GEMM job (docs/spec, section "The GEMM Job", Eq. 3.1).
+"""Reference of the PL GEMM job (docs/draft, section "The GEMM Job", Eq. 3.1).
 
     C[i, j] = rshift(sum_k A[i, k] * B[k, j] * m_row[i] * m_col[j], s_row[i] + n_col[j]) + bias[j]
 

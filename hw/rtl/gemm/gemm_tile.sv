@@ -21,7 +21,7 @@
 // starts only when the drain output register is empty, so no row still waiting
 // for its rescale sees the fields of the next tile.
 //
-// Spec: docs/spec, section "GEMM Tile" (GT1-GT8).
+// Spec: docs/draft, section "GEMM Tile" (GT1-GT8).
 module gemm_tile #(
     parameter int N     = 16,
     parameter int K_MAX = 1536,

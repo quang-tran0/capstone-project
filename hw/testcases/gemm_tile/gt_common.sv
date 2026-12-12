@@ -1,4 +1,4 @@
-// gemm_tile helpers. Requirements GT1-GT8: docs/spec, section "GEMM Tile".
+// gemm_tile helpers. Requirements GT1-GT8: docs/draft, section "GEMM Tile".
 //
 // A test fills gt_tiles with tiles (operand beats, fields, expected result) and calls
 // gt_run, which drives the three interfaces cycle by cycle: tile commands in order,

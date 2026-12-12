@@ -1,4 +1,4 @@
-// gemm_ctrl helpers. Requirements GC1-GC8: docs/spec, section "GEMM Controller".
+// gemm_ctrl helpers. Requirements GC1-GC8: docs/draft, section "GEMM Controller".
 //
 // The controller runs in a harness of the real blocks around it (testbench: loader,
 // A Buffer, B Tile Buffer, GEMM Tile, Output Packer). gc_make_job draws a random job

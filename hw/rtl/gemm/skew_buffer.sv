@@ -10,7 +10,7 @@
 //   - The valid bit travels with the data. Reset clears the delayed valids;
 //     data stages are not reset (they map to SRLs).
 //
-// Spec: docs/spec, section "Skew Buffer" (SK1-SK6).
+// Spec: docs/draft, section "Skew Buffer" (SK1-SK6).
 module skew_buffer #(
     parameter int LANES = 16,
     parameter int WIDTH = 8

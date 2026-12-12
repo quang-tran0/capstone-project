@@ -1,6 +1,6 @@
 # Figure rules for the spec
 
-Rules for every TikZ figure in `docs/spec/figures/`, and the lessons behind them. Read this before
+Rules for every TikZ figure in `docs/draft/figures/`, and the lessons behind them. Read this before
 drawing or changing a figure. When a review asks for a figure fix that no rule covers yet, add the
 rule here and a line to the [lesson log](#lesson-log).
 
@@ -23,13 +23,13 @@ Do not judge a figure from its source. Render it, look at the image, fix, and re
 the checklist below passes.
 
 ```bash
-cd docs/spec
+cd docs/draft
 tools/render_figures.sh                  # every figure
 tools/render_figures.sh pl_submodules    # one or more, names without .tex
 ```
 
 Each figure is built alone with the spec's packages, fonts and TikZ styles
-(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `spec.pdf`.
+(`tools/figure.tex`, `preamble/figstyle.tex`), so the image is the one printed in `draft.pdf`.
 Output: `build/figures/<name>.png` (150 dpi) and `.pdf`. The script prints each figure's width and
 marks `WIDER THAN TEXT` above 160 mm, the text width of the spec. Then build the spec
 (`latexmk`) and check that the log has no `Overfull \hbox` from the figure.

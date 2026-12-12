@@ -1,4 +1,4 @@
-// tpu_top helpers. Requirements: docs/spec, chapters Interface, Register Description and
+// tpu_top helpers. Requirements: docs/draft, chapters Interface, Register Description and
 // Programming Guide (test T16).
 //
 // The jobs are built by gc_make_job (gemm_ctrl/gc_common.sv) or from real MiniLM tiles

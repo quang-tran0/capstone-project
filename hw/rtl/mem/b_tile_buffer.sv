@@ -15,7 +15,7 @@
 //               rd_release is ignored while rd_tile_valid = 0. Reads already issued
 //               keep the bank they were issued to.
 //
-// Spec: docs/spec, section "A Buffer and B Tile Buffer" (BF1-BF9).
+// Spec: docs/draft, section "A Buffer and B Tile Buffer" (BF1-BF9).
 module b_tile_buffer #(
     parameter int WIDTH      = 128,
     parameter int BANK_DEPTH = 2048,

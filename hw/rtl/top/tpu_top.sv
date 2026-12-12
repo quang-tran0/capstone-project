@@ -16,7 +16,7 @@
 // their values. The datapath reset is registered once, so it reaches the datapath one
 // cycle after rst_n or the soft reset pulse.
 //
-// Spec: docs/spec, chapters Interface and Architecture.
+// Spec: docs/draft, chapters Interface and Architecture.
 module tpu_top #(
     parameter logic [31:0] VERSION = 32'h0001_0000,
     localparam int K_MAX  = 1536,

@@ -15,7 +15,7 @@
 // A read of an address written in the same cycle returns the old or the new word
 // (not specified); the loader writes the whole A before the controller reads it.
 //
-// Spec: docs/spec, section "A Buffer and B Tile Buffer" (BF1-BF6).
+// Spec: docs/draft, section "A Buffer and B Tile Buffer" (BF1-BF6).
 module a_buffer #(
     parameter int WIDTH     = 128,
     parameter int DEPTH     = 12288,

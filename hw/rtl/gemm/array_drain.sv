@@ -13,7 +13,7 @@
 //   - out_data / out_row / out_last hold while out_valid = 1 and out_ready = 0.
 //   - start while busy is ignored.
 //
-// Spec: docs/spec, section "Array Drain" (DR1-DR7).
+// Spec: docs/draft, section "Array Drain" (DR1-DR7).
 module array_drain #(
     parameter int ROWS      = 16,
     parameter int COLS      = 16,

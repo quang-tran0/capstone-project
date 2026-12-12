@@ -39,17 +39,17 @@ flowchart TD
 | `pe` | [pe](pe.md) | ✅ | 🔄 being rewritten | ⬜ | INT8 MAC, forwards A/B |
 | `systolic_array` | ⬜ | ✅ | ✅ | ✅ 16×16 @ 200 MHz, OOC | Output-stationary mesh; see synthesis results below |
 | `sync_fifo` | ⬜ | ✅ | ✅ | ⬜ | Single-clock FIFO, show-ahead read |
-| `skew_buffer` | [spec §Skew Buffer](../spec/spec.pdf) | ✅ | ✅ | ✅ 16 lanes @ 200 MHz, OOC | Lane i delayed by i steps; lane 0 is a wire |
-| `array_drain` | [spec §Array Drain](../spec/spec.pdf) | ✅ | ✅ | ✅ 16×16×32 @ 200 MHz, OOC | Reads results one row per cycle, valid/ready |
-| `rescale_unit` | [spec §Rescale Unit](../spec/spec.pdf) | ✅ | ✅ | ✅ 1 unit @ 200 MHz, OOC | Bit-exact with `gemm_job` / `Scale.rescale`; 7-stage pipeline |
-| `gemm_tile` | [spec §GEMM Tile](../spec/spec.pdf) | ✅ | ✅ | ✅ whole tile @ 200 MHz, OOC | Sequencer + skew, array, drain, 16 rescale; bit-exact on real MiniLM tiles |
-| `a_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 6 URAM @ 200 MHz, OOC | Whole A of a job, read latency 3 |
-| `b_tile_buffer` | [spec §Buffers](../spec/spec.pdf) | ✅ | ✅ | ✅ 2 URAM @ 200 MHz, OOC | Ping-pong B tiles, read latency 3 |
-| `gemm_loader` | [spec §GEMM Loader](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | AXIS in → A Buffer, Row Table, B Tile Buffer; tlast checks |
-| `out_packer` | [spec §Output Packer](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Rows → Output FIFO (16 rows) → 4 beats → AXIS out; tlast, done |
-| `gemm_ctrl` | [spec §GEMM Controller](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Tile loops, buffer reads, tile commands, B / A release |
-| `axil_regs` | [spec §AXI4-Lite Registers](../spec/spec.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Register map, START / SOFT_RESET pulses, STATUS, CYCLES, irq |
-| `tpu_top` | [spec §Interface](../spec/spec.pdf) | ✅ | ✅ | ✅ whole PL core @ 200 MHz, OOC | All blocks wired, AXI4-Lite + AXIS, soft reset; real MiniLM tiles bit-exact |
+| `skew_buffer` | [spec §Skew Buffer](../draft/draft.pdf) | ✅ | ✅ | ✅ 16 lanes @ 200 MHz, OOC | Lane i delayed by i steps; lane 0 is a wire |
+| `array_drain` | [spec §Array Drain](../draft/draft.pdf) | ✅ | ✅ | ✅ 16×16×32 @ 200 MHz, OOC | Reads results one row per cycle, valid/ready |
+| `rescale_unit` | [spec §Rescale Unit](../draft/draft.pdf) | ✅ | ✅ | ✅ 1 unit @ 200 MHz, OOC | Bit-exact with `gemm_job` / `Scale.rescale`; 7-stage pipeline |
+| `gemm_tile` | [spec §GEMM Tile](../draft/draft.pdf) | ✅ | ✅ | ✅ whole tile @ 200 MHz, OOC | Sequencer + skew, array, drain, 16 rescale; bit-exact on real MiniLM tiles |
+| `a_buffer` | [spec §Buffers](../draft/draft.pdf) | ✅ | ✅ | ✅ 6 URAM @ 200 MHz, OOC | Whole A of a job, read latency 3 |
+| `b_tile_buffer` | [spec §Buffers](../draft/draft.pdf) | ✅ | ✅ | ✅ 2 URAM @ 200 MHz, OOC | Ping-pong B tiles, read latency 3 |
+| `gemm_loader` | [spec §GEMM Loader](../draft/draft.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | AXIS in → A Buffer, Row Table, B Tile Buffer; tlast checks |
+| `out_packer` | [spec §Output Packer](../draft/draft.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Rows → Output FIFO (16 rows) → 4 beats → AXIS out; tlast, done |
+| `gemm_ctrl` | [spec §GEMM Controller](../draft/draft.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Tile loops, buffer reads, tile commands, B / A release |
+| `axil_regs` | [spec §AXI4-Lite Registers](../draft/draft.pdf) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Register map, START / SOFT_RESET pulses, STATUS, CYCLES, irq |
+| `tpu_top` | [spec §Interface](../draft/draft.pdf) | ✅ | ✅ | ✅ whole PL core @ 200 MHz, OOC | All blocks wired, AXI4-Lite + AXIS, soft reset; real MiniLM tiles bit-exact |
 
 ✅ done · 🔄 in progress · ⬜ not started
 
