@@ -124,7 +124,7 @@ clean-sim: ## QuestaSim and xsim output in hw/sim
 # hw/synth/reports/ is tracked (CLAUDE.md requires the reports), so it stays.
 clean-synth: ## Vivado checkpoints and logs (keeps hw/synth/reports/)
 	rm -rf $(SYNTH_DIR)/build $(SYNTH_DIR)/out $(SYNTH_DIR)/clockInfo.txt
-	rm -rf .Xil vivado*.jou vivado*.log vivado_pid*
+	rm -rf .Xil vivado*.jou vivado*.log vivado_pid* dfx_runtime.txt
 
 # Virtual environments and weights are pruned: their caches are not ours.
 clean-py: ## Python caches (__pycache__, .pytest_cache, .ruff_cache)
