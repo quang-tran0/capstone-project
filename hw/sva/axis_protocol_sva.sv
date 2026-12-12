@@ -27,7 +27,9 @@ module axis_protocol_sva #(
     // cleared from the following edge on. ($past() alone would also fire on the very first
     // edge, before any register has seen the reset.)
     bit in_reset_q = 1'b0;
-    always_ff @(posedge clk) in_reset_q <= !rst_n;
+    always_ff @(posedge clk) begin
+        in_reset_q <= !rst_n;
+    end
 
     // Rules are off during reset and in the cycle after it: a synchronous reset seen at an
     // edge only clears the registers at that edge, so a short reset pulse (e.g. tpu_top's
@@ -36,35 +38,51 @@ module axis_protocol_sva #(
 
     a_axis1_valid_hold: assert property (@(posedge clk) disable iff (chk_off)
         tvalid && !tready |=> tvalid)
-        else $error("[SVA] AXIS1 %m: TVALID dropped before TREADY");
+        else begin
+            $error("[SVA] AXIS1 %m: TVALID dropped before TREADY");
+        end
 
     a_axis2_payload_stable: assert property (@(posedge clk) disable iff (chk_off)
         tvalid && !tready |=> $stable(tdata) && $stable(tlast))
-        else $error("[SVA] AXIS2 %m: TDATA/TLAST changed while waiting for TREADY");
+        else begin
+            $error("[SVA] AXIS2 %m: TDATA/TLAST changed while waiting for TREADY");
+        end
 
     a_axis3_ctrl_known: assert property (@(posedge clk) disable iff (chk_off)
         !$isunknown({tvalid, tready}))
-        else $error("[SVA] AXIS3 %m: TVALID or TREADY is X/Z");
+        else begin
+            $error("[SVA] AXIS3 %m: TVALID or TREADY is X/Z");
+        end
 
     a_axis4_payload_known: assert property (@(posedge clk) disable iff (chk_off)
         tvalid |-> !$isunknown({tdata, tlast}))
-        else $error("[SVA] AXIS4 %m: TDATA or TLAST is X/Z while TVALID is high");
+        else begin
+            $error("[SVA] AXIS4 %m: TDATA or TLAST is X/Z while TVALID is high");
+        end
 
     if (CHECK_RESET) begin : g_reset
         a_axis5_reset_idle: assert property (@(posedge clk)
             !rst_n && in_reset_q |-> !tvalid)
-            else $error("[SVA] AXIS5 %m: TVALID high during reset");
+            else begin
+                $error("[SVA] AXIS5 %m: TVALID high during reset");
+            end
     end
 
     if (MAX_WAIT > 0) begin : g_wait
         int unsigned wait_cnt;
-        always_ff @(posedge clk)
-            if (!rst_n || !tvalid || tready) wait_cnt <= 0;
-            else                             wait_cnt <= wait_cnt + 1;
+        always_ff @(posedge clk) begin
+            if (!rst_n || !tvalid || tready) begin
+                wait_cnt <= 0;
+            end else begin
+                wait_cnt <= wait_cnt + 1;
+            end
+        end
 
         a_axis6_wait: assert property (@(posedge clk) disable iff (chk_off)
             wait_cnt < MAX_WAIT)
-            else $error("[SVA] AXIS6 %m: TVALID waited %0d cycles for TREADY", MAX_WAIT);
+            else begin
+                $error("[SVA] AXIS6 %m: TVALID waited %0d cycles for TREADY", MAX_WAIT);
+            end
     end
 
     // Coverage: the corner cases a stream test is expected to reach.
