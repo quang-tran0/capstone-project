@@ -34,8 +34,6 @@ make run
 make clean
 ```
 
-Parameters such as `TESTNAME`, `SEED`, and `VERBOSITY` can be passed on the Make command line.
-
 ## Status
 
 This project is under development. RTL, testbench, and software components will be added as the capstone project progresses.

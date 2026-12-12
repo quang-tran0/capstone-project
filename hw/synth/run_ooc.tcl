@@ -4,7 +4,7 @@
 #
 # <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer, gemm_loader, out_packer, gemm_ctrl, axil_regs, tpu_top (more blocks are added to the table below).
 # Checkpoints/logs go to hw/synth/build/<block>/ (ignored by git); the reports
-# required by AGENTS.md go to hw/synth/reports/<block>/:
+# required by CLAUDE.md go to hw/synth/reports/<block>/:
 #   timing_target.rpt   report_timing_summary (setup, hold, pulse width)
 #   utilization.rpt     report_utilization (flat and hierarchical)
 

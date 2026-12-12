@@ -108,4 +108,4 @@ Every file follows the same outline (see [pe](pe.md) as an example):
 - All registers capture on the rising edge of `clk`; there is currently a single clock domain.
 - `step_en` is the array-wide stall signal; `valid` travels with the data through every stage.
 - Signed data is declared `signed` explicitly; signed right shifts use `>>>`.
-- Every RTL change must come with post-place-and-route timing and utilization results (see `AGENTS.md`).
+- Every RTL change must come with post-place-and-route timing and utilization results (see the root `CLAUDE.md`).
