@@ -16,6 +16,18 @@ Desktop.ini
 
 
 # ==================================================================
+# Vivado files written to whatever directory it runs in (the repo root
+# when run_ooc.tcl is started from there; hw/.gitignore covers hw/)
+# ==================================================================
+
+.Xil/
+vivado*.jou
+vivado*.log
+vivado_pid*
+webtalk*
+
+
+# ==================================================================
 # Temporary files
 # ==================================================================
 

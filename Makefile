@@ -1,93 +1,136 @@
-TB_NAME   ?= testbench
-TESTNAME  ?= ahb_smoke_test
-VERBOSITY ?= UVM_HIGH
-RUNARG    ?=
-SEED      ?= 1
-COV       ?= OFF
+# Top-level entry point: RTL simulation, synthesis, lint, documents and cleanup.
+# Simulation recipes live in hw/sim/Makefile; this file forwards to them, and
+# variables given on the command line (TESTNAME=, SEED=, WAVE=, ...) reach it
+# automatically. `make` alone lists the targets.
 
-PROJECT_ROOT    := $(abspath ..)
-AHB_VERIF_ROOT ?= $(PROJECT_ROOT)
-AHB_VIP_ROOT   ?= $(AHB_VERIF_ROOT)/ahb_vip
-QUESTA_HOME    ?= $(abspath $(dir $(shell command -v vlog))/..)
-UVM_HOME       ?= $(QUESTA_HOME)/verilog_src/uvm-1.2
-DPI_GCC        := $(shell command -v gcc 2>/dev/null)
-DPI_GCC_OPT    := $(if $(DPI_GCC),-dpicpppath $(DPI_GCC))
-
-export AHB_VERIF_ROOT AHB_VIP_ROOT UVM_HOME
-
-ifeq ($(COV),ON)
-  CMP_COV_OPT  = -coveropt 3 +cover=bcestf
-  SIM_COV_OPT  = -coverage -coveranalysis
-  SAVE_COV_CMD = coverage save -codeAll -cvg -onexit $(TESTNAME)_$(SEED).ucdb;
+# ---------------------------------------------------------------------------
+# Shell: every recipe here and in hw/sim/Makefile is POSIX shell.
+#  - Linux/macOS, Git Bash, MSYS2 (MSYSTEM set): make finds sh, nothing to do.
+#  - Windows from PowerShell/cmd: native GNU make (scoop, choco, winget) falls
+#    back to cmd.exe when no sh.exe is on PATH, so SHELL is pointed at Git for
+#    Windows' bash. Git installed elsewhere?  make <target> GIT_BASH=<bash.exe>
+# ---------------------------------------------------------------------------
+ifeq ($(OS),Windows_NT)
+  ifndef MSYSTEM
+    empty :=
+    space := $(empty) $(empty)
+    # $(wildcard) needs spaces escaped; '?' keeps a found path as one word
+    winpath_esc = $(subst $(space),\$(space),$(subst \,/,$(1)))
+    find_file = $(subst $(space),?,$(wildcard $(call winpath_esc,$(1))))
+    # Git for Windows install locations, checked in this order: installer,
+    # winget or choco (system, then per-user), scoop (custom, default, global)
+    GIT_BASH ?= $(subst ?,$(space),$(firstword \
+        $(call find_file,C:/Program Files/Git/bin/bash.exe) \
+        $(call find_file,$(LOCALAPPDATA)/Programs/Git/bin/bash.exe) \
+        $(if $(SCOOP),$(call find_file,$(SCOOP)/apps/git/current/bin/bash.exe)) \
+        $(call find_file,$(USERPROFILE)/scoop/apps/git/current/bin/bash.exe) \
+        $(if $(SCOOP_GLOBAL),$(call find_file,$(SCOOP_GLOBAL)/apps/git/current/bin/bash.exe)) \
+        $(call find_file,C:/ProgramData/scoop/apps/git/current/bin/bash.exe)))
+    ifeq ($(call find_file,$(GIT_BASH)),)
+      $(error Git Bash not found. Install Git for Windows, run make from Git Bash, or pass GIT_BASH=<path to bash.exe>)
+    endif
+    SHELL := $(GIT_BASH)
+    # Simple recipe lines are run by make without a shell, so the GNU tools
+    # (rm, find, ...) must come before Windows' own find.exe on PATH.
+    export PATH := $(subst /bin/bash.exe,/usr/bin,$(GIT_BASH));$(PATH)
+  endif
 endif
 
-ifeq ($(strip $(SEED)),random)
-  SEED = $(shell /bin/date +%s)
-endif
+SIM_DIR    := hw/sim
+SYNTH_DIR  := hw/synth
+RTL_DIR    := hw/rtl
+DOC_DIRS   := docs/report docs/draft
 
-VLOG = vlog -sv $(CMP_COV_OPT) \
-       -timescale "1ns/1ps" \
-       -mfcu \
-       -suppress 2181 \
-       +acc=rb \
-       -L $(QUESTA_HOME)/uvm-1.2 \
-       +incdir+$(UVM_HOME)/src
+# make synth BLOCK=<name> [MHZ=200]; blocks are listed in hw/synth/run_ooc.tcl
+BLOCK ?=
+MHZ   ?= 200
 
-VSIM = vsim \
-       -sv_seed $(SEED) $(SIM_COV_OPT) \
-       -L $(QUESTA_HOME)/uvm-1.2 \
-       $(DPI_GCC_OPT) \
-       -voptargs=+acc \
-       -assertdebug \
-       -c $(TB_NAME) \
-       -do "$(SAVE_COV_CMD) log -r /*; run -all; quit -f;" \
-       -l $(TESTNAME)_$(SEED).log
+VIVADO  ?= vivado
+VERIBLE ?= verible-verilog-lint
 
-.PHONY: all build run vlib wave cov_gui cov_merge clean help
+# Official RTL, in the order of hw/rtl/rtl.f (comments and blank lines removed)
+RTL_FILES = $(addprefix $(RTL_DIR)/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' \
+              $(RTL_DIR)/rtl.f))
 
-all: build
-	$(MAKE) run TESTNAME=$(TESTNAME) VERBOSITY=$(VERBOSITY) \
-	  RUNARG="$(RUNARG)" SEED=$(SEED) COV=$(COV)
+# LaTeX auxiliary files, removed by name too: a build started outside the
+# document folder (latexmk -cd, an editor) leaves them next to the sources,
+# where latexmk -C does not look.
+TEX_AUX := aux bbl bcf blg fdb_latexmk fls lof log lot out run.xml toc xdv synctex(busy)
 
-build: vlib
-	$(VLOG) -f compile.f \
-	  +define+UVM_OBJECT_MUST_HAVE_CONSTRUCTOR
+SIM_GOALS := build run all regress list wave cov_merge lint-rtl
 
-run:
-	$(VSIM) +UVM_TESTNAME=$(TESTNAME) \
-	  +UVM_VERBOSITY=$(VERBOSITY) \
-	  $(RUNARG)
-	mv $(TESTNAME)_$(SEED).log ./log
-	cp -f vsim.wlf log/$(TESTNAME)_$(SEED).wlf
-	ln -sfn ./log/$(TESTNAME)_$(SEED).log run.log
-	! grep -q "TEST FAILED" ./log/$(TESTNAME)_$(SEED).log
-	grep -q "TEST PASSED" ./log/$(TESTNAME)_$(SEED).log
-	grep -q "^# Errors: 0," ./log/$(TESTNAME)_$(SEED).log
+.DEFAULT_GOAL := help
+.PHONY: help $(SIM_GOALS) check synth lint report draft docs \
+        clean clean-sim clean-synth clean-py clean-docs clean-docs-all distclean
 
-vlib:
-	mkdir -p log
-	@test -d work || vlib work
-	vmap work work
+##@ Simulation (QuestaSim, hw/sim/Makefile)
+build:        ## Compile the official RTL and the common testbench
+run:          ## Run one test: TESTNAME=<test> [SEED=n|random] [WAVE=1] [RUNARG=...]
+all:          ## build + run
+regress:      ## Run every entry of hw/sim/regress.list, report in hw/sim/regress.rpt
+list:         ## List the available tests
+wave:         ## Open the waveform of the last run (needs WAVE=1 on that run)
+cov_merge:    ## Merge the coverage databases of the runs made with COV=1
+lint-rtl:     ## Elaborate every file of hw/rtl/rtl.f together with Icarus
 
-wave:
-	vsim -i -view vsim.wlf -do "add wave -r sim:/$(TB_NAME)/*;" &
+$(SIM_GOALS):
+	$(MAKE) -C $(SIM_DIR) $@
 
-cov_gui:
-	vsim -i -viewcov $(TESTNAME)_$(SEED).ucdb &
+check: lint-rtl regress ## lint-rtl, then the full regression
 
-cov_merge:
-	vcover merge AHB_MERGE.ucdb ahb_*.ucdb
+##@ Implementation (Vivado, KV260)
+synth: ## Post-route timing and utilization: BLOCK=<name> [MHZ=200]
+	@test -n "$(BLOCK)" || { echo "Usage: make synth BLOCK=<name> [MHZ=$(MHZ)]" \
+		"(blocks: see hw/synth/run_ooc.tcl)"; exit 1; }
+	@mkdir -p $(SYNTH_DIR)/build
+	$(VIVADO) -mode batch -log $(SYNTH_DIR)/build/vivado_$(BLOCK).log \
+		-journal $(SYNTH_DIR)/build/vivado_$(BLOCK).jou \
+		-source $(SYNTH_DIR)/run_ooc.tcl -tclargs $(BLOCK) $(MHZ)
 
-clean:
-	rm -rf work log
-	rm -f modelsim.ini transcript run.log
-	rm -f *.log *.trace *.wlf *.ucdb
-	rm -rf vsim.dbg tmp_report
+lint: ## Verible lint of the official RTL (config/.rules.verible_lint)
+	@command -v $(VERIBLE) >/dev/null || { echo "$(VERIBLE) not found on PATH"; exit 1; }
+	$(VERIBLE) --rules_config=config/.rules.verible_lint $(RTL_FILES)
 
-help:
-	@echo "make build                              Compile RTL and testbench"
-	@echo "make run TESTNAME=<class> SEED=1        Run one compiled test"
-	@echo "make all TESTNAME=<class>               Compile and run safely"
-	@echo "make wave                               Open the latest waveform"
-	@echo "make cov_merge                          Merge coverage databases"
-	@echo "make clean                              Remove generated output"
+##@ Documents (latexmk, settings in each folder's latexmkrc)
+report: ## Build docs/report/report.pdf
+	cd docs/report && latexmk
+
+draft: ## Build docs/draft/draft.pdf
+	cd docs/draft && latexmk
+
+docs: report draft ## Build both documents
+
+##@ Cleanup (nothing tracked by git is removed)
+clean: clean-sim clean-synth clean-py ## Simulation, synthesis and Python output (keeps the PDFs)
+
+clean-sim: ## QuestaSim and xsim output in hw/sim
+	$(MAKE) -C $(SIM_DIR) clean
+	rm -rf $(SIM_DIR)/xsim $(SIM_DIR)/xsim.dir
+
+# hw/synth/reports/ is tracked (CLAUDE.md requires the reports), so it stays.
+clean-synth: ## Vivado checkpoints and logs (keeps hw/synth/reports/)
+	rm -rf $(SYNTH_DIR)/build $(SYNTH_DIR)/out $(SYNTH_DIR)/clockInfo.txt
+	rm -rf .Xil vivado*.jou vivado*.log vivado_pid*
+
+# Virtual environments and weights are pruned: their caches are not ours.
+clean-py: ## Python caches (__pycache__, .pytest_cache, .ruff_cache)
+	find . \( -name .git -o -name .venv -o -name models -o -name weights \) -prune \
+		-o -type d \( -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache \) \
+		-exec rm -rf {} +
+
+clean-docs: ## LaTeX auxiliary files of both documents (keeps the PDFs)
+	rm -rf $(addsuffix /build,$(DOC_DIRS))
+	find $(DOC_DIRS) -type f \( $(foreach e,$(TEX_AUX),-name '*.$(e)' -o) -false \) -delete
+
+clean-docs-all: clean-docs ## Same, and also the PDFs and SyncTeX files
+	rm -f docs/report/report.pdf docs/report/report.synctex.gz
+	rm -f docs/draft/draft.pdf docs/draft/draft.synctex.gz
+
+# Not removed: temp/ (scratch notes and code), .venv/, models/, model/weights/.
+distclean: clean clean-docs-all ## Everything that is built
+
+help: ## Show this message
+	@echo "Usage: make <target> [VAR=value ...]"
+	@awk 'BEGIN { FS = ":.*## " } \
+		/^##@/ { printf "\n%s\n", substr($$0, 5) } \
+		/^[a-zA-Z_-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
