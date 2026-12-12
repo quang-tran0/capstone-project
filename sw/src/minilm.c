@@ -171,7 +171,8 @@ static int run_job(enum ml_job kind, uint32_t k, uint32_t mt, uint32_t nt, uint3
     return err;
 }
 
-#define TIC(v)      uint64_t v = plat_ticks()
+#define TIC(v) uint64_t v = plat_ticks()
+/* NOLINTNEXTLINE(bugprone-macro-parentheses): TOC expands to a statement */
 #define TOC(cat, v) res->ticks[cat] += plat_ticks() - (v)
 
 /* x (m x k codes with per-row scales) times the weight blob at w -> out (m x n, ld). */
@@ -228,7 +229,8 @@ static int attention(int n, const struct layer_desc *ld) {
 
     /* Q, K, V: one job, N = 1152 */
     quantize_rows(h, n, H);
-    if ((err = linear(J_QKV, n, H, ld->qkv, ld->qkv_len, W, qkv, W))) {
+    err = linear(J_QKV, n, H, ld->qkv, ld->qkv_len, W, qkv, W);
+    if (err) {
         return err;
     }
 
@@ -260,7 +262,8 @@ static int attention(int n, const struct layer_desc *ld) {
         p = pack_cols(p, qkvc + H + hd * D, 1, W, D, n, ks + hd, ML_HEADS);
     }
     TOC(T_PACK, t1);
-    if ((err = run_job(J_SCORE, D, tiles(n), tiles(n), ML_HEADS, p, 0, 0))) {
+    err = run_job(J_SCORE, D, tiles(n), tiles(n), ML_HEADS, p, 0, 0);
+    if (err) {
         return err;
     }
     TIC(t2);
@@ -289,7 +292,8 @@ static int attention(int n, const struct layer_desc *ld) {
         p = pack_cols(p, qkvc + 2 * H + hd * D, W, 1, n, D, vs + hd * D, 1);
     }
     TOC(T_PACK, t4);
-    if ((err = run_job(J_CONTEXT, (uint32_t)n, tiles(n), tiles(D), ML_HEADS, p, 0, 0))) {
+    err = run_job(J_CONTEXT, (uint32_t)n, tiles(n), tiles(D), ML_HEADS, p, 0, 0);
+    if (err) {
         return err;
     }
     TIC(t5);
@@ -305,12 +309,15 @@ static int encoder_layer(int n, int l) {
     const int                H  = ML_HIDDEN;
     int                      err;
 
-    if ((err = attention(n, ld))) {
+    err = attention(n, ld);
+
+    if (err) {
         return err;
     }
     /* attention output: dense, residual, LayerNorm -> h1 */
     quantize_rows(ctx, n, H);
-    if ((err = linear(J_ATTN_OUT, n, H, ld->o, ld->o_len, H, h1, H))) {
+    err = linear(J_ATTN_OUT, n, H, ld->o, ld->o_len, H, h1, H);
+    if (err) {
         return err;
     }
     add_rows(h1, h, n * H);
@@ -318,7 +325,8 @@ static int encoder_layer(int n, int l) {
 
     /* feed forward: dense, GELU, dense, residual, LayerNorm -> h */
     quantize_rows(h1, n, H);
-    if ((err = linear(J_FFN1, n, H, ld->ffn1, ld->ffn1_len, ML_INTER, ffn, ML_INTER))) {
+    err = linear(J_FFN1, n, H, ld->ffn1, ld->ffn1_len, ML_INTER, ffn, ML_INTER);
+    if (err) {
         return err;
     }
     TIC(t0);
@@ -327,7 +335,8 @@ static int encoder_layer(int n, int l) {
     }
     TOC(T_GELU, t0);
     quantize_rows(ffn, n, ML_INTER);
-    if ((err = linear(J_FFN2, n, ML_INTER, ld->ffn2, ld->ffn2_len, H, h, H))) {
+    err = linear(J_FFN2, n, ML_INTER, ld->ffn2, ld->ffn2_len, H, h, H);
+    if (err) {
         return err;
     }
     add_rows(h, h1, n * H);

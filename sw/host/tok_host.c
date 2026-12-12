@@ -36,6 +36,7 @@ int main(int argc, char **argv) {
     mem  = malloc(size);
     if (fread(mem, 1, size, f) != size || tok_init(plat_ptr(TOK_DESC_ADDR))) {
         fprintf(stderr, "bad image\n");
+        fclose(f);
         return 1;
     }
     fclose(f);

@@ -9,7 +9,7 @@
  *   prints one line per sentence: the 384 embedding values, then the cosine against every
  *   sentence so far (Q.15).
  */
-#define _POSIX_C_SOURCE 200809L
+#define _POSIX_C_SOURCE 200809L /* NOLINT(bugprone-reserved-identifier) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -163,6 +163,9 @@ int main(int argc, char **argv) {
     uint32_t base = (uint32_t)strtoul(argv[2], NULL, 0);
     if (!ddr || !f) {
         perror("setup");
+        if (f) {
+            fclose(f);
+        }
         return 1;
     }
     size_t n = fread(plat_ptr(base), 1, DDR_SIZE - (base - DDR_BASE), f);

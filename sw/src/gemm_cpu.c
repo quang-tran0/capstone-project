@@ -22,7 +22,7 @@ static void tile(const int8_t *restrict a, const int8_t *restrict b, uint32_t k,
     for (int i = 0; i < 16; i++) {
         int32_t acc[16] = {0};
         for (uint32_t kk = 0; kk < k; kk++) {
-            int16_t       x  = a[16 * kk + i];
+            int16_t       x  = (int16_t)a[16 * kk + i];
             const int8_t *bk = b + 16 * kk;
             for (int j = 0; j < 16; j++) {
                 acc[j] += x * bk[j];

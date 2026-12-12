@@ -310,7 +310,7 @@ static void run_line(char *s, int len) {
         s++;
         len--;
     }
-    if (len == 0) {
+    if (len <= 0) {
         return;
     }
     s[len] = 0;

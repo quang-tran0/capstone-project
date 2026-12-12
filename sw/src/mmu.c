@@ -51,7 +51,7 @@ static void dcache_setway(int clean) {
             for (unsigned set = 0; set < sets; set++) {
                 uint64_t v =
                     ((uint64_t)way << way_shift) | ((uint64_t)set << line_shift) | (level << 1);
-                if (clean) {
+                if (clean) { /* NOLINT(bugprone-branch-clone): the two asm differ */
                     __asm__ volatile("dc cisw, %0" : : "r"(v) : "memory");
                 }
                 else {
