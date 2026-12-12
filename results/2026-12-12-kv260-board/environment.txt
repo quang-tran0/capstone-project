@@ -1,0 +1,12 @@
+date: 2026-12-12 17:13
+git: 670e0a0 on dev
+uncommitted in tools used: hw/bd/build_system.tcl sw/host/bench.py sw/host/tpu_jtag.py 
+board: KV260 (xck26-sfvc784-2LV-c), JTAG via X-MLCC-01, bare-metal runner on A53 #0 @ 1333 MHz, PL 200 MHz
+vivado: 2025.1 (win64)
+bitstream md5: 5d80c727b1fa0eb30eb82ccc50d2d46d
+xsa md5: c8e78a4ff6ac01e00552fa32fb004fa8
+runner md5: d587c234bf115c8c7455d3d9422b8289
+toolchain: aarch64-xilinx-elf-gcc.exe (GCC) 13.3.0
+laptop: Intel Core i7-10750H, 6 cores / 12 threads, Windows 11
+python 3.12.10 numpy 2.5.4 torch 2.15.0+cpu onnxruntime 1.32.0 transformers 5.22.0
+ORT INT8 model: models/.../onnx/model_quint8_avx2.onnx copied to model/weights/model_int8.onnx

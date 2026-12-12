@@ -26,7 +26,8 @@ The work has four layers, and they must stay consistent with each other:
 `docs/report/` is the capstone report (see Documents). `docs/decisions/` records the team's
 decisions and `docs/howto/` the procedures to redo (see Rules). `docs/guide/` explains the integer
 arithmetic in Vietnamese. `docs/research/` holds the literature survey and the paper's data log
-(see Rules). `docs/hw/00 - Hardware Index.md` is the entry point of the hardware specs and the module status table.
+(see Rules). `results/` holds the raw output of measurement runs, one `<date>-<topic>/` folder
+per run. `docs/hw/00 - Hardware Index.md` is the entry point of the hardware specs and the module status table.
 
 `model/model_quant/` is a separate, earlier-stage CPU study of a different scheme (static per-tensor
 W8A16, Q30 requantization, calibration-based). It is not the golden model for the RTL, so do not
@@ -104,6 +105,10 @@ The literature survey is `docs/research/related-work.md`.
 - A measurement that may be used in the paper is logged in `docs/research/data-log.md` in the
   same commit as its raw output: date, commit, build, board, command, raw output path. A number
   that cannot be reproduced from its entry is not used.
+- Raw output goes in `results/<date>-<topic>/` with a README (machine, commit, build,
+  commands), never under `docs/`. Measurement scripts live in `sw/host/` (`sweep.py`,
+  `bench.py`); `sw/host/plot_results.py` turns `results/` into the chart data of the report.
+  Measure baselines on an idle machine: no build or simulation running at the same time.
 - When choosing between tasks, say which paper evidence each one produces.
 - `docs/research/` already holds the survey, `screened-papers.csv` and `scripts/`: read a file
   there before writing to it, never overwrite it.

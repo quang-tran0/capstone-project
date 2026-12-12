@@ -17,6 +17,7 @@ specs in [`docs/hw/`](../hw/00%20-%20Hardware%20Index.md). Link to them instead 
 | --- | --- |
 | [load-board-over-tftp](load-board-over-tftp.md) | U-Boot loads bitstream, runner and model over Ethernet (TFTP); not yet verified on the board |
 | [lint-tools](lint-tools.md) | Install Verible, Ruff, clang-format/clang-tidy; run `make lint`, `lint-c`, `lint-py`; Icarus and Verilator status on Windows |
+| [host-baselines](host-baselines.md) | CPU and GPU baselines on a host: environments (CPU, CUDA), idle machine, `sweep.py laptop` / `gpu`, chart data |
 
 Add a row here in the same commit as the new guide.
 

@@ -1,0 +1,17 @@
+DDR content does not match the image: writing it again
+model image 126.2 MB: written in 172 s
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (6254 > 512). Running this sequence through the model will result in indexing errors
+  len128  PS+PL 128 tok: mean   390.798 std  0.0431 ms (n=100)
+  bench0  PS+PL   8 tok: mean    26.765 std  0.0160 ms (n=30)
+  bench0  ARM     8 tok: mean   861.187 std  0.0841 ms (n=5)
+  bench1  PS+PL  19 tok: mean    56.865 std  0.0388 ms (n=30)
+  bench1  ARM    19 tok: mean  1736.848 std  0.0820 ms (n=5)
+  bench2  PS+PL  29 tok: mean    74.142 std  0.0241 ms (n=30)
+  bench2  ARM    29 tok: mean  1759.201 std  0.0381 ms (n=5)
+  bench3  PS+PL  64 tok: mean   171.406 std  0.0289 ms (n=30)
+  bench3  ARM    64 tok: mean  3590.713 std  0.0460 ms (n=5)
+  bench4  PS+PL 100 tok: mean   308.677 std  0.0930 ms (n=30)
+  bench4  ARM   100 tok: mean  6400.952 std  0.1057 ms (n=5)
+  bench5  PS+PL 127 tok: mean   390.402 std  0.0389 ms (n=30)
+  bench5  ARM   127 tok: mean  7421.247 std  0.1280 ms (n=5)
+310 runs, bit exact: True

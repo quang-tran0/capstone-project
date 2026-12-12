@@ -1,0 +1,76 @@
+start 2026-12-13T02:30:48+07:00
+pre-state: CPU load 3-8% (Everything indexer, OneDrive idle), on AC 100%, power plan Turbo, GPU 1% 6.9 W 62 C
+<repo>\sw\host\sweep.py:351: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  int8 = torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8)
+<repo>\model\.venv\Lib\site-packages\torch\ao\nn\quantized\modules\utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\quantized\Quantizer.cpp:116.)
+  qweight = torch.quantize_per_tensor(
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (6254 > 512). Running this sequence through the model will result in indexing errors
+   1T   2 tokens  FP32   11.19  INT8   14.89  ORT    2.71 ms
+   1T   4 tokens  FP32   11.44  INT8   19.12  ORT    3.68 ms
+   1T   8 tokens  FP32   14.05  INT8   19.02  ORT    5.16 ms
+   1T  16 tokens  FP32   17.77  INT8   21.59  ORT    8.53 ms
+   1T  24 tokens  FP32   21.17  INT8   24.45  ORT   11.58 ms
+   1T  32 tokens  FP32   25.57  INT8   26.19  ORT   15.71 ms
+   1T  40 tokens  FP32   29.65  INT8   29.95  ORT   19.25 ms
+   1T  48 tokens  FP32   34.23  INT8   32.50  ORT   22.75 ms
+   1T  56 tokens  FP32   39.21  INT8   37.79  ORT   28.48 ms
+   1T  64 tokens  FP32   47.56  INT8   40.97  ORT   32.25 ms
+   1T  72 tokens  FP32   51.92  INT8   44.34  ORT   36.34 ms
+   1T  80 tokens  FP32   57.20  INT8   47.68  ORT   40.49 ms
+   1T  88 tokens  FP32   62.91  INT8   51.30  ORT   45.17 ms
+   1T  96 tokens  FP32   67.26  INT8   54.34  ORT   48.10 ms
+   1T 104 tokens  FP32   72.39  INT8   58.34  ORT   53.11 ms
+   1T 112 tokens  FP32   76.93  INT8   61.76  ORT   56.97 ms
+   1T 120 tokens  FP32   80.59  INT8   64.85  ORT   60.99 ms
+   1T 127 tokens  FP32   87.74  INT8   69.57  ORT   62.77 ms
+   1T 128 tokens  FP32   84.08  INT8   65.75  ORT   65.39 ms
+   6T   2 tokens  FP32    9.01  INT8   21.81  ORT    2.93 ms
+   6T   4 tokens  FP32    9.61  INT8   23.45  ORT    3.10 ms
+   6T   8 tokens  FP32   10.36  INT8   29.37  ORT    4.13 ms
+   6T  16 tokens  FP32   11.80  INT8   35.19  ORT    5.85 ms
+   6T  24 tokens  FP32   13.36  INT8   28.93  ORT    7.61 ms
+   6T  32 tokens  FP32   14.68  INT8   34.11  ORT    9.37 ms
+   6T  40 tokens  FP32   16.60  INT8   34.91  ORT   11.72 ms
+   6T  48 tokens  FP32   17.43  INT8   26.68  ORT   11.72 ms
+   6T  56 tokens  FP32   20.88  INT8   38.40  ORT   14.97 ms
+   6T  64 tokens  FP32   22.64  INT8   35.21  ORT   13.84 ms
+   6T  72 tokens  FP32   24.86  INT8   35.96  ORT   13.80 ms
+   6T  80 tokens  FP32   26.26  INT8   45.25  ORT   20.21 ms
+   6T  88 tokens  FP32   28.66  INT8   39.45  ORT   14.19 ms
+   6T  96 tokens  FP32   29.21  INT8   36.27  ORT   20.45 ms
+   6T 104 tokens  FP32   33.93  INT8   43.34  ORT   23.68 ms
+   6T 112 tokens  FP32   36.60  INT8   46.55  ORT   22.93 ms
+   6T 120 tokens  FP32   37.96  INT8   40.99  ORT   21.16 ms
+   6T 127 tokens  FP32   39.34  INT8   51.12  ORT   24.47 ms
+   6T 128 tokens  FP32   37.91  INT8   53.32  ORT   21.31 ms
+  12T   2 tokens  FP32    9.20  INT8   22.72  ORT    2.97 ms
+  12T   4 tokens  FP32    9.63  INT8   30.12  ORT    3.55 ms
+  12T   8 tokens  FP32    9.95  INT8   29.18  ORT    4.22 ms
+  12T  16 tokens  FP32   11.03  INT8   37.16  ORT    6.04 ms
+  12T  24 tokens  FP32   18.17  INT8   43.59  ORT    7.77 ms
+  12T  32 tokens  FP32   18.93  INT8   60.41  ORT   10.28 ms
+  12T  40 tokens  FP32   20.82  INT8   56.11  ORT    9.95 ms
+  12T  48 tokens  FP32   24.25  INT8   51.76  ORT   12.28 ms
+  12T  56 tokens  FP32   26.10  INT8   59.19  ORT   12.14 ms
+  12T  64 tokens  FP32   20.12  INT8   49.82  ORT   14.16 ms
+  12T  72 tokens  FP32   25.00  INT8   53.58  ORT   14.81 ms
+  12T  80 tokens  FP32   22.04  INT8   48.06  ORT   15.86 ms
+  12T  88 tokens  FP32   31.31  INT8   63.55  ORT   22.36 ms
+  12T  96 tokens  FP32   24.33  INT8   42.80  ORT   28.27 ms
+  12T 104 tokens  FP32   26.35  INT8   50.07  ORT   19.05 ms
+  12T 112 tokens  FP32   41.91  INT8   56.16  ORT   24.80 ms
+  12T 120 tokens  FP32   41.31  INT8   53.49  ORT   21.36 ms
+  12T 127 tokens  FP32   30.40  INT8   59.89  ORT   22.64 ms
+  12T 128 tokens  FP32   30.14  INT8   71.21  ORT   33.37 ms
+  batch  1 x 128  FP32   23.6  INT8   21.1  ORT   30.3 sentences/s
+  batch  2 x 128  FP32   26.6  INT8   35.9  ORT   46.8 sentences/s
+  batch  4 x 128  FP32   31.8  INT8   44.0  ORT   42.1 sentences/s
+  batch  8 x 128  FP32   31.6  INT8   46.8  ORT   44.2 sentences/s
+  batch 16 x 128  FP32   30.3  INT8   49.9  ORT   43.4 sentences/s
+  batch 32 x 128  FP32   29.7  INT8   44.5  ORT   44.7 sentences/s
+exit 0 end 2026-12-13T02:35:54+07:00

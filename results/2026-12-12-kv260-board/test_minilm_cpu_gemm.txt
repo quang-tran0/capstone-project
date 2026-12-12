@@ -1,0 +1,7 @@
+ 14 tokens  bit exact  cosine [1.0]  AXI hỗ trợ nhiều giao dịch outstanding n
+ 10 tokens  bit exact  cosine [0.2989, 1.0]  Hợp đồng bị vô hiệu khi nào?
+ 12 tokens  bit exact  cosine [0.3674, 0.7875, 1.0]  Khi nào một hợp đồng không có hiệu lực?
+ 27 tokens  bit exact  cosine [0.1861, -0.0719, -0.1162, 1.0]  The systolic array computes INT8 matrix 
+  3 tokens  bit exact  cosine [0.3289, 0.193, 0.211, 0.0385, 1.0]  a
+
+RESULT: PASS

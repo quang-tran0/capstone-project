@@ -1,0 +1,142 @@
+14 tokens, 96 jobs, 22.45 MB of input streams (model run 10.5 s)
+---- runner log ----
+
+==== KV260 TPU runner ====
+EL3, MMU and caches on
+tpu VERSION 0x00010000, timer 99999001 Hz
+Self-test:
+  M=16 K=16 N=16 cycles=427 ok
+  M=16 K=1 N=16 cycles=368 ok
+  M=32 K=48 N=32 cycles=845 ok
+  M=37 K=100 N=50 cycles=2505 ok
+  M=128 K=64 N=16 cycles=1817 ok
+  M=128 K=256 N=64 cycles=12472 ok
+  M=5 K=7 N=3 cycles=386 ok
+Self-test PASSED
+Waiting for jobs at mailbox 0x10800000
+Model and tokenizer ready
+Model and tokenizer ready
+Model and tokenizer ready
+Model and tokenizer ready
+Batch 108: 1/1 jobs, 12964 PL cycles
+Batch 109: 1/1 jobs, 12964 PL cycles
+Batch 110: 1/1 jobs, 12964 PL cycles
+Batch 111: 1/1 jobs, 16180 PL cycles
+Batch 112: 1/1 jobs, 16180 PL cycles
+Batch 113: 1/1 jobs, 16180 PL cycles
+Batch 114: 1/1 jobs, 22612 PL cycles
+Batch 115: 1/1 jobs, 22612 PL cycles
+Batch 116: 1/1 jobs, 22612 PL cycles
+Batch 117: 1/1 jobs, 35476 PL cycles
+Batch 118: 1/1 jobs, 35476 PL cycles
+Batch 119: 1/1 jobs, 35476 PL cycles
+Batch 120: 1/1 jobs, 61204 PL cycles
+Batch 121: 1/1 jobs, 61204 PL cycles
+Batch 122: 1/1 jobs, 61204 PL cycles
+Batch 123: 1/1 jobs, 86932 PL cycles
+Batch 124: 1/1 jobs, 86932 PL cycles
+Batch 125: 1/1 jobs, 86932 PL cycles
+Batch 126: 1/1 jobs, 112660 PL cycles
+Batch 127: 1/1 jobs, 112660 PL cycles
+Batch 128: 1/1 jobs, 112660 PL cycles
+Batch 129: 1/1 jobs, 164116 PL cycles
+Batch 130: 1/1 jobs, 164116 PL cycles
+Batch 131: 1/1 jobs, 164116 PL cycles
+Batch 132: 1/1 jobs, 215572 PL cycles
+Batch 133: 1/1 jobs, 215572 PL cycles
+Batch 134: 1/1 jobs, 215572 PL cycles
+Batch 135: 1/1 jobs, 318484 PL cycles
+Batch 136: 1/1 jobs, 318484 PL cycles
+Batch 137: 1/1 jobs, 318484 PL cycles
+Batch 138: 1/1 jobs, 7260 PL cycles
+Batch 139: 1/1 jobs, 7264 PL cycles
+Batch 140: 1/1 jobs, 7264 PL cycles
+Batch 141: 1/1 jobs, 10724 PL cycles
+Batch 142: 1/1 jobs, 10724 PL cycles
+Batch 143: 1/1 jobs, 10724 PL cycles
+Batch 144: 1/1 jobs, 17652 PL cycles
+Batch 145: 1/1 jobs, 17652 PL cycles
+Batch 146: 1/1 jobs, 17652 PL cycles
+Batch 147: 1/1 jobs, 31554 PL cycles
+Batch 148: 1/1 jobs, 31508 PL cycles
+Batch 149: 1/1 jobs, 31508 PL cycles
+Batch 150: 1/1 jobs, 59220 PL cycles
+Batch 151: 1/1 jobs, 59220 PL cycles
+Batch 152: 1/1 jobs, 59220 PL cycles
+Batch 153: 1/1 jobs, 86932 PL cycles
+Batch 154: 1/1 jobs, 86932 PL cycles
+Batch 155: 1/1 jobs, 86932 PL cycles
+Batch 156: 1/1 jobs, 170068 PL cycles
+Batch 157: 1/1 jobs, 170068 PL cycles
+Batch 158: 1/1 jobs, 170068 PL cycles
+Batch 159: 1/1 jobs, 253204 PL cycles
+Batch 160: 1/1 jobs, 253204 PL cycles
+Batch 161: 1/1 jobs, 253204 PL cycles
+Batch 162: 1/1 jobs, 336340 PL cycles
+Batch 163: 1/1 jobs, 336340 PL cycles
+Batch 164: 1/1 jobs, 336340 PL cycles
+Batch 165: 1/1 jobs, 42648 PL cycles
+Batch 166: 1/1 jobs, 42648 PL cycles
+Batch 167: 1/1 jobs, 42648 PL cycles
+Batch 168: 1/1 jobs, 42648 PL cycles
+Batch 169: 1/1 jobs, 42648 PL cycles
+Batch 170: 1/1 jobs, 42648 PL cycles
+Batch 171: 1/1 jobs, 42648 PL cycles
+Batch 172: 1/1 jobs, 42648 PL cycles
+Batch 173: 1/1 jobs, 42648 PL cycles
+Batch 174: 1/1 jobs, 84604 PL cycles
+Batch 175: 1/1 jobs, 84604 PL cycles
+Batch 176: 1/1 jobs, 84604 PL cycles
+Batch 177: 1/1 jobs, 126560 PL cycles
+Batch 178: 1/1 jobs, 126560 PL cycles
+Batch 179: 1/1 jobs, 126595 PL cycles
+Batch 180: 1/1 jobs, 168516 PL cycles
+Batch 181: 1/1 jobs, 168516 PL cycles
+Batch 182: 1/1 jobs, 168516 PL cycles
+Batch 183: 1/1 jobs, 210506 PL cycles
+Batch 184: 1/1 jobs, 210472 PL cycles
+Batch 185: 1/1 jobs, 210472 PL cycles
+Batch 186: 1/1 jobs, 252428 PL cycles
+Batch 187: 1/1 jobs, 252428 PL cycles
+Batch 188: 1/1 jobs, 252454 PL cycles
+Batch 189: 1/1 jobs, 294384 PL cycles
+Batch 190: 1/1 jobs, 294384 PL cycles
+Batch 191: 1/1 jobs, 294384 PL cycles
+Batch 192: 1/1 jobs, 336351 PL cycles
+Batch 193: 1/1 jobs, 336340 PL cycles
+Batch 194: 1/1 jobs, 336340 PL cycles
+Batch 195: 1/1 jobs, 5867 PL cycles
+Batch 196: 1/1 jobs, 5812 PL cycles
+Batch 197: 1/1 jobs, 5812 PL cycles
+Batch 198: 1/1 jobs, 11297 PL cycles
+Batch 199: 1/1 jobs, 11283 PL cycles
+Batch 200: 1/1 jobs, 11283 PL cycles
+Batch 201: 1/1 jobs, 22225 PL cycles
+Batch 202: 1/1 jobs, 22225 PL cycles
+Batch 203: 1/1 jobs, 22225 PL cycles
+Batch 204: 1/1 jobs, 33167 PL cycles
+Batch 205: 1/1 jobs, 33167 PL cycles
+Batch 206: 1/1 jobs, 33167 PL cycles
+Batch 207: 1/1 jobs, 44109 PL cycles
+Batch 208: 1/1 jobs, 44109 PL cycles
+Batch 209: 1/1 jobs, 44109 PL cycles
+Batch 210: 1/1 jobs, 65993 PL cycles
+Batch 211: 1/1 jobs, 65993 PL cycles
+Batch 212: 1/1 jobs, 65993 PL cycles
+Model and tokenizer ready
+--------------------
+upload 22.45 MB in 31.0 s, download 3.10 MB in 6.5 s
+
+job         jobs   elements  mismatch   PL cycles
+query         12      64512         0      137679
+key           12      64512         0      137675
+value         12      64512         0      137671
+score         12      28224         0       20861
+context       12      64512         0       22722
+attn_out      12      64512         0      137675
+ffn1          12     258048         0      511788
+ffn2          12      64512         0      497102
+
+PL: 1603173 cycles = 8.02 ms at 200 MHz; runner wall time 10.07 ms
+
+RESULT: PASS, bit exact

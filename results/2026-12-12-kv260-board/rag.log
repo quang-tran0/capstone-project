@@ -1,0 +1,199 @@
+model image 118.3 MB: written in 169 s
+
+embedding 76 chunks on the board ...
+  chunk  0:  63 tokens,  169.74 ms on board  | 'Processes\n- Process Concept\n- Process Scheduling\n- Operation'
+  chunk  1: 115 tokens,  357.50 ms on board  | 'Learning objectives\n- Identify the separate components of a '
+  chunk  2:  19 tokens,   57.14 ms on board  | 'Learning objectives\n- Design kernel modules that interact wi'
+  chunk  3: 107 tokens,  321.50 ms on board  | 'Process concept\n- An operating system executes a variety of '
+  chunk  4: 109 tokens,  326.90 ms on board  | 'Programs and processes\n- A program is a passive entity store'
+  chunk  5:  41 tokens,  110.76 ms on board  | 'Process in memory\nMemory limits of a process, from low to hi'
+  chunk  6: 113 tokens,  351.20 ms on board  | 'Memory layout of a C program\nThe diagram places argc and arg'
+  chunk  7:  75 tokens,  212.25 ms on board  | 'Memory layout of a C program\n    int main(int argc, char *ar'
+  chunk  8:  72 tokens,  205.26 ms on board  | 'Process state\n- As a process executes, it changes state\n  - '
+  chunk  9:  57 tokens,  156.41 ms on board  | 'Process state transitions\n    New       -> Ready        admi'
+  chunk 10: 109 tokens,  326.84 ms on board  | 'Process Control Block (PCB)\n- Process Control Block (PCB) – '
+  chunk 11:  50 tokens,  140.79 ms on board  | 'Process Control Block (PCB)\n  - Accounting information – CPU'
+  chunk 12:  63 tokens,  169.82 ms on board  | 'Threads\n- So far, a process has a single thread of execution'
+  chunk 13:  43 tokens,  114.56 ms on board  | 'Process representation in Linux\nLinux represents a process u'
+  chunk 14: 114 tokens,  354.34 ms on board  | 'Process representation in Linux\n    pid_t pid;              '
+  chunk 15: 106 tokens,  318.97 ms on board  | 'Process scheduling\n- Maximize CPU use by quickly switching p'
+  chunk 16:  60 tokens,  163.40 ms on board  | 'Ready and wait queues\nEach queue header has a head pointer t'
+  chunk 17: 104 tokens,  314.20 ms on board  | 'Representation of process scheduling\nA new process enters th'
+  chunk 18: 123 tokens,  379.66 ms on board  | 'CPU switch from process to process\nA context switch occurs w'
+  chunk 19: 114 tokens,  354.32 ms on board  | 'Context switch\n- When the CPU switches to another process, t'
+  chunk 20: 102 tokens,  312.36 ms on board  | 'Multitasking in mobile systems\n- Early versions of iOS allow'
+  chunk 21:  56 tokens,  154.42 ms on board  | 'Multitasking in mobile systems\n- Android runs foreground and'
+  chunk 22:  24 tokens,   67.05 ms on board  | 'Operations on processes\n- The system provides mechanisms for'
+  chunk 23:  75 tokens,  212.02 ms on board  | 'Process creation\n- Parent processes create child processes t'
+  chunk 24:  47 tokens,  121.66 ms on board  | 'Execution and address space\n- Execution options\n  - Parent a'
+  chunk 25: 105 tokens,  316.40 ms on board  | 'A tree of processes in Linux\nThe pstree example shows parent'
+  chunk 26: 121 tokens,  374.58 ms on board  | 'Process creation in UNIX\n- system() executes a command from '
+  chunk 27: 110 tokens,  329.19 ms on board  | 'The system() function\n    #include <stdlib.h>\n    int system'
+  chunk 28:  48 tokens,  123.46 ms on board  | 'The system() function\n    #include <stdlib.h>\n    int main()'
+  chunk 29:  49 tokens,  138.31 ms on board  | 'C program forking a separate process\n    #include <sys/types'
+  chunk 30: 119 tokens,  368.27 ms on board  | 'C program forking a separate process\n        /* Fork a child'
+  chunk 31:  59 tokens,  160.99 ms on board  | 'Two calls to fork()\nHow many processes will be generated?\n  '
+  chunk 32: 116 tokens,  360.28 ms on board  | 'Process termination\n- A process executes its last statement '
+  chunk 33:  77 tokens,  216.71 ms on board  | 'Cascading termination, zombies and orphans\n- Some operating '
+  chunk 34: 119 tokens,  368.55 ms on board  | 'Cascading termination, zombies and orphans\n- The parent proc'
+  chunk 35: 123 tokens,  379.75 ms on board  | 'Selecting a child with waitpid()\n    #include <sys/types.h>\n'
+  chunk 36:  56 tokens,  154.34 ms on board  | 'Selecting a child with waitpid()\n    wait(&status) is equiva'
+  chunk 37: 112 tokens,  332.63 ms on board  | 'Selecting a child with waitpid()\n    int main() {\n        pi'
+  chunk 38:  29 tokens,   74.35 ms on board  | 'Selecting a child with waitpid()\n    Child proc id = 9716, g'
+  chunk 39: 127 tokens,  390.39 ms on board  | 'Reading status with wait()\n    #include <sys/types.h>\n    #i'
+  chunk 40: 120 tokens,  370.80 ms on board  | 'Reading status with wait()\n            printf("Parent proces'
+  chunk 41:  37 tokens,  104.91 ms on board  | 'Reading status with wait()\n            return 10; /* exit(10'
+  chunk 42:  56 tokens,  154.36 ms on board  | 'Exercise on fork() in a loop\n    int main() {\n        int i;'
+  chunk 43:  71 tokens,  204.19 ms on board  | 'Importance hierarchy of Android processes\n- Mobile operating'
+  chunk 44: 126 tokens,  387.54 ms on board  | 'Multiprocess architecture of the Chrome browser\n- Many web b'
+  chunk 45:  96 tokens,  276.63 ms on board  | 'Inter-process communication (IPC)\n- Processes within a syste'
+  chunk 46:  45 tokens,  117.82 ms on board  | 'Communication models\n- Shared memory. Process A and process '
+  chunk 47:  60 tokens,  163.28 ms on board  | 'IPC through shared memory\n- An area of memory shared among t'
+  chunk 48:  64 tokens,  171.51 ms on board  | 'Producer-consumer problem\n- Paradigm for cooperating process'
+  chunk 49:  74 tokens,  209.72 ms on board  | 'Bounded buffer in shared memory\nShared data\n    #define BUFF'
+  chunk 50:  86 tokens,  255.69 ms on board  | 'Producer process using shared memory\n    item next_produced;'
+  chunk 51:  78 tokens,  218.86 ms on board  | 'Consumer process using shared memory\n    item next_consumed;'
+  chunk 52:  76 tokens,  214.41 ms on board  | 'Inter-process communication through message passing\n- Mechan'
+  chunk 53: 111 tokens,  331.77 ms on board  | 'Communication links\n- Communication between processes P and '
+  chunk 54:  94 tokens,  272.63 ms on board  | 'Direct communication\n- Processes must name each other explic'
+  chunk 55:  99 tokens,  306.14 ms on board  | 'Indirect communication\n- Messages are directed and received '
+  chunk 56:  68 tokens,  199.94 ms on board  | 'Mailbox operations\n- Operations\n  - create a new mailbox (or'
+  chunk 57:  96 tokens,  276.54 ms on board  | 'Mailbox sharing\n- Example\n  - P1, P2 and P3 share mailbox A.'
+  chunk 58: 124 tokens,  382.25 ms on board  | 'Synchronization in message passing\n- Message passing may be '
+  chunk 59:  43 tokens,  114.50 ms on board  | 'Producer using message passing\n    message next_produced;\n  '
+  chunk 60:  46 tokens,  119.54 ms on board  | 'Consumer using message passing\n    message next_consumed;\n  '
+  chunk 61:  85 tokens,  253.59 ms on board  | 'Buffering\n- Queue of messages attached to the link.\n- Implem'
+  chunk 62: 101 tokens,  311.18 ms on board  | 'POSIX shared memory\nA process first creates a shared memory '
+  chunk 63:  88 tokens,  257.91 ms on board  | 'Pipes\n- Acts as a conduit allowing two processes to communic'
+  chunk 64:  66 tokens,  194.38 ms on board  | 'Pipes\n- Ordinary pipes – cannot be accessed from outside the'
+  chunk 65:  79 tokens,  221.46 ms on board  | 'Ordinary pipes\n- Ordinary pipes allow communication in stand'
+  chunk 66:  64 tokens,  171.50 ms on board  | 'Named pipes\n- Named pipes are more powerful than ordinary pi'
+  chunk 67: 114 tokens,  354.37 ms on board  | 'Communication in client-server systems\n- Sockets\n  - A socke'
+  chunk 68:  39 tokens,  107.65 ms on board  | 'Communication in client-server systems\n  - Special IP addres'
+  chunk 69:  41 tokens,  110.73 ms on board  | 'Socket communication\nHost X connects to a web server through'
+  chunk 70: 119 tokens,  368.33 ms on board  | 'Sockets in Java and the date server\n- Connection-oriented so'
+  chunk 71: 124 tokens,  382.35 ms on board  | 'Sockets in Java and the date server\n                    Sock'
+  chunk 72: 120 tokens,  370.96 ms on board  | 'Sockets in Java and the date client\n    import java.net.*;\n '
+  chunk 73:  83 tokens,  248.21 ms on board  | 'Sockets in Java and the date client\n                /* Read '
+  chunk 74: 127 tokens,  390.35 ms on board  | 'Remote procedure calls\n- Remote Procedure Call (RPC) abstrac'
+  chunk 75: 103 tokens,  313.11 ms on board  | 'Data representation and delivery in RPC\n- Data representatio'
+
+query: "What is a zombie process?"
+rank   #   cosine  chunk
+   1  34   0.4646  'Cascading termination, zombies and orphans\n- The parent process may wait for ter'
+   2  33   0.3881  'Cascading termination, zombies and orphans\n- Some operating systems do not allow'
+   3   4   0.3432  'Programs and processes\n- A program is a passive entity stored on disk (e.g., an '
+   4  22   0.3363  'Operations on processes\n- The system provides mechanisms for both operations\n  -'
+   5  23   0.3107  'Process creation\n- Parent processes create child processes that in turn create o'
+
+==== query: 8 tokens, 72 GEMM jobs ====
+on-board latency    33.69 ms   (JTAG round trip seen by the host 0.12 s)
+
+step                          ms   share
+embedding lookup           0.075    0.2%
+LayerNorm                  2.624    7.8%
+quantize                   6.125   18.2%
+softmax + 1/E              0.276    0.8%
+GELU                       2.568    7.6%
+residual add               0.358    1.1%
+stream packing             2.641    7.8%
+PL GEMM jobs               8.066   23.9%
+cache maintenance          0.470    1.4%
+result unpacking           3.408   10.1%
+mean pooling               0.010    0.0%
+cosine vs db               6.966   20.7%
+other (loops, calls)       0.100    0.3%
+-> PS work                25.619   76.1%
+-> PL work                 8.066   23.9%
+
+job        PL cycles @200MHz ms   job ms   MB in    MB/s
+QKV           389318      1.947    1.971    5.47    2774
+score          20815      0.104    0.127    0.17    1347
+context        22300      0.112    0.135    0.09     683
+attn out      139909      0.700    0.722    1.87    2592
+FFN1          513992      2.570    2.593    7.26    2801
+FFN2          499325      2.497    2.519    7.40    2938
+
+per layer (ms): 2.15 2.22 2.21 2.21 2.22 2.22 2.21 2.22 2.22 2.21 2.22 2.22
+
+query: "How do two processes communicate through a pipe?"
+rank   #   cosine  chunk
+   1  63   0.7512  'Pipes\n- Acts as a conduit allowing two processes to communicate\n- Design questio'
+   2  64   0.6787  'Pipes\n- Ordinary pipes – cannot be accessed from outside the process that create'
+   3  65   0.6371  'Ordinary pipes\n- Ordinary pipes allow communication in standard producer-consume'
+   4  66   0.6313  'Named pipes\n- Named pipes are more powerful than ordinary pipes\n- Communication '
+   5  52   0.6278  'Inter-process communication through message passing\n- Mechanism for processes to'
+
+==== query: 14 tokens, 72 GEMM jobs ====
+on-board latency    42.54 ms   (JTAG round trip seen by the host 0.13 s)
+
+step                          ms   share
+embedding lookup           0.127    0.3%
+LayerNorm                  4.563   10.7%
+quantize                  10.411   24.5%
+softmax + 1/E              0.769    1.8%
+GELU                       4.463   10.5%
+residual add               0.635    1.5%
+stream packing             2.641    6.2%
+PL GEMM jobs               8.066   19.0%
+cache maintenance          0.475    1.1%
+result unpacking           3.310    7.8%
+mean pooling               0.018    0.0%
+cosine vs db               6.963   16.4%
+other (loops, calls)       0.100    0.2%
+-> PS work                34.477   81.0%
+-> PL work                 8.066   19.0%
+
+job        PL cycles @200MHz ms   job ms   MB in    MB/s
+QKV           389355      1.947    1.971    5.47    2774
+score          20822      0.104    0.127    0.17    1346
+context        22511      0.113    0.135    0.13     990
+attn out      139895      0.699    0.722    1.87    2591
+FFN1          513966      2.570    2.592    7.26    2802
+FFN2          499292      2.496    2.519    7.40    2938
+
+per layer (ms): 2.95 2.94 2.94 2.93 2.94 2.93 2.93 2.94 2.94 2.94 2.94 2.93
+
+query: "Tiến trình con được tạo bằng lời gọi hệ thống nào?"
+rank   #   cosine  chunk
+   1  23   0.6336  'Process creation\n- Parent processes create child processes that in turn create o'
+   2  22   0.6029  'Operations on processes\n- The system provides mechanisms for both operations\n  -'
+   3   3   0.5977  'Process concept\n- An operating system executes a variety of programs that run as'
+   4   8   0.5857  'Process state\n- As a process executes, it changes state\n  - New – The process is'
+   5   4   0.5794  'Programs and processes\n- A program is a passive entity stored on disk (e.g., an '
+
+==== query: 14 tokens, 72 GEMM jobs ====
+on-board latency    42.54 ms   (JTAG round trip seen by the host 0.13 s)
+
+step                          ms   share
+embedding lookup           0.128    0.3%
+LayerNorm                  4.560   10.7%
+quantize                  10.391   24.4%
+softmax + 1/E              0.769    1.8%
+GELU                       4.463   10.5%
+residual add               0.631    1.5%
+stream packing             2.639    6.2%
+PL GEMM jobs               8.066   19.0%
+cache maintenance          0.475    1.1%
+result unpacking           3.341    7.9%
+mean pooling               0.019    0.0%
+cosine vs db               6.962   16.4%
+other (loops, calls)       0.099    0.2%
+-> PS work                34.477   81.0%
+-> PL work                 8.066   19.0%
+
+job        PL cycles @200MHz ms   job ms   MB in    MB/s
+QKV           389265      1.946    1.970    5.47    2774
+score          20784      0.104    0.126    0.17    1352
+context        22537      0.113    0.135    0.13     989
+attn out      139939      0.700    0.722    1.87    2591
+FFN1          514001      2.570    2.593    7.26    2801
+FFN2          499348      2.497    2.519    7.40    2938
+
+per layer (ms): 2.94 2.94 2.93 2.94 2.93 2.94 2.94 2.94 2.94 2.94 2.94 2.93
+
+chunks: 19..127 tokens, on-board latency 57.1..390.4 ms, mean 247.0 ms, total 18.77 s; host tokenizer 0.22 ms per text
+
+CHECK: PASS, all 79 embeddings and every score bit exact with NumPy
+
+vs PyTorch float32 on 79 sentences: cosine min 0.99518, mean 0.99837, 21 below 0.998; rankings [{'top1_same': True, 'leading_ranks_identical': 6, 'max_score_error': 0.016228686315772095}, {'top1_same': True, 'leading_ranks_identical': 3, 'max_score_error': 0.020483243380404553}, {'top1_same': True, 'leading_ranks_identical': 12, 'max_score_error': 0.0221893554228198}]

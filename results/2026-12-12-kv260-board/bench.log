@@ -1,0 +1,43 @@
+sw\host\bench.py:102: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  int8 = torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8)
+model\.venv\Lib\site-packages\torch\ao\nn\quantized\modules\utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\quantized\Quantizer.cpp:116.)
+  qweight = torch.quantize_per_tensor(
+model image 126.2 MB: already in DDR, checksum ok
+  board:   8 tokens  PS+PL    26.70 ms   PS only   861.00 ms
+  board:  19 tokens  PS+PL    57.03 ms   PS only  1736.80 ms
+  board:  29 tokens  PS+PL    74.25 ms   PS only  1759.25 ms
+  board:  64 tokens  PS+PL   171.39 ms   PS only  3590.76 ms
+  board: 100 tokens  PS+PL   308.63 ms   PS only  6400.88 ms
+  board: 127 tokens  PS+PL   390.43 ms   PS only  7421.26 ms
+laptop runs ...
+
+latency per sentence (ms), tokenizer excluded; laptop median of 20
+tokens | KV260 PS+PL  KV260 ARM |  FP32 1T  INT8 1T  ORT8 1T |  FP32 6T  INT8 6T  ORT8 6T
+-----------------------------------------------------------------------------------------
+     8 |       26.70     861.00 |    15.70    18.07     5.46 |    10.56    31.88     4.20
+    19 |       57.03    1736.80 |    20.33    23.86    10.62 |    13.58    37.76     6.32
+    29 |       74.25    1759.25 |    26.53    27.77    15.04 |    15.00    38.47     8.25
+    64 |      171.39    3590.76 |    49.49    41.58    28.00 |    23.96    41.75    15.75
+   100 |      308.63    6400.88 |    71.21    55.37    49.48 |    33.78    46.18    22.98
+   127 |      390.43    7421.26 |    87.24    67.62    61.63 |    42.63    54.79    28.99
+
+split of the board time (ms): PS work / GEMM
+     8 tokens  PS+PL: PS   18.16 + PL    8.54   | ARM only: PS   16.86 + A53 GEMM   844.14   | GEMM speed-up x98.9
+    19 tokens  PS+PL: PS   40.22 + PL   16.80   | ARM only: PS   39.28 + A53 GEMM  1697.51   | GEMM speed-up x101.0
+    29 tokens  PS+PL: PS   57.39 + PL   16.87   | ARM only: PS   58.07 + A53 GEMM  1701.18   | GEMM speed-up x100.9
+    64 tokens  PS+PL: PS  137.16 + PL   34.23   | ARM only: PS  137.85 + A53 GEMM  3452.91   | GEMM speed-up x100.9
+   100 tokens  PS+PL: PS  246.89 + PL   61.74   | ARM only: PS  243.35 + A53 GEMM  6157.53   | GEMM speed-up x99.7
+   127 tokens  PS+PL: PS  318.82 + PL   71.62   | ARM only: PS  319.08 + A53 GEMM  7102.18   | GEMM speed-up x99.2
+
+accuracy: cosine with PyTorch FP32 (1 = same direction)
+     8 tokens  KV260 0.99934 (bit exact with NumPy, both modes)   PyTorch INT8 0.97846   ORT INT8 0.99584
+    19 tokens  KV260 0.99945 (bit exact with NumPy, both modes)   PyTorch INT8 0.95812   ORT INT8 0.99657
+    29 tokens  KV260 0.99923 (bit exact with NumPy, both modes)   PyTorch INT8 0.96761   ORT INT8 0.99396
+    64 tokens  KV260 0.99901 (bit exact with NumPy, both modes)   PyTorch INT8 0.96903   ORT INT8 0.99691
+   100 tokens  KV260 0.99824 (bit exact with NumPy, both modes)   PyTorch INT8 0.97316   ORT INT8 0.99568
+   127 tokens  KV260 0.99556 (bit exact with NumPy, both modes)   PyTorch INT8 0.91579   ORT INT8 0.98889
