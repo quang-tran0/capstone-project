@@ -69,8 +69,10 @@
   % control: step_en and acc_clear from the sequencer to both skew buffers and the array
   \draw[densely dotted] (seq.east) -- (skb.west);
   \draw[->, densely dotted] (\cI, \rS) -- (ska.north);
-  \draw[->, densely dotted] (38, \rS) -- (38, 10) -- (sa.west |- 0, 10);
-  \fill (\cI, \rS) circle (0.6) (38, \rS) circle (0.6);
+  % into the array straight down through its top edge, left of the B data arrow and of the
+  % title (a turn into the west side would leave only 1 mm before the arrowhead)
+  \draw[->, densely dotted] (41, \rS) -- (sa.north -| 41, 0);
+  \fill (\cI, \rS) circle (0.6) (41, \rS) circle (0.6);
   \node[lbl, anchor=south] at ({(\c0+\w/2+\cI)/2}, \rS) {step, clear};
   % control: drain start / busy as a named net (a wire would have to cross the A or B data
   % path): one short stub at the sequencer and one at the drain, same label.
