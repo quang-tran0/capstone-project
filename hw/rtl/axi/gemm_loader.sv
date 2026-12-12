@@ -20,7 +20,7 @@
 // (proto_err, sticky until the next start). A missing final tlast is also an error. The
 // loader always consumes exactly the beats the dimensions give.
 //
-// Spec: docs/draft, section "GEMM Loader" (LD1-LD8).
+// Spec: docs/hw/gemm_loader.md (LD1-LD8).
 module gemm_loader #(
     parameter int K_MAX  = 1536,
     parameter int MT_MAX = 8,

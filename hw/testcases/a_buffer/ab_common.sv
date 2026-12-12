@@ -1,4 +1,4 @@
-// a_buffer helpers. Requirements BF1-BF6: docs/draft, section "A Buffer and B Tile Buffer".
+// a_buffer helpers. Requirements BF1-BF6: docs/hw/buffers.md.
 //
 // Reference model: an associative array of the written beats. A read request taken at
 // an edge (rd_req_valid and rd_req_ready) is queued with the model word of its address

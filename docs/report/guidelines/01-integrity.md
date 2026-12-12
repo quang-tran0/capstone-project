@@ -11,7 +11,7 @@
 | Trạng thái module | `docs/hw/00 - Hardware Index.md` |
 | Độ chính xác (cosine, sai số) | `model/report.md`, chạy `model/main.py` |
 | Định dạng số, độ rộng bit | `model/numpy/` (golden model), `docs/guide/` |
-| Thông số mô hình MiniLM | `docs/draft/` chương 1, model card (đã cite là `hf2021minilmmodel`) |
+| Thông số mô hình MiniLM | `docs/hw/02 - Architecture.md`, `model/numpy/README.md`, model card (đã cite là `hf2021minilmmodel`) |
 
 - Tính tỷ lệ phần trăm thì lấy mẫu số từ chính report Vivado (tổng tài nguyên của
   `xck26-sfvc784-2LV-c`), không lấy theo trí nhớ.

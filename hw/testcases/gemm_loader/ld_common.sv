@@ -1,4 +1,4 @@
-// gemm_loader helpers. Requirements LD1-LD8: docs/draft, section "GEMM Loader".
+// gemm_loader helpers. Requirements LD1-LD8: docs/hw/gemm_loader.md.
 //
 // ld_make_job builds the input stream of a job (header and operand beats in the order
 // of the spec) and, from it, the expected writes into the A Buffer (address, data), the

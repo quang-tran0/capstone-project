@@ -1,4 +1,4 @@
-// rescale_unit helpers. Requirements RS1-RS7: docs/draft, section "Rescale Unit".
+// rescale_unit helpers. Requirements RS1-RS7: docs/hw/rescale_unit.md.
 //
 // Reference model: Eq. 3.1 computed with 128-bit arithmetic (rs_model), independent
 // of the RTL pipeline. Every element accepted at the input (in_valid and in_ready

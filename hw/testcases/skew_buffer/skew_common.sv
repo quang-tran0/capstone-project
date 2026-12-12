@@ -1,4 +1,4 @@
-// skew_buffer helpers. Requirements SK1-SK6: docs/draft, section "Skew Buffer".
+// skew_buffer helpers. Requirements SK1-SK6: docs/hw/skew_buffer.md.
 //
 // Reference model: the list of beats accepted at enabled steps since the last
 // reset (newest first). After an enabled edge, lane i (i >= 1) must show the

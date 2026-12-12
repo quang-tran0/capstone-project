@@ -1,4 +1,4 @@
-// array_drain helpers. Requirements DR1-DR7: docs/draft, section "Array Drain".
+// array_drain helpers. Requirements DR1-DR7: docs/hw/array_drain.md.
 //
 // Reference model: when a start is accepted (start = 1 at an edge where busy
 // was 0) the model snapshots acc_in and queues its ROWS rows. Every output

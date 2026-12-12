@@ -21,7 +21,7 @@
 // proto_err (the loader holds it until the next start), and cleared by writing 1.
 // irq = DONE and IRQ_EN.
 //
-// Spec: docs/draft, section "AXI4-Lite Registers" (AX1-AX8).
+// Spec: docs/hw/axil_regs.md (AX1-AX8).
 module axil_regs #(
     parameter logic [31:0] VERSION = 32'h0001_0000
 ) (

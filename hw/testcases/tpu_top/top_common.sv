@@ -1,5 +1,5 @@
-// tpu_top helpers. Requirements: docs/draft, chapters Interface, Register Description and
-// Programming Guide (test T16).
+// tpu_top helpers. Requirements: docs/hw/01 - Interface.md, 03 - Register Map.md and
+// 04 - Programming Model.md (test T16).
 //
 // The jobs are built by gc_make_job (gemm_ctrl/gc_common.sv) or from real MiniLM tiles
 // (top_tile_job). top_run programs the job through AXI4-Lite as the PS does (DIM_K,

@@ -39,7 +39,7 @@ endif
 SIM_DIR    := hw/sim
 SYNTH_DIR  := hw/synth
 RTL_DIR    := hw/rtl
-DOC_DIRS   := docs/report docs/draft
+DOC_DIRS   := docs/report
 
 # make synth BLOCK=<name> [MHZ=200]; blocks are listed in hw/synth/run_ooc.tcl
 BLOCK ?=
@@ -64,7 +64,7 @@ SIM_GOALS := build run all regress list wave cov_merge lint-rtl \
              uvm-build uvm-run uvm-regress uvm-list
 
 .DEFAULT_GOAL := help
-.PHONY: help $(SIM_GOALS) check synth lint lint-verilator report draft docs \
+.PHONY: help $(SIM_GOALS) check synth lint lint-verilator report docs \
         clean clean-sim clean-synth clean-py clean-docs clean-docs-all distclean
 
 ##@ Simulation (QuestaSim, hw/sim/Makefile)
@@ -105,14 +105,11 @@ lint-verilator: ## Verilator -Wall lint of the official RTL, top tpu_top (config
 	@command -v $(VERILATOR) >/dev/null || { echo "$(VERILATOR) not found on PATH"; exit 1; }
 	$(VERILATOR) --lint-only -Wall --top-module tpu_top config/verilator.vlt $(RTL_FILES)
 
-##@ Documents (latexmk, settings in each folder's latexmkrc)
+##@ Documents (latexmk, settings in docs/report/latexmkrc)
 report: ## Build docs/report/report.pdf
 	cd docs/report && latexmk
 
-draft: ## Build docs/draft/draft.pdf
-	cd docs/draft && latexmk
-
-docs: report draft ## Build both documents
+docs: report ## Build the documents (only the report)
 
 ##@ Cleanup (nothing tracked by git is removed)
 clean: clean-sim clean-synth clean-py ## Simulation, synthesis and Python output (keeps the PDFs)
@@ -132,13 +129,12 @@ clean-py: ## Python caches (__pycache__, .pytest_cache, .ruff_cache)
 		-o -type d \( -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache \) \
 		-exec rm -rf {} +
 
-clean-docs: ## LaTeX auxiliary files of both documents (keeps the PDFs)
+clean-docs: ## LaTeX auxiliary files of the report (keeps the PDF)
 	rm -rf $(addsuffix /build,$(DOC_DIRS))
 	find $(DOC_DIRS) -type f \( $(foreach e,$(TEX_AUX),-name '*.$(e)' -o) -false \) -delete
 
 clean-docs-all: clean-docs ## Same, and also the PDFs and SyncTeX files
 	rm -f docs/report/report.pdf docs/report/report.synctex.gz
-	rm -f docs/draft/draft.pdf docs/draft/draft.synctex.gz
 
 # Not removed: temp/ (scratch notes and code), .venv/, models/, model/weights/.
 distclean: clean clean-docs-all ## Everything that is built

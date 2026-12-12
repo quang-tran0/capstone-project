@@ -1,0 +1,19 @@
+% One figure of figures/ on its own page, for checking it as an image.
+% Used by tools/render_figures.sh, which defines \figname before this file.
+% Same font size, fonts and TikZ styles as the report (12 pt, Computer Modern of
+% vntex), so the picture is the one printed in report.pdf. Text width: 160 mm.
+\documentclass[border=2mm,12pt]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[table]{xcolor}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usepackage[strings]{underscore}
+\usepackage{siunitx}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,matrix}
+\usepackage{tikz-timing}
+\input{preamble/figstyle}
+\input{preamble/macros}
+\begin{document}
+\input{figures/\figname}
+\end{document}

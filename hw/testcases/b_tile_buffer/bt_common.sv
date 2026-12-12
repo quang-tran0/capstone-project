@@ -1,4 +1,4 @@
-// b_tile_buffer helpers. Requirements BF1-BF9: docs/draft, section "A Buffer and B Tile Buffer".
+// b_tile_buffer helpers. Requirements BF1-BF9: docs/hw/buffers.md.
 //
 // Reference model: the contents of both banks, the write bank, the read bank and the
 // number of full banks, updated with the rules of the spec (commit only with a free

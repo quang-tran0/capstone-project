@@ -2,7 +2,7 @@
 
 Report viết theo **giọng báo cáo khoa học**: kể lại vấn đề, cách giải quyết và kết quả cho người
 đọc chưa biết dự án (hội đồng, giảng viên phản biện). Không viết theo giọng ghi chú kỹ thuật hay
-spec nội bộ.
+spec nội bộ (`docs/hw/`).
 
 ## Ngôn ngữ
 

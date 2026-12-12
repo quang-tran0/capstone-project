@@ -1,4 +1,4 @@
-// out_packer helpers. Requirements OP1-OP7: docs/draft, section "Output Packer".
+// out_packer helpers. Requirements OP1-OP7: docs/hw/out_packer.md.
 //
 // op_run starts a job of BATCH * NT * MT tiles, offers the 16 rows of every tile
 // (random values, in_last on row 15, random overflow bits) with random in_valid, takes

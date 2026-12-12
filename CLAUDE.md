@@ -20,11 +20,11 @@ The work has four layers, and they must stay consistent with each other:
 | --- | --- | --- |
 | Golden model | `model/numpy/` | Bit-exact integer simulation of the FPGA datapath. RTL must match it. `gemm_job.py` is the reference for one GEMM job. |
 | RTL | `hw/rtl/` | SystemVerilog implementation of the PL core (`tpu_top`). |
-| Design specification | `docs/draft/` (LaTeX, `draft.pdf`) | Specifies every block: interface, operation, requirements, results. |
+| Hardware specification | `docs/hw/` (Markdown) | System docs (interface, architecture and stream format, register map, programming model, verification plan, open issues) and one spec per block: interface, operation, requirement tables, results. |
 | Float baseline | `model/pytorch/`, `model/main.py` | Float32 reference and NumPy-vs-PyTorch report (`model/report.md`). |
 
 `docs/report/` is the capstone report (see Documents). `docs/guide/` explains the integer
-arithmetic in Vietnamese. `docs/hw/00 - Hardware Index.md` is the module status table.
+arithmetic in Vietnamese. `docs/hw/00 - Hardware Index.md` is the entry point of the hardware specs and the module status table.
 
 `model/model_quant/` is a separate, earlier-stage CPU study of a different scheme (static per-tensor
 W8A16, Q30 requantization, calibration-based). It is not the golden model for the RTL, so do not
@@ -48,11 +48,19 @@ not covered yet). Before reporting the work as done:
 - If the run could not be done, say why and do not claim that timing is met.
 - This is a timing check for the target FPGA, not a test on the board.
 
+**Exception: comment-only changes** (team decision, 2026-12-12). A change that touches only
+comments in `hw/rtl/` needs no new post-route run, because the netlist cannot change. Show
+instead that `git diff -U0 hw/rtl` contains no changed line that is not a comment, and that the
+RTL still compiles and elaborates (`xvlog -sv` on the files of `rtl.f`, then `xelab tpu_top`).
+The QuestaSim 10.2c on the maintainer's Windows machine rejects size casts such as `WIDTH'(x)`
+in the existing RTL, so it cannot serve as this check. Any change to code, even one character
+outside a comment, falls under the rule above.
+
 ### Official RTL only
 
 Only files listed in `hw/rtl/rtl.f` are official RTL. Reference or study code (for example earlier
 `*_q16.sv` experiments) must never be added to `rtl.f`, synthesized or implemented. New official
-modules are written to a spec, verified, synthesized and reported as above.
+modules are verified, synthesized and reported as above.
 
 ### Commits and pull requests
 
@@ -126,8 +134,7 @@ make synth BLOCK=<block> [MHZ=200]
   an XDC in `hw/synth/constraints/`.
 - Reports go to `hw/synth/reports/<block>/` (`timing_target.rpt`, `utilization.rpt`,
   `utilization_hier.rpt`) and are tracked in git. Checkpoints and logs go to `hw/synth/build/`.
-- Record results in the block's section of the spec (`docs/draft/`) and in
-  `docs/hw/00 - Hardware Index.md`.
+- Record results in the block's spec in `docs/hw/` and in `docs/hw/00 - Hardware Index.md`.
 
 ### Python
 
@@ -149,18 +156,16 @@ separate environments. Scripts never download weights: local weights are in `mod
 
 ```bash
 make report     # docs/report/report.pdf   (= cd docs/report && latexmk)
-make draft      # docs/draft/draft.pdf     (= cd docs/draft && latexmk)
-make docs       # both
 chktex -q -l .chktexrc main.tex   # lint, from docs/report
 ```
 
-Auxiliary files go to each folder's `build/`; settings are in each `latexmkrc`.
+Auxiliary files go to `docs/report/build/`; settings are in `docs/report/latexmkrc`.
 
 ### Cleanup
 
 ```bash
 make clean            # sim (hw/sim), synth (hw/synth/build, .Xil, vivado*.jou/log), Python caches
-make clean-docs       # LaTeX build/ and stray aux files in docs/report and docs/draft, keeps PDFs
+make clean-docs       # LaTeX build/ and stray aux files in docs/report, keeps the PDF
 make clean-docs-all   # also the PDFs and SyncTeX files
 make distclean        # all of the above
 ```
@@ -173,8 +178,8 @@ the maintainer's ignored notes in `docs/`.
 
 - `model/numpy/README.md` mentions `model.test_numpy_model` and `docs/integer_arithmetic.md`, which
   are not in the repo. The arithmetic write-up lives in `docs/guide/`.
-- `docs/hw/pe.md` is the only per-module Markdown spec left; the other blocks are specified in
-  `docs/draft/`.
+- The LaTeX design specification `docs/draft/` was removed; its content now lives in `docs/hw/`
+  and its last version is in commit `95bce58`.
 
 ## Architecture
 
@@ -223,8 +228,9 @@ same commit as any change to a module's status.
 - Each weight byte is read from DDR once per job; the whole A matrix stays on chip.
 - Conventions: synchronous active-low `rst_n`, one clock domain, explicit `signed`, `>>>` for signed
   right shifts, line length 100 (`config/.rules.verible_lint`).
-- Write or update the block's section in `docs/draft/` before the code (requirement tables R1, R2,
-  ... that the tests check by ID).
+- Each block's requirement table (R1, R2, ...) is in its spec in `docs/hw/`; the tests check these
+  IDs. When a block's behavior changes, update its table. A new system-level or block spec is
+  written in Markdown in `docs/hw/`.
 
 ### Memory constraint
 
@@ -236,18 +242,11 @@ on-chip and must be read from DDR. Designs should assume this.
 ### Capstone report (`docs/report/`)
 
 Before writing or editing it, read `docs/report/CLAUDE.md` and the guidelines it lists in
-`docs/report/guidelines/` (integrity, appearance, style, structure, LaTeX, checklist). They record
+`docs/report/guidelines/` (integrity, appearance, style, structure, LaTeX, checklist, figures). They record
 the team's decisions on layout, font, cover, header, footer, front matter and writing style; a new
 standing decision from the team goes into those files in the same change.
 
-### Design specification (`docs/draft/`)
-
-A separate document and the main source of content for the report; the two do not have to stay in
-sync. Conventions are in `docs/draft/README.md` and figure rules in `docs/draft/FIGURES.md`. On
-every revision, add a row to `frontmatter/revision.tex` and bump `\docrev` in `main.tex`. The
-revision history is printed only with the `draft` option.
-
-### Integrity (both documents)
+### Integrity (report and specs)
 
 Numbers come only from the repo: `hw/synth/reports/` for timing and resources, `model/report.md`
 for accuracy, `model/numpy/` for formats and widths. Cite only sources that have been verified to

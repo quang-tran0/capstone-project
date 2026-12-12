@@ -107,7 +107,7 @@ vào front matter.
 - Caption bảng đặt **trên** bảng, caption hình đặt **dưới** hình. Nhãn "Table 1.2:" / "Figure
   1.2:" in đậm (`caption`, `labelfont=bf`).
 - Bảng kẻ kiểu `booktabs` (`\toprule`, `\midrule`, `\bottomrule`), không kẻ dọc.
-- Hình vẽ bằng TikZ theo quy ước của `docs/draft/FIGURES.md` khi dùng lại hình của draft.
+- Hình vẽ bằng TikZ theo quy ước của [07-figures.md](07-figures.md).
 
 ## Khối nhấn mạnh
 

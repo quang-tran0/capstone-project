@@ -1,4 +1,4 @@
-"""Stream format of a GEMM job (docs/spec, section "Stream Format"), in NumPy.
+"""Stream format of a GEMM job (docs/hw/02 - Architecture.md, "Stream Format"), in NumPy.
 
 pack_job builds the input stream of one job (BATCH sub-jobs: ROW packets then COL packets
 per sub-job); unpack_job turns the output stream back into the C matrices. Rows and

@@ -30,14 +30,11 @@ thân bài dùng `\thecourse`, `\theinstructor`, … thay vì gõ lại.
 
 - Khai báo trong `preamble/abbreviations.tex`, dùng `\ac{key}` trong văn bản. Lần đầu tự in dạng đầy
   đủ, các lần sau in dạng ngắn. Số nhiều dùng `\acp{key}`.
-- Danh sách 32 từ đã dùng trong draft nằm ở `docs/draft/preamble/abbreviations.tex`. Chép mục cần
-  dùng sang report khi chuyển nội dung.
 - Chỉ từ có dùng `\ac` mới hiện trong List of Abbreviations.
 
 ## Macro cho tên kỹ thuật
 
-Report chưa có các macro này. Khi chuyển nội dung từ draft sang, chép
-`docs/draft/preamble/macros.tex` vào `preamble/` của report rồi `\input` nó trong `main.tex`:
+Các macro nằm ở `preamble/macros.tex` (nạp qua `main.tex`):
 
 | Macro | Dùng cho | Ví dụ |
 | --- | --- | --- |
@@ -53,8 +50,10 @@ Report chưa có các macro này. Khi chuyển nội dung từ draft sang, chép
 
 - Ảnh bitmap để trong `figures/`, gọi `\includegraphics[width=...\linewidth]{name}` (không ghi đuôi
   file).
-- Hình TikZ của draft nằm ở `docs/draft/figures/*.tex`, dùng style `docs/draft/preamble/figstyle.tex`
-  và quy ước `docs/draft/FIGURES.md`. Muốn dùng lại thì chép cả file hình lẫn style cần thiết.
+- Hình TikZ nằm ở `figures/*.tex`, dùng style chung `preamble/figstyle.tex` và quy ước
+  [07-figures.md](07-figures.md). Render từng hình để kiểm tra bằng `tools/render_figures.sh`.
+  Các hình của draft cũ chưa dùng (giản đồ sóng, hình ngữ cảnh) lấy lại từ commit `95bce58`
+  (`docs/draft/figures/`).
 - Hình rộng hơn vùng chữ là lỗi: kiểm tra `Overfull \hbox` trong log.
 
 ## Tài liệu tham khảo
