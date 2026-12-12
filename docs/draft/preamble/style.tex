@@ -1,19 +1,10 @@
-% Spec-only style on top of preamble/report.sty: chapter numbering, lists,
+% Spec-only style on top of preamble/report.sty: lists,
 % table rows; figure styles are in preamble/figstyle.tex. Page layout, header, footer,
 % captions and links come from the template.
 
 % ---------------- Chapters ----------------
-% The template is written for article (\section on top) and numbers floats and
-% equations per section. The spec keeps \chapter, so number them per chapter:
-% Figure 4.2, not 4.1.2.
-\counterwithout{figure}{section}\counterwithin{figure}{chapter}
-\counterwithout{table}{section}\counterwithin{table}{chapter}
-\counterwithout{equation}{section}\counterwithin{equation}{chapter}
-% \chapter switches its first page to the plain style; give it the template
-% header and footer like every other page.
-\makeatletter
-\let\ps@plain\ps@fancy
-\makeatother
+% The spec uses the report class, so the template already numbers floats and
+% equations per chapter, styles the chapter openers and keeps the header on them.
 
 % ---------------- Paragraphs and lists ----------------
 \setlength{\emergencystretch}{1.5em}  % fewer overfull lines with long \texttt names

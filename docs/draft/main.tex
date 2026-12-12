@@ -8,34 +8,40 @@
 %   preamble/packages.tex   packages the spec adds to the template
 %   preamble/style.tex      chapter numbering, figure colours, TikZ styles
 %   preamble/macros.tex     \sig, \module, \regfields, ...
-\documentclass[a4paper,oneside]{report}
+\documentclass[a4paper,twoside,openright]{report}  % both sides: tabs on the outer edge,
+                                                   % chapters open on a right-hand page
 
 % Document revision (update on every revision, see frontmatter/revision.tex)
 \newcommand{\docproject}{MiniLM Accelerator}
 \newcommand{\docsubtitle}{Integer Sentence-Embedding Accelerator for the KV260}
 \newcommand{\doctype}{Design Specification}
-\newcommand{\docrev}{0.13}
-\newcommand{\docstatus}{Draft}
+\newcommand{\docrev}{0.14}
+\newcommand{\docstatus}{Final}
 
 % Template options (see preamble/report.sty): classic cover and header,
-% draft = \todo / \note, lists = list of figures and tables.
-\usepackage[style=classic, draft, lists]{preamble/report}
+% draft = \todo / \note and the revision history, lists = list of figures and tables, thumbs = chapter tabs.
+\usepackage[style=classic, lists, thumbs]{preamble/report}
 \input{preamble/metadata}
+\input{preamble/abbreviations}
 \input{preamble/packages}
 \input{preamble/style}
 \input{preamble/macros}
 
 \begin{document}
 
-% --- Front matter -------------------------------------------------------------
+% --- Front matter (pages i, ii, ...) -----------------------------------------
+\frontmatter
 \makecover
-\input{frontmatter/members}
-\input{frontmatter/revision}
+\input{frontmatter/declaration}
+\input{frontmatter/acknowledgement}
+\input{frontmatter/abstract}
+\draftonly{\input{frontmatter/revision}}   % revision history: draft only
 {\hypersetup{linkcolor=black}\tableofcontents}
 \listoftodos                % list of \todo / \note, printed only in [draft]
-\printfrontlists            % list of figures and tables ([lists])
+\printfrontlists            % lists of figures and tables ([lists]), abbreviations
 
-% --- Main matter --------------------------------------------------------------
+% --- Main matter (pages 1, 2, ...) -------------------------------------------
+\mainmatter
 \input{sections/01-introduction}
 \input{sections/02-interface}
 \input{sections/03-architecture}
@@ -46,6 +52,10 @@
 \input{sections/08-implementation}
 
 % --- Back matter --------------------------------------------------------------
+\renewcommand{\bibname}{References}
+\bibliographystyle{IEEEtran}
+\bibliography{bib/references}   % only the cited entries are printed
+
 \begin{appendices}
 \input{appendix/a-open-issues}
 \end{appendices}

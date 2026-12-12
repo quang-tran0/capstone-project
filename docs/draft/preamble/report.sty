@@ -23,6 +23,12 @@
 %                  also background=on|off|true|false
 %    sectionmarks  modern header: unnumbered \section* pages show their own
 %                  heading, and a page shows the first section starting on it
+%    thumbs        chapter tab on the outer page edge (report/book class only):
+%                  a dark box with the chapter number, as on a thumb index
+%
+%  Class: article keeps \section on top. With report (or book) the top level
+%  is \chapter: a chapter opens with its number, large and right aligned, and
+%  its title in bold capitals; floats and equations are numbered per chapter.
 %
 %  A style is a file: preamble/covers/<name>.tex, preamble/headers/<name>.tex.
 %  See docs/en/10-customization.md to add one.
@@ -61,7 +67,10 @@
 \DeclareStringOption{header}
 \DeclareStringOption{style}
 \DeclareStringOption[off]{background}[on]
+\DeclareStringOption[lmodern]{font}        % lmodern | cm
+\DeclareStringOption[single]{spacing}      % single | onehalf
 \DeclareBoolOption{sectionmarks}
+\DeclareBoolOption{thumbs}
 \DeclareDefaultOption{%
   \PackageWarning{preamble/report}{Unknown option `\CurrentOption'}}
 \ProcessKeyvalOptions*
@@ -103,7 +112,13 @@
 % -----------------------------------------------------------------------------
 \RequirePackage[utf8]{inputenc}            % babel-vietnamese checks for it
 \RequirePackage[T5]{fontenc}               % Vietnamese glyphs (ă, ơ, ư, đ, ...)
-\RequirePackage{lmodern}
+% font=lmodern (default): Latin Modern. font=cm: the Computer Modern fonts of
+% vntex (vnr, vnss, vntt), drawn for each design size, as in the HCMUT
+% reports typeset with the standard LaTeX fonts.
+\def\rpt@tmp{cm}
+\ifx\rpt@opt@font\rpt@tmp\else
+  \RequirePackage{lmodern}
+\fi
 % Both languages are loaded; the LAST one is the main language.
 \ifrpt@vietnamese
   \RequirePackage[english,vietnamese]{babel}
@@ -133,6 +148,17 @@
 % No indentation; paragraphs are separated by vertical space instead.
 % Never end a paragraph with \\ -- just leave a blank line.
 \RequirePackage{parskip}
+
+% spacing=onehalf: one-and-a-half line spacing in the text (footnotes,
+% floats and captions keep single spacing).
+\RequirePackage{setspace}
+\def\rpt@tmp{onehalf}
+\ifx\rpt@opt@spacing\rpt@tmp
+  \onehalfspacing
+\fi
+% twoside turns on \flushbottom, which stretches the paragraph gaps to fill
+% every page; keep the gaps fixed and leave the spare space at the bottom.
+\raggedbottom
 
 % -----------------------------------------------------------------------------
 %  3. Graphics & colours
@@ -186,9 +212,40 @@
 % depth 4, a \paragraph placed directly under a \section was numbered 1.0.0.1.
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{3}
-\numberwithin{equation}{section}
-\numberwithin{figure}{section}
-\numberwithin{table}{section}
+% Floats and equations per top-level unit: Figure 1.2.3 under article sections
+% would read as a subsection, so the chapter classes use Figure 4.2.
+\@ifundefined{chapter}{%
+  \numberwithin{equation}{section}%
+  \numberwithin{figure}{section}%
+  \numberwithin{table}{section}%
+}{%
+  \counterwithin{equation}{chapter}%
+  \counterwithin{figure}{chapter}%
+  \counterwithin{table}{chapter}%
+}
+
+% Chapter headings (report/book class only): the number large and right
+% aligned, the title under it in bold capitals, slightly spaced. (Latin Modern
+% has no bold small caps, so capitals stand in for them.)
+\newif\ifrpt@inchapter                     % inside a numbered chapter
+\def\rpt@chapterpage{0}                     % page on which it opens
+\def\rpt@thumblabel{}                        % its number, kept for the tab: the
+                                            % appendices end before the last page ships
+\@ifundefined{chapter}{}{%
+  \RequirePackage{titlesec}
+  \titleformat{\chapter}[display]
+    {\normalfont\raggedleft
+     \global\rpt@inchaptertrue\xdef\rpt@chapterpage{\the\value{page}}%
+     \xdef\rpt@thumblabel{\thechapter}}
+    {\fontsize{64}{64}\selectfont\bfseries\thechapter}
+    {6pt}
+    {\LARGE\bfseries\rpt@chaptertitle}
+  \titleformat{name=\chapter, numberless}[display]
+    {\normalfont\raggedleft\global\rpt@inchapterfalse}
+    {}{0pt}{\LARGE\bfseries\rpt@chaptertitle}
+  \titlespacing*{\chapter}{0pt}{12pt}{24pt}
+}
+\newcommand{\rpt@chaptertitle}[1]{\textls[60]{\MakeUppercase{#1}}}
 
 % Appendices: \begin{appendices} ... \end{appendices}
 % -> headings "Appendix A ...", also in the table of contents.
@@ -243,6 +300,10 @@
 
 % \term{...}: a key concept introduced in the text (bold italic).
 \newcommand{\term}[1]{\textbf{\textit{#1}}}
+
+% \draftonly{...}: content printed only with the [draft] option, e.g.
+% \draftonly{\input{frontmatter/revision}} in main.tex.
+\newcommand{\draftonly}[1]{\ifrpt@draft#1\fi}
 
 % Draft notes. They are only printed with the [draft] option; in the final
 % version they disappear without having to delete them.
@@ -372,10 +433,24 @@
 \newcommand*{\reporttype}[1]{\def\rpt@reporttype{#1}}  % e.g. ASSIGNMENT REPORT
 \newcommand*{\classcode}[1]{\def\rpt@classcode{#1}}    % e.g. L01
 \newcommand*{\group}[1]{\def\rpt@group{#1}}            % e.g. 5
+% Thesis / capstone cover (classic): with \committee set, the cover shows
+% "MAJOR: ..." and "COMMITTEE: ..." under the title, and the block lists the
+% supervisor (\instructor), the reviewers and the authors.
+\newcommand*{\major}[1]{\def\rpt@major{#1}}            % e.g. Computer Engineering
+\newcommand*{\committee}[1]{\def\rpt@committee{#1}}    % e.g. 2CC Computer Engineering
+\newcommand*{\rpt@reviewers}{}
+\newcommand{\addreviewer}[1]{\g@addto@macro\rpt@reviewers{\rpt@reviewer{#1}}}
+% Members of the committee, listed on the classic cover after the supervisor,
+% in the order given:  \addcommitteemember{Chair}{Assoc.\ Prof.\ Dr.\ ...}
+\newcommand*{\rpt@committeemembers}{}
+\newcommand{\addcommitteemember}[2]{%
+  \g@addto@macro\rpt@committeemembers{\rpt@committeemember{#1}{#2}}}
+% Left-hand footer text. Empty: built from \course and \semester.
+\newcommand*{\footertext}[1]{\def\rpt@footertext{#1}}
 
 \university{}\school{}\faculty{}\headertext{}\course{}\semester{}
 \instructor{}\city{}\logo{}\coverbackground{figures/background}
-\reporttype{}\classcode{}\group{}
+\reporttype{}\classcode{}\group{}\major{}\committee{}\footertext{}
 
 % Default date: month and year of the build, in the report language
 % ("November 2026" / "tháng 11 năm 2026"). \date{...} in metadata.tex
@@ -490,6 +565,12 @@
   \newcommand*{\rpt@txt@instructor}{Giảng viên hướng dẫn}% modern cover
   \newcommand*{\rpt@txt@lecturer}{Giảng viên}% classic cover
   \newcommand*{\rpt@txt@students}{Sinh viên}% classic cover
+  \newcommand*{\rpt@txt@major}{Ngành}% classic cover, thesis
+  \newcommand*{\rpt@txt@committee}{Hội đồng}
+  \newcommand*{\rpt@txt@committeemembers}{Thành viên hội đồng}
+  \newcommand*{\rpt@txt@supervisor}{Giảng viên hướng dẫn}
+  \newcommand*{\rpt@txt@reviewer}{Giảng viên phản biện}
+  \newcommand*{\rpt@txt@authors}{Sinh viên thực hiện}
   \newcommand*{\rpt@txt@assignmentfor}{Bài tập lớn môn}% classic footer
   \newcommand*{\rpt@txt@studentname}{Họ và tên}
   \newcommand*{\rpt@txt@studentid}{MSSV}
@@ -516,6 +597,12 @@
   \newcommand*{\rpt@txt@instructor}{Instructor}% modern cover
   \newcommand*{\rpt@txt@lecturer}{Lecturer}% classic cover
   \newcommand*{\rpt@txt@students}{Students}% classic cover
+  \newcommand*{\rpt@txt@major}{Major}% classic cover, thesis
+  \newcommand*{\rpt@txt@committee}{Committee}
+  \newcommand*{\rpt@txt@committeemembers}{Committee Members}
+  \newcommand*{\rpt@txt@supervisor}{Supervisor}
+  \newcommand*{\rpt@txt@reviewer}{Reviewer}
+  \newcommand*{\rpt@txt@authors}{Authors}
   \newcommand*{\rpt@txt@assignmentfor}{Assignment for}% classic footer
   \newcommand*{\rpt@txt@studentname}{Student's Name}
   \newcommand*{\rpt@txt@studentid}{Student ID}
@@ -535,6 +622,20 @@
 % -----------------------------------------------------------------------------
 %  9. Header & footer  -- the style is preamble/headers/<header option>.tex
 % -----------------------------------------------------------------------------
+% Page numbers: \frontmatter (before \makecover) numbers the pages before
+% chapter 1 in lower-case roman numerals (i, ii, ...); \mainmatter (before the
+% first chapter) restarts at 1 in arabic numerals, on a right-hand page when
+% two-sided. The footer shows "Page iii" in the front matter and "Page 5/80"
+% after it, where 80 is the last arabic page (LastPage). Without \frontmatter
+% every page is arabic, as before.
+\newif\ifrpt@mainmatter
+\rpt@mainmattertrue
+\providecommand{\frontmatter}{%
+  \cleardoublepage\pagenumbering{roman}\global\rpt@mainmatterfalse}
+\providecommand{\mainmatter}{%
+  \cleardoublepage\pagenumbering{arabic}\global\rpt@mainmattertrue}
+\newcommand*{\rpt@pagenumber}{%
+  \rpt@txt@page\ \thepage\ifrpt@mainmatter/\pageref*{LastPage}\fi}
 \RequirePackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
@@ -542,6 +643,51 @@
 % in main.tex can still change the margins, so take it again at the start.
 \AtBeginDocument{\setlength{\headwidth}{\textwidth}}
 \input{preamble/headers/\rpt@opt@header}
+% \chapter switches its first page to the plain style; keep the header and
+% footer of the style on it, like on every other page.
+\@ifundefined{chapter}{}{\let\ps@plain\ps@fancy}
+% Two-sided: a chapter opens on a right-hand page; the blank left page put in
+% front of it has no header, footer or chapter tab.
+\@ifundefined{chapter}{}{%
+  \renewcommand{\cleardoublepage}{%
+    \clearpage
+    \if@twoside\ifodd\c@page\else
+      \global\rpt@inchapterfalse
+      \hbox{}\thispagestyle{empty}\newpage
+    \fi\fi}}
+
+% --- Chapter tabs (option thumbs) --------------------------------------------
+% A box on the outer edge with the chapter number, at the same height in every
+% chapter; on the right edge (one-sided), or the outer edge of each page
+% (twoside). Not on the page a chapter opens on, nor outside numbered chapters
+% (front matter, references). Colour: \colorlet{thumb}{...} in main.tex.
+% It bleeds 4 mm off the paper: office printers leave that edge white.
+\colorlet{thumb}{black}
+\newcommand{\rpt@thumbtab}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \if@twoside\ifodd\value{page}\def\rpt@side{1}\else\def\rpt@side{-1}\fi
+    \else\def\rpt@side{1}\fi
+    \ifnum\rpt@side>0
+      \coordinate (rpt@edge) at (current page.north east);
+    \else
+      \coordinate (rpt@edge) at (current page.north west);
+    \fi
+    \fill[thumb, rounded corners=4pt]
+      ($(rpt@edge)+(\rpt@side*4mm,-50mm)$) rectangle ($(rpt@edge)+(-\rpt@side*18mm,-60mm)$);
+    % colour set inside the node too: a table row colour open across the page
+    % break would otherwise paint the number in the tab colour
+    \node[font=\normalfont\Large\bfseries]
+      at ($(rpt@edge)+(-\rpt@side*9mm,-55mm)$) {\color{white}\rpt@thumblabel};
+  \end{tikzpicture}}
+\ifrpt@opt@thumbs
+  \@ifundefined{chapter}{%
+    \PackageWarning{preamble/report}{Option `thumbs' needs the report or book
+      class;\MessageBreak no chapter tabs}}{%
+    \AddToShipoutPictureFG{%
+      \ifrpt@inchapter
+        \ifnum\value{page}=\rpt@chapterpage\relax\else\rpt@thumbtab\fi
+      \fi}}
+\fi
 
 % -----------------------------------------------------------------------------
 %  10. Cover page & member tables
@@ -794,6 +940,12 @@
 %   - list of abbreviations, when preamble/abbreviations.tex declares any;
 %   - list of symbols, when preamble/notation.tex declares any.
 % All of them also get an entry in the table of contents.
+% Unnumbered heading of a front list, at the top level of the class.
+\newcommand{\rpt@frontheading}[1]{%
+  \@ifundefined{chapter}%
+    {\section*{#1}\addcontentsline{toc}{section}{#1}}%
+    {\chapter*{#1}\addcontentsline{toc}{chapter}{#1}}%
+  \markboth{#1}{#1}}
 \newcommand{\printfrontlists}{%
   \begingroup
   \hypersetup{linkcolor=black}%
@@ -802,16 +954,12 @@
   \fi
   \ifrpt@abbreviations
     \clearpage
-    \section*{\abbreviationsname}%
-    \markboth{\abbreviationsname}{\abbreviationsname}%
-    \addcontentsline{toc}{section}{\abbreviationsname}%
+    \rpt@frontheading{\abbreviationsname}%
     \printacronyms[heading=none]%
   \fi
   \ifrpt@notation
     \clearpage
-    \section*{\notationname}%
-    \markboth{\notationname}{\notationname}%
-    \addcontentsline{toc}{section}{\notationname}%
+    \rpt@frontheading{\notationname}%
     \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}%
         >{\raggedright\arraybackslash}p{\dimexpr0.8\textwidth-2\tabcolsep\relax}@{}}
       \toprule

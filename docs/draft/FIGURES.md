@@ -114,8 +114,9 @@ every figure.
     arrow heads, borders and other labels (rule 15).
 21. **Registers**: a flip-flop register is grey (`regfill`) with a clock triangle on its bottom
     edge: `reg` for a named register, `ffbar` for an unnamed pipeline register closing a stage.
-    Combinational logic stays blue, memories orange. Do not hang anything on the clock triangle
-    (move feedback wires off the centre of the bottom edge).
+    Combinational logic stays blue, memories orange. Do not hang anything on the clock triangle: when a wire
+    leaves the middle of the bottom edge, move the mark aside (`reg, clk mark=-4.5mm`), the same
+    way for every register of the figure.
 22. **Detail line**: a box may carry one or two short detail lines under its title,
     `{Title\bdetail{detail}}` (enable/clear of a register, the role of a PS block). Keep them
     short enough that the box keeps the width of its column.
@@ -174,3 +175,4 @@ Each entry: date, figure, what was asked, the rule it produced.
 | 2026-12-07 | all remaining figures (1.1, 3.1, 4.2, 4.6, 4.7, 4.9, 4.11-4.14, 4.16, 4.17, 6.1, 7.1) | "Fix all remaining figures." Found: two figures wider than the text (4.16, 4.17); cycle lines crossing data labels in every waveform; FIFO internals with jogs, a long detour for `level` and parallel lines; labels touching group borders (1.1, 7.1); the layer-loop border touching boxes (6.1); a DUT drawn as memory and a fan-out without a dot (7.1); the old white/blue PE grid in 3.1, 4.9, 4.12; outputs sharing one arrow and side-by-side control lines (4.13). Fig. 2.1, 4.1, 4.5, 4.10 passed unchanged. | 1, 5, 9, 14, 15, 17-19 |
 | 2026-12-11 | `system_overview` (1.1), `pl_submodules` (1.2), `pe_internal` (4.1), `rescale_internal` | Apply the style of the sample report where it helps. Added bus-width slashes, grey registers with clock marks, detail lines in boxes; kept the team's colours. A pic drawn on a path with `->` inherits the arrow tip: pics use `\draw[-, ...]`. | 20-23 |
 | 2026-12-11 | all figures | Match how IC/FPGA papers and IEEE guidelines present figures. Sans-serif text, `\tiny` (5 pt) raised to `\scriptsize` (7 pt) everywhere, 0.5 pt lines; fixed what the bigger text broke (Rescale pipeline width, labels in the array figure, serif lane names in `skew_lanes`); tensor shapes on the edges of `sentence_flow`. | 24-27 |
+| 2026-12-11 | `gemm_tile_internal` | Bring the new GEMM Tile figure to the rules. Port labels `in_b` and `fields` crossed the group border; registers drawn as plain boxes; the `busy` port missing; no bus widths. Port names moved outside the border, registers grey with the clock mark moved off the outgoing wire, `busy` drawn mirrored with `cmd`, widths on the outside stretch of `in_a`, `in_b`, `out`. | 8, 9, 13, 19-21 |

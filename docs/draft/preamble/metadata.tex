@@ -1,22 +1,33 @@
 % =============================================================================
 %  preamble/metadata.tex -- information printed on the cover, header, footer
-%  and member tables. Same fields as docs/report/preamble/metadata.tex; keep the
-%  two in step. The spec revision is in main.tex (\docrev, \docstatus).
+%  and member tables. Same fields as docs/report/preamble/metadata.tex (the
+%  two need not stay in sync). The spec revision is in main.tex (\docrev, \docstatus).
 % =============================================================================
 
 % --- Institution --------------------------------------------------------------
 \university{VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY}
 \school{HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY}
-% \faculty{Faculty of Computer Science and Engineering}   % optional
+\faculty{Faculty of Computer Science and Engineering}
 \headertext{University of Technology, Ho Chi Minh City}   % page header
 \logo{figures/hcmut}                                % header + cover
 
 % --- Course & document --------------------------------------------------------
 \course{Capstone Project}                 % TODO: check the official course name
 \semester{261}                             % TODO: check the semester code
-\instructor{Prof.\ Pham Quoc Cuong}
+\instructor{Assoc.\ Prof.\ Dr.\ Pham Quoc Cuong}
 \title{FPGA Accelerator for Multilingual Sentence Embedding\\on the Kria KV260}
 \city{Ho Chi Minh City}
+
+% --- Thesis committee (classic cover) ----------------------------------------
+\major{Computer Engineering}
+\committee{5CC Computer Engineering Project}   % Hoi dong 5CC Do an mon hoc Ky thuat May tinh
+\addcommitteemember{Chair}{Assoc.\ Prof.\ Dr.\ Tran Ngoc Thinh}
+\addcommitteemember{Secretary}{B.Sc.\ Nguyen Thanh Loc}
+\addcommitteemember{Member}{M.Sc.\ Pham Kieu Nhat Anh}
+% \addreviewer{Name of the reviewer}       % TODO: once the reviewer is assigned
+
+% Left-hand footer (default: course and semester code)
+\footertext{Capstone Project \textbullet\ \doctype, Rev.~\docrev}
 % \date{April 2026}             % without this line: month of the build
 
 \reporttype{\MakeUppercase{\doctype} -- REV.~\docrev{} (\MakeUppercase{\docstatus})}

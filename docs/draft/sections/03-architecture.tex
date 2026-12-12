@@ -4,9 +4,13 @@
 \section{Overview}
 \label{sec:arch-overview}
 
-The PL is one generic GEMM engine (\cref{fig:pl-submodules}). Every matrix product of the encoder
-is sent to it as a \emph{job} (\cref{sec:job}); everything else runs on the PS. Data moves through
-the engine in this order:
+This chapter describes the architecture of the accelerator as a whole, before the individual
+blocks are presented in \cref{ch:blocks}.
+
+The PL implements a single, generic GEMM engine (\cref{fig:pl-submodules}). Instead of building a
+dedicated datapath for each layer of the encoder, every matrix product is expressed in one common
+form and sent to the engine as a \emph{job} (\cref{sec:job}); all other operations run on the PS.
+Within a job, data moves through the engine in three stages:
 \begin{enumerate}
   \item \module{gemm_loader} parses the input stream (\cref{sec:stream}) into \module{a_buffer},
         \module{b_tile_buffer} and the scale and bias registers.
@@ -16,26 +20,35 @@ the engine in this order:
   \item \module{array_drain} reads the finished accumulators one row per cycle,
         \module{rescale_unit} applies \cref{eq:job}, and \module{out_packer} sends the rows out.
 \end{enumerate}
-The rest of this chapter fixes the conventions shared by all blocks: clock and reset, number
-formats, the job, the stream format, the array dataflow, the tiling order, and the performance
-budget. Module status and the source tree are listed at the end (\cref{sec:modules}).
+The rest of this chapter fixes the conventions shared by all blocks: the clock and reset scheme,
+the number formats, the definition of a job, the stream format, the dataflow of the array, the
+tiling order and the resulting performance budget. The chapter ends with the scope of the project,
+the status of every module and the organization of the source tree.
 
 \section{Clocking and Reset}
 \label{sec:clk-rst}
 
-\begin{itemize}
-  \item \textbf{Clock.} One clock, \sig{clk} = \sig{pl_clk0} at \SI{200}{\mega\hertz}
-        (\SI{5.000}{\nano\second}). The DMA and the interconnect use the same clock, so there is
-        no clock-domain crossing in the PL.
-  \item \textbf{Reset.} \sig{rst_n} is synchronous and active low. Control registers, valid bits,
-        FIFO pointers and accumulators are reset.
-  \item \textbf{Not reset.} Wide datapath registers (forwarded operands, FIFO and buffer storage),
-        to save logic and allow DSP / SRL / LUTRAM / URAM inference. Their content is ignored while
-        the matching valid bit is 0.
-\end{itemize}
+The whole PL runs on one clock, \sig{clk} = \sig{pl_clk0}, at \SI{200}{\mega\hertz} (a period of
+\SI{5.000}{\nano\second}). The DMA and the interconnect use the same clock, so the PL contains no
+clock-domain crossing.
+
+The reset \sig{rst_n} is synchronous and active low. It initializes every register that defines
+the state of the design: control registers, valid bits, FIFO pointers and accumulators. Wide
+datapath registers, such as forwarded operands and FIFO or buffer storage, are deliberately not
+reset. Omitting their reset saves logic and allows the synthesis tool to map them to DSP, SRL,
+LUTRAM or URAM resources. Their content is never used while the matching valid bit is 0, so the
+missing reset has no effect on the results.
 
 \section{Number Formats}
 \label{sec:formats}
+
+The accelerator uses only a few integer formats, listed in \cref{tab:formats}. Matrix operands are
+narrow INT8 codes, which keeps the multipliers small; the scales that give these codes a real
+value are kept outside the matrix product and are applied once per result. The scale form
+$m\cdot2^{-n}$ is the fixed-point multiplier of~\cite{jacob2018quantization}, and the per-token and
+per-channel scales correspond to the vector-wise quantization of~\cite{dettmers2022llmint8}. All
+other values,
+including the results, use one wide fixed-point format, so that they can be added directly.
 
 \begin{table}[H]
   \centering
@@ -72,8 +85,8 @@ where $\operatorname{rshift}(v,s)$ rounds half up (\texttt{Fixed.round\_shift}):
     v \ll (-s)          & s \le 0.
   \end{cases}
 \]
-All six products of an encoder layer are this one operation; only the fields change
-(\cref{tab:job-fields}).
+All six products of an encoder layer are instances of this single operation; only the content of
+the fields changes from one product to the next, as shown in \cref{tab:job-fields}.
 
 \begin{table}[H]
   \centering
@@ -92,24 +105,26 @@ All six products of an encoder layer are this one operation; only the fields cha
   \end{tabularx}
 \end{table}
 
-Notes on the fields:
-\begin{itemize}
-  \item \textbf{Ranges.} $m^{row}m^{col}\le735\,711\cdot127<2^{27}$ and
-        $s^{row}+n^{col}\in[-16,61]$.
-  \item \textbf{Folding on the PS.} The constant $5793 = \operatorname{round}(2^{15}/\sqrt{32})$
-        and the $-16$ are folded into the row fields. Integer multiplication is associative, so the
-        result has the same bits as \texttt{Linear.forward\_quantized} and \texttt{SelfAttention}
-        in the golden model.
-  \item \textbf{Proof (T09).} \texttt{gemm\_job} in \file{model/numpy/gemm\_job.py} computes
-        \cref{eq:job} from exactly these fields. \file{model/numpy/check\_gemm\_job.py} runs the
-        golden model on real sentences through all 12 layers and recomputes every Q, K, V, score,
-        context, attention-dense and FFN product with it: all \num{3844368} results are equal bit
-        for bit, with no 32-bit overflow. 200 random jobs over the whole shift range
-        $[-16, 61]$ also match \texttt{Scale.rescale}.
-\end{itemize}
+The fields are bounded by $m^{row}m^{col}\le735\,711\cdot127<2^{27}$ and
+$s^{row}+n^{col}\in[-16,61]$, which fixes the widths of the rescale datapath (\cref{sec:rescale}).
 
-\Cref{tab:job-ranges} gives the field values seen on real data. The rescale path must support
-the full ranges above; the observed ones show where it is exercised.
+Some constants of the model do not appear as separate operations in the hardware. The attention
+scaling factor $5793 = \operatorname{round}(2^{15}/\sqrt{32})$ and the offset $-16$, which converts
+the result to \qf{16}, are folded into the row fields by the PS. Because integer multiplication is
+associative, this folding does not change a single bit: the result is identical to that of
+\texttt{Linear.forward\_quantized} and \texttt{SelfAttention} in the golden model.
+
+This equivalence has been checked on real data (test T09). The function \texttt{gemm\_job} in
+\file{model/numpy/gemm\_job.py} computes \cref{eq:job} from exactly these fields. The script
+\file{model/numpy/check\_gemm\_job.py} runs the golden model on real sentences through all 12
+layers and recomputes every Q, K, V, score, context, attention-dense and FFN product with
+\texttt{gemm\_job}: all \num{3844368} results are equal bit for bit, without any 32-bit overflow.
+In addition, 200 random jobs covering the whole shift range $[-16, 61]$ match
+\texttt{Scale.rescale}.
+
+\Cref{tab:job-ranges} gives the field values observed on real data. The rescale path must support
+the full ranges given above; the observed values show which part of these ranges is exercised in
+practice.
 
 \begin{table}[H]
   \centering
@@ -133,12 +148,16 @@ the full ranges above; the observed ones show where it is exercised.
 \section{Stream Format}
 \label{sec:stream}
 
-One beat is 128 bits = 16 INT8 codes = one edge vector of the array (byte 0 is lane 0). An
-$A$ beat is one column of an $A$ row tile; a $B$ beat is one row of a $B$ column tile. The beats
-can therefore go to the array unchanged, apart from the skew of \cref{sec:dataflow}.
+Operands and results are exchanged with the DMA as AXI4-Stream transfers of 128-bit beats. One
+beat holds 16 INT8 codes, which is exactly one edge vector of the array (byte 0 is lane 0). An $A$
+beat is one column of an $A$ row tile, and a $B$ beat is one row of a $B$ column tile. The beats can
+therefore enter the array unchanged, apart from the skew described in \cref{sec:dataflow}. The
+stream carries no headers or lengths: its structure follows entirely from the job dimensions.
 
-\paragraph{Input.} All \reg{DIM_MT} ROW packets come first, then the \reg{DIM_NT} COL packets
-(\cref{tab:stream-in}).
+\paragraph{Input.} The input stream of a job consists of packets of two kinds
+(\cref{tab:stream-in}). All \reg{DIM_MT} ROW packets, which carry the row tiles of $A$ with their
+row scales, come first; they are followed by the \reg{DIM_NT} COL packets, which carry the column
+tiles of $B$ with their column scales and bias.
 
 \begin{table}[H]
   \centering
@@ -158,18 +177,21 @@ can therefore go to the array unchanged, apart from the skew of \cref{sec:datafl
   \end{tabularx}
 \end{table}
 
-\paragraph{Output.} For $ct$ (outer) and $rt$ (inner): 16 rows of 4 beats, each row 16 int32
-\qf{16} values. \sig{tlast} is set on the last beat of the job.
+\paragraph{Output.} The output stream follows the tiling order of \cref{sec:tiling}, with the column
+tile $ct$ in the outer loop and the row tile $rt$ in the inner loop. Each tile produces 16 rows of 4
+beats, and each row holds 16 int32 values in \qf{16}. \sig{tlast} is set on the last beat of the
+job.
 
-\paragraph{Padding.} $M$, $N$ and (for context) $K$ are padded to a multiple of 16 with zero codes;
-the PS drops the padded results.
+\paragraph{Padding.} When $M$, $N$ or, for the context product, $K$ is not a multiple of 16, the PS
+pads the operands with zero codes and discards the padded results.
 
 \section{Array Dataflow}
 \label{sec:dataflow}
 
-The array is \textbf{output stationary}: PE $(i,j)$ keeps $C_{ij}$ in its accumulator for the whole
-tile. On every step (\sig{step_en} = 1) each PE adds $a\cdot b$ if both inputs are valid, then
-passes $a$ one PE to the right and $b$ one PE down.
+The array is \textbf{output stationary}~\cite{chen2016eyeriss}: PE $(i,j)$ keeps its result $C_{ij}$ in its accumulator
+for the whole tile, while the operands move through the array. On every step (\sig{step_en} = 1),
+each PE adds $a\cdot b$ to its accumulator if both inputs are valid, then passes $a$ one PE to the
+right and $b$ one PE down.
 
 \paragraph{Why the inputs are skewed.} $A_{ik}$ and $B_{kj}$ must reach PE $(i,j)$ on the same step.
 $A_{ik}$ needs $j$ hops to get there and $B_{kj}$ needs $i$ hops. If a whole beat entered the array
@@ -205,7 +227,12 @@ rules are in \cref{sec:skew}.
 \section{Tiling and On-chip Buffers}
 \label{sec:tiling}
 
-\paragraph{Loop order.} Column tile outer, row tile inner:
+A job is generally larger than the $16\times16$ array, so it is split into tiles. The order in
+which the tiles are computed determines which operand must be kept on chip and how much memory
+traffic the job causes.
+
+\paragraph{Loop order.} The engine iterates over column tiles in the outer loop and over row tiles
+in the inner loop:
 \begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, columns=fullflexible]
 load all ROW packets into a_buffer               # once per job
 for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
@@ -213,12 +240,17 @@ for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
     acc_clear; K steps; 30 flush steps; drain 16 rows -> rescale -> out
 \end{lstlisting}
 
-\paragraph{Why this order.} $A$ is held on chip for the whole job, so every weight byte is read from
-DDR exactly once per job (21.48~MB per sentence, independent of $L$). The opposite order would
-re-read the weights once per row tile and need 3.2~GB/s of weights, the whole HP-port bandwidth.
+\paragraph{Why this order.} With this order, the activation matrix $A$, which is small, is held on
+chip for the whole job, and each weight tile of $B$ is used once and discarded. Every weight byte is
+therefore read from DDR exactly once per job, or 21.48~MB per sentence independently of $L$. The
+opposite order would re-read the weights once per row tile and require 3.2~GB/s of weight traffic,
+which is the whole bandwidth of the HP port.
 
-\paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles (\cref{tab:tile-cycles}),
-measured on the GEMM Tile RTL (\cref{tab:gemm-tile-phases}).
+\paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles, as broken down in
+\cref{tab:tile-cycles}. This figure is measured on the RTL of the GEMM Tile
+(\cref{tab:gemm-tile-phases}). Only the $K$ streaming cycles perform useful work; the other 49
+cycles are a fixed overhead per tile, which is why short products such as the attention scores use
+the array less efficiently.
 
 \begin{table}[H]
   \centering
@@ -240,7 +272,8 @@ measured on the GEMM Tile RTL (\cref{tab:gemm-tile-phases}).
   \end{tabularx}
 \end{table}
 
-\paragraph{Buffers.} \Cref{tab:buffers} lists the on-chip storage.
+\paragraph{Buffers.} \Cref{tab:buffers} lists the on-chip storage that results from this loop
+order.
 
 \begin{table}[H]
   \centering
@@ -263,8 +296,10 @@ measured on the GEMM Tile RTL (\cref{tab:gemm-tile-phases}).
 \section{Performance Budget}
 \label{sec:budget-perf}
 
-\Cref{tab:tile-cost} applies the $K + 49$ cost of \cref{tab:tile-cycles} to one encoder layer at
-$L = 128$.
+The tile cost of \cref{tab:tile-cycles} allows the compute time of the whole model to be estimated
+before the design runs on the board. \Cref{tab:tile-cost} applies the $K + 49$ cycles per tile to
+the products of one encoder layer at $L = 128$, and \cref{tab:latency} extends the result to a
+complete sentence.
 
 \begin{table}[H]
   \centering
@@ -305,24 +340,29 @@ $L = 128$.
   \end{tabularx}
 \end{table}
 
-The PS, not the PL, bounds MVP latency, so the array stays at $16\times16$.
+The estimate shows that the PL engine needs about \SI{71}{\milli\second} per sentence, while the
+operators on the PS need several times longer. In the MVP, the latency is therefore bounded by the
+PS rather than by the PL, and a larger array would not shorten it noticeably; the array is kept at
+$16\times16$.
 
 \section{Scope}
 \label{sec:scope}
 
+The project is divided into a minimum viable product and stretch goals.
 \begin{description}
-  \item[MVP (deadline 2026-12-31)] The GEMM engine of this document, bit-exact, on the board with
-        PYNQ. Quantization, softmax, LayerNorm, GELU, residual, pooling and cosine on the PS.
-  \item[Stretch] Nonlinear operators in the PL (\file{ops/}), pipelining across tiles
-        (\cref{app:open}). Started only after the MVP is measured on the board.
+  \item[MVP (deadline 2026-12-31)] The GEMM engine described in this document, bit-exact with the
+        golden model and running on the board with PYNQ. Quantization, softmax, LayerNorm, GELU,
+        the residual additions, pooling and the cosine run on the PS.
+  \item[Stretch goals] Nonlinear operators in the PL (\file{ops/}) and pipelining across tiles
+        (\cref{app:open}). These are started only after the MVP has been measured on the board.
 \end{description}
 
 \section{Module Status}
 \label{sec:modules}
 
-\Cref{tab:status} lists the modules in dependency order, which is also the order in which they are
-designed and verified. Paths are relative to \file{hw/rtl/}. Update this table in the same commit
-whenever a module's status changes, together with \file{docs/hw/00 - Hardware Index.md}.
+\Cref{tab:status} lists the modules in dependency order, which is also the order in which they
+were designed and verified. For each module, it shows whether the RTL, the testbench and the
+post-route implementation are complete. Paths are relative to \file{hw/rtl/}.
 
 \begin{table}[H]
   \centering
@@ -354,8 +394,8 @@ whenever a module's status changes, together with \file{docs/hw/00 - Hardware In
 \section{Source Tree}
 \label{sec:source-tree}
 
-The RTL directories follow the grouping of \cref{fig:pl-submodules}. Tests in \file{hw/testcases/}
-have one directory per block. A directory is created only when its first file is added.
+The RTL directories follow the grouping of \cref{fig:pl-submodules}, as listed in
+\cref{tab:source-tree}. The tests in \file{hw/testcases/} have one directory per block.
 
 \begin{table}[H]
   \centering

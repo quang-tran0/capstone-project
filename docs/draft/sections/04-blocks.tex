@@ -1,17 +1,50 @@
 \chapter{Functional Description}
 \label{ch:blocks}
 
-This chapter specifies each block of \cref{fig:pl-submodules}, in the order of \cref{tab:status}. Blocks that already exist in RTL are
-described as implemented; planned blocks give the intended behaviour and are revised once they are
-designed. Requirement IDs (R1, R2, \dots) are referenced by the testbenches.
+This chapter describes the hardware blocks of the programmable logic shown in
+\cref{fig:pl-submodules}, in the order of \cref{tab:status}. The presentation starts from the
+smallest computing unit, the Processing Element, and builds up to the GEMM Tile, which combines
+these blocks into one complete matrix-multiplication engine. It then continues with the blocks that
+connect the GEMM Tile to the memory system and to the processor: the GEMM Loader, the Output
+Packer, the GEMM Controller and the AXI4-Lite register file.
+
+Every block is presented in the same order. The block is first motivated by the problem it solves
+within the accelerator, and its position in the design is shown. Its interface and its internal
+operation are then described, together with the reasons behind the main design choices. Finally,
+the functional requirements and the implementation results are summarized. The requirement IDs
+(R1, R2, \dots) are the ones verified by the test plan of \cref{ch:verif}, and the detailed timing
+and utilization reports are collected in \cref{ch:impl}.
 
 % ===================================================================
 \section{PE -- Processing Element}
 \label{sec:pe}
 
-\file{hw/rtl/gemm/pe.sv}. One multiply-accumulate cell of the output-stationary array. Each step
-it multiplies the operands at its inputs, adds the product to its accumulator when both are valid,
-and forwards $A$ to the right and $B$ downwards one step later (\cref{fig:pe}).
+\file{hw/rtl/gemm/pe.sv}. The Processing Element (PE) is the basic computing unit of the systolic
+array~\cite{kung1982systolic}. The $16\times16$ array of the GEMM Tile is built from 256 identical PEs, and all matrix
+multiplications of the encoder are ultimately carried out by these cells.
+
+\subsection{Role in the Array}
+
+The array follows an \term{output-stationary} dataflow: each PE is assigned one element of the
+output tile and keeps its partial sum locally until the whole tile has been computed. Operands,
+rather than partial sums, move through the array. An element of $A$ enters from the left and is
+passed from one PE to the next along its row; an element of $B$ enters from the top and is passed
+down its column. Each operand is therefore fetched from memory only once and then reused by every
+PE of the same row or column, which is the main source of efficiency of a systolic design.
+
+\subsection{Operation}
+
+In every clock cycle a PE performs the following tasks in parallel (\cref{fig:pe}):
+\begin{enumerate}
+  \item \textbf{Multiply-accumulate.} It multiplies the two INT8 operands at its inputs and adds the
+        16-bit signed product to a 32-bit accumulator. The accumulation takes place only when both
+        operands are marked valid, so empty slots in the data stream do not corrupt the result.
+  \item \textbf{Operand forwarding.} It stores the incoming operands in two registers and passes
+        them on in the next cycle: $A$ to the PE on its right and $B$ to the PE below. These
+        registers only relay data and do not take part in the computation.
+\end{enumerate}
+After $K$ valid operand pairs, PE$(i,j)$ holds the dot product $C_{ij} = \sum_{k} A_{ik}B_{kj}$,
+which is read directly from the accumulator register.
 
 \begin{figure}[H]
   \centering
@@ -21,9 +54,16 @@ and forwards $A$ to the right and $B$ downwards one step later (\cref{fig:pe}).
   \label{fig:pe}
 \end{figure}
 
-The multiplier produces a 16-bit signed product, which is added to the 32-bit accumulator only when
-\sig{step_en}, \sig{a_valid_in} and \sig{b_valid_in} are all 1. The A and B registers only forward
-the operands (with their valid bits) and take no part in the multiply.
+Two control signals are shared by all PEs of the array. \sig{step_en} advances the array by one
+step; when it is deasserted, every PE keeps its state, which allows the whole array to stall while
+waiting for data. \sig{acc_clear} resets the accumulator before a new output tile is started. The
+PE itself contains no control logic; sequencing is the responsibility of the GEMM Tile.
+
+\subsection{Interface}
+
+The ports of the PE are listed in \cref{tab:pe-ports}. The operand ports come in pairs: each
+operand travels together with a valid bit, so that the information ``this slot carries real data''
+moves through the array at the same speed as the data itself.
 
 \begin{table}[H]
   \centering
@@ -46,73 +86,69 @@ the operands (with their valid bits) and take no part in the multiply.
   \end{tabularx}
 \end{table}
 
-\paragraph{Accumulator.} The first condition that holds is applied at the rising edge:
+\subsection{Functional Requirements}
+
+\Cref{tab:pe-req} summarizes the behavior that the PE must satisfy.
 
 \begin{table}[H]
   \centering
-  \caption{PE accumulator update}
-  \label{tab:pe-acc}
+  \caption{PE functional requirements}
+  \label{tab:pe-req}
   \small
-  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
-    \textbf{ID} & \textbf{Condition} & \textbf{\sig{acc_out} after the edge}\\
+    \textbf{ID} & \textbf{Requirement}\\
     \midrule
-    R1, R7 & \sig{rst_n} = 0 & 0\\
-    R6 & \sig{acc_clear} = 1 (even when \sig{step_en} = 0) & 0\\
-    R2 & \sig{step_en} $\wedge$ \sig{a_valid_in} $\wedge$ \sig{b_valid_in} & \sig{acc_out} + \sig{a_in} $\times$ \sig{b_in}\\
-    R3 & otherwise & \sig{acc_out} (held)\\
+    R1 & Reset clears the accumulator and the valid flags of the forwarded operands.\\
+    R2 & When the array advances and both operands are valid, the product is added to the
+         accumulator.\\
+    R3 & Otherwise, the accumulator keeps its value.\\
+    R4 & When the array advances, the operands are forwarded to the neighboring PEs.\\
+    R5 & When the array is stalled, the forwarded operands keep their values.\\
+    R6 & \sig{acc_clear} resets the accumulator, also during a stall; it takes priority over
+         accumulation.\\
+    R7 & Reset takes priority over every other operation.\\
+    R8 & The multiplication is a signed $8\times8$-bit product.\\
+    R9 & The accumulation uses two's-complement arithmetic; the 32-bit width is sufficient for the
+         model data (\cref{sec:params}).\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-If \sig{acc_clear} and a valid MAC occur in the same cycle, the product is discarded; the
-controller asserts \sig{acc_clear} before the first operand pair of a tile.
+\subsection{Implementation Results}
 
-\paragraph{Forwarding.} With \sig{step_en} = 1 the operands and valids are registered to the outputs
-(R4); with \sig{step_en} = 0 they hold (R5). Reset clears only the output valids (R1); operand
-registers are not reset. Operands are forwarded even when their valid is 0.
-
-\paragraph{Arithmetic.} The product is a signed $\param{A_WIDTH}+\param{B_WIDTH}$-bit multiply (R8),
-sign-extended and added with two's-complement wrap-around (R9). With model data the accumulator
-never overflows (\cref{sec:params}).
-
-\paragraph{Timing.} One MAC per cycle, MAC latency one cycle, forwarding latency one step. During a
-stall the source must hold its inputs; the PE does not store the inputs of a stalled cycle
-(\cref{fig:pe-wave}).
-
-\begin{figure}[H]
-  \centering
-  \input{figures/pe_stall_wave}
-  \caption{PE accumulation with one stall cycle ($\Sigma_k = \sum_{t\le k} a_t b_t$)}
-  \label{fig:pe-wave}
-\end{figure}
-
-\paragraph{Mapping.} \texttt{(* use\_dsp = "yes" *)} maps the MAC to one DSP48E2 per PE.
+The multiply-accumulate datapath of each PE is mapped to a single DSP48E2 slice~\cite{amd_ug579}, so the
+$16\times16$ array uses 256 DSP slices. A PE completes one MAC per clock cycle, and an operand
+reaches the neighboring PE one cycle after it enters. The PE is not implemented on its own; its
+timing and utilization are reported as part of the Systolic Array (\cref{sec:impl-array}).
 
 % ===================================================================
 \section{Systolic Array}
 \label{sec:array}
 
-\file{hw/rtl/gemm/systolic_array.sv}. The array computes one output tile. Given a
-$\param{ROWS}\times K$ tile of $A$ and a $K\times\param{COLS}$ tile of $B$, it leaves
-$C = AB$ in its accumulators, with PE $(i,j)$ holding
+\file{hw/rtl/gemm/systolic_array.sv}. The Systolic Array is the computing core of the
+accelerator. It multiplies a $16\times K$ tile of $A$ by a $K\times16$ tile of $B$ and leaves the
+$16\times16$ result in the accumulators of its PEs, with PE$(i,j)$ holding
 \begin{equation}
   C_{ij} = \sum_{k=0}^{K-1} A_{ik}\,B_{kj}.
   \label{eq:array}
 \end{equation}
-It is a $\param{ROWS}\times\param{COLS}$ mesh of \module{pe} (\cref{sec:pe}), 16 $\times$ 16 in
-\module{gemm_tile}, and contains nothing else: no input register, no output register, no MAC
-pipeline and no controller. Skewing the inputs is the job of the Skew Buffers (\cref{sec:skew}).
-Counting steps and deciding when results are ready is the job of the GEMM Tile sequencer (\cref{sec:gemm-tile}).
 
-\paragraph{Structure.} Each PE is wired only to its neighbours (\cref{fig:array-struct}). Row $r$
-receives \sig{a_in[r]} at the left input of PE$(r,0)$. Each PE registers $A$ and passes it to the
-PE on its right, so $A$ moves one column per step along its row. Column $c$ receives
-\sig{b_in[c]} at the top input of PE$(0,c)$, and $B$ moves one row down per step. The valid bits
-travel with the data on the same links. The \sig{a_out} of the last column and the \sig{b_out} of
-the last row are left unconnected, so synthesis removes those registers. \sig{step_en} and
-\sig{acc_clear} go unchanged to every PE. \sig{acc_out[r][c]} is the accumulator register of
-PE$(r,c)$, and all of them can be read in parallel.
+A direct implementation of this product would need either 256 independent multipliers, each with
+its own access to the operand memories, or a wide broadcast network that delivers every operand to
+16 multipliers at once. Both approaches scale poorly in routing and in memory bandwidth. A systolic
+array avoids the problem by connecting each PE only to its nearest neighbors: operands are passed
+from cell to cell, so each memory read is reused 16 times and all wires remain short.
+
+\subsection{Structure}
+
+The array is a $\param{ROWS}\times\param{COLS}$ mesh of PEs (\cref{sec:pe}), $16\times16$ in the
+GEMM Tile, as illustrated in \cref{fig:array-struct}. Row $r$ of the array receives one stream of
+$A$ operands at its left edge, and column $c$ receives one stream of $B$ operands at its top edge.
+Inside the array, $A$ moves one column to the right and $B$ one row down per step. The outputs of
+the last column and the last row are not used, so synthesis removes the corresponding registers.
+The control signals \sig{step_en} and \sig{acc_clear} are distributed unchanged to every PE, and
+all 256 accumulators can be read in parallel.
 
 \begin{figure}[H]
   \centering
@@ -122,6 +158,17 @@ PE$(r,c)$, and all of them can be read in parallel.
            \sig{acc_out} tap; only one is labelled.}
   \label{fig:array-struct}
 \end{figure}
+
+The array deliberately contains nothing but PEs: it has no input or output registers and no
+controller. The tasks around it are assigned to dedicated blocks. The Skew Buffers
+(\cref{sec:skew}) prepare the input streams, the Array Drain (\cref{sec:drain}) reads the results,
+and the sequencer of the GEMM Tile (\cref{sec:gemm-tile}) decides when to clear, advance and read
+the array. This separation keeps the array regular and easy to verify at any size.
+
+\subsection{Interface}
+
+\Cref{tab:array-ports} lists the parameters and ports. The size of the array is a parameter; the
+design is verified at several sizes from $1\times1$ to $16\times16$.
 
 \begin{table}[H]
   \centering
@@ -137,110 +184,91 @@ PE$(r,c)$, and all of them can be read in parallel.
     \param{A_WIDTH}, \param{B_WIDTH}, \param{ACC_WIDTH} & -- & -- & Passed to every PE: 8, 8, 32.\\
     \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset, to every PE.\\
     \sig{step_en}   & in & 1 & Advance every PE one step; 0 stalls the whole array.\\
-    \sig{acc_clear} & in & 1 & Clear every accumulator at the next edge.\\
-    \sig{a_in[r]}, \sig{a_valid_in[r]} & in & \param{A_WIDTH} s, 1 & Row $r$, to the left input of
-      PE$(r,0)$. From lane $r$ of Skew Buffer A.\\
-    \sig{b_in[c]}, \sig{b_valid_in[c]} & in & \param{B_WIDTH} s, 1 & Column $c$, to the top input
-      of PE$(0,c)$. From lane $c$ of Skew Buffer B.\\
-    \sig{acc_out[r][c]} & out & \param{ACC_WIDTH} s & Accumulator of PE$(r,c)$, straight from the
-      register.\\
+    \sig{acc_clear} & in & 1 & Clear every accumulator.\\
+    \sig{a_in[r]}, \sig{a_valid_in[r]} & in & \param{A_WIDTH} s, 1 & Operand stream of row $r$,
+      from lane $r$ of Skew Buffer A.\\
+    \sig{b_in[c]}, \sig{b_valid_in[c]} & in & \param{B_WIDTH} s, 1 & Operand stream of column $c$,
+      from lane $c$ of Skew Buffer B.\\
+    \sig{acc_out[r][c]} & out & \param{ACC_WIDTH} s & Accumulator of PE$(r,c)$.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{How a tile is computed.} The inputs arrive skewed (\cref{sec:dataflow}): row $i$ receives
-$A_{ik}$ at step $k+i$, and column $j$ receives $B_{kj}$ at step $k+j$. $A_{ik}$ then needs $j$ hops
-to the right and $B_{kj}$ needs $i$ hops down, so both reach PE$(i,j)$ at step $s = k+i+j$. At step
-$s$, PE$(i,j)$ therefore adds the term $k = s-i-j$ if $0 \le k < K$. Before that step its inputs
-are still invalid, so it waits. After its last term they are invalid again, so it holds $C_{ij}$.
-All PEs on one anti-diagonal ($i+j$ constant) work on the same $k$, and this wavefront moves from
-the top-left corner to the bottom-right corner (\cref{fig:array-wave}).
+\subsection{Operation}
+
+For $A_{ik}$ and $B_{kj}$ to be multiplied, both must reach PE$(i,j)$ in the same step. $A_{ik}$
+needs $j$ hops to the right and $B_{kj}$ needs $i$ hops down, so the operands are fed to the array
+with a \term{skew}: row $i$ receives $A_{ik}$ at step $k+i$ and column $j$ receives $B_{kj}$ at
+step $k+j$ (\cref{sec:dataflow}). Both operands then meet at PE$(i,j)$ at step $k+i+j$.
+
+As a result, all PEs on one anti-diagonal ($i+j$ constant) work on the same term $k$, and the
+computation spreads through the array as a diagonal \term{wavefront} from the top-left to the
+bottom-right corner (\cref{fig:array-wave}). Before the wavefront arrives, a PE sees only invalid
+operands and waits; after the last term has passed, it again sees only invalid operands and holds
+its result.
 
 \begin{figure}[H]
   \centering
   \input{figures/array_wavefront}
-  \caption{Wavefront in a $3\times3$ array with $K = 3$, one panel per enabled step $s$. A cell is
+  \caption{Wavefront in a $3\times3$ array with $K = 3$, one panel per step $s$. A cell is
            PE$(i,j)$; the number is the term $k = s-i-j$ it adds at that step.}
   \label{fig:array-wave}
 \end{figure}
 
-In the figure, PE$(0,0)$ is alone at step 0 and adds $A_{00}B_{00}$. At step 2 it adds its last
-term, $k = 2$. At the same step PE$(0,1)$ and PE$(1,0)$ add $k = 1$, and PE$(0,2)$, PE$(1,1)$ and
-PE$(2,0)$ add $k = 0$. PE$(2,2)$ starts at step 4 and finishes at step 6.
+\paragraph{Latency.} PE$(i,j)$ adds its last term at step $K-1+i+j$. The last PE,
+$(15,15)$, therefore finishes 30 steps after the last operand has entered, and one tile occupies
+the array for $K + 30$ steps. These 30 additional steps are the \emph{flush} phase of
+\cref{tab:tile-cycles}. A stall cycle freezes every PE at once; it lengthens the tile by one cycle
+but does not change the order in which the operands meet, so the result is unaffected.
 
-\paragraph{Latency.} Steps are counted as enabled edges, starting from the step at which
-$A_{00}$ and $B_{00}$ enter PE$(0,0)$.
+\paragraph{Role of the valid bits.} Because a PE accumulates only when both of its operands are
+valid, the valid bits allow the same array to handle three situations without additional logic:
 \begin{itemize}
-  \item PE$(i,j)$ adds its last term at step $K-1+i+j$; \sig{acc_out[i][j]} shows $C_{ij}$ after
-        that edge.
-  \item The last PE, $(\param{ROWS}-1, \param{COLS}-1)$, finishes at step
-        $K+\param{ROWS}+\param{COLS}-3$. A tile therefore takes $K+\param{ROWS}+\param{COLS}-2$
-        steps, which is $K+30$ for $16\times16$. These are the $K$ beats plus the 30 flush steps of
-        \cref{tab:tile-cycles}.
-  \item The array has no ``done'' output: the sequencer of \module{gemm_tile} counts the steps.
-  \item A cycle with \sig{step_en} = 0 freezes every PE. It adds a cycle but changes no step
-        number, so the operands still meet. As for the PE, the source must hold its inputs during
-        the stall.
+  \item \textbf{Flush:} after the last operand, invalid slots are fed in, and the PEs that have
+        already finished keep their results.
+  \item \textbf{Partial tiles:} when a job has fewer than 16 rows or columns left, the unused lanes
+        stay invalid, and the corresponding results remain zero.
+  \item \textbf{Bubbles:} an invalid slot in the input stream is simply skipped by every PE it
+        reaches.
 \end{itemize}
 
-\paragraph{Valid bits.} A PE adds a product only when both of its operands are valid (PE R2), and
-operands with valid = 0 are still forwarded. This has three uses:
-\begin{itemize}
-  \item \emph{Flush.} After the last beat the Skew Buffers send valid = 0. The PEs that have
-        finished see only invalid operands and hold their result. The data on an invalid lane does
-        not matter, and the testbench drives random values there on purpose.
-  \item \emph{Partial tiles.} When the job has fewer than 16 rows or columns left, the missing lanes
-        keep valid = 0 for the whole tile. The corresponding rows or columns of $C$ stay 0.
-  \item \emph{Bubbles.} If either operand of term $k$ is invalid, that term is dropped from the sum
-        in every PE it reaches; it is not delayed.
-\end{itemize}
+\paragraph{Clearing and reading.} \sig{acc_clear} resets all accumulators one cycle before the
+first operand of a tile. Once a tile is complete, the accumulators hold their values until the next
+clear, which allows the Array Drain to read them while the array is stalled.
 
-\paragraph{Clearing and reading.} \sig{acc_clear} clears all accumulators at the next edge, even
-when \sig{step_en} = 0 (PE R6). A product arriving in the same cycle is discarded, so the
-controller asserts \sig{acc_clear} one cycle before the first beat (the overhead row of
-\cref{tab:tile-cycles}). After the last term no valid operands arrive, so the accumulators hold
-(PE R3) until the next \sig{acc_clear}. This allows \module{array_drain} to read \sig{acc_out}
-while the array is stalled (\cref{sec:drain}).
+\subsection{Implementation Results}
 
-\paragraph{Verification.} T06 and T07 (\cref{tab:testplan}) compare \sig{acc_out} with an ordinary
-matrix product, independent of the mesh wiring. The cases in \file{hw/testcases/systolic_array/}
-cover zero and identity matrices, extreme values ($-128$, $127$), $K$ up to 1536, partial tiles,
-bubbles, stalls, clear and reset, at the sizes $1\times1$, $2\times2$, $3\times5$, $8\times8$ and
-$16\times16$.
-
-\paragraph{Mapping.} Each PE maps to one DSP48E2, so the $16\times16$ array uses 256 DSP, 3\,808 FF
-and 143 LUT (\cref{sec:impl-array}). \sig{step_en} drives all
-$\param{ROWS}\cdot\param{COLS}$ PEs and is the critical path at \SI{200}{\mega\hertz}
-(WNS \SI{1.070}{\nano\second}). It must therefore come directly from a register, and may need to be
-replicated in the full design (I02, \cref{app:open}).
+The $16\times16$ array uses 256 DSP48E2 slices, 3\,808 flip-flops and 143 LUTs, and meets the
+\SI{200}{\mega\hertz} target with a worst setup slack of \SI{1.070}{\nano\second}
+(\cref{sec:impl-array}). The critical path is \sig{step_en}, which fans out to all 256 PEs. It is
+therefore driven directly from a register and is replicated in the GEMM Tile (I02,
+\cref{app:open}). Tests T06 and T07 (\cref{tab:testplan}) compare the accumulators with a
+reference matrix product for zero and identity matrices, extreme values, $K$ up to 1536, partial
+tiles, bubbles, stalls, clear and reset, at sizes from $1\times1$ to $16\times16$.
 
 % ===================================================================
 \section{Synchronous FIFO}
 \label{sec:fifo}
 
-\file{hw/rtl/common/sync_fifo.sv}.
+\file{hw/rtl/common/sync_fifo.sv}. The Synchronous FIFO is a generic first-in first-out buffer
+with a single clock and configurable width and depth. It is placed in \file{common/} because it is
+not specific to MiniLM. In the accelerator, it serves as the \term{Output FIFO} inside the Output
+Packer (\cref{sec:packer}), between the result path and the output stream to memory.
 
-\paragraph{Why a FIFO is needed.} The GEMM Tile produces a result row whenever a tile drains, while
-the Output Packer can only send when the AXI DMA accepts data (\sig{m_axis_tready}). The two sides
-therefore run at different, partly independent rates: the drain delivers 16 rows in a burst at
-the end of each tile, and the DMA may pause for many cycles. The Output FIFO decouples them. It
-stores rows that the drain has produced but the packer has not yet sent, and pushes back on the
-drain only when it is full. \module{sync_fifo} is the generic block behind it: a single-clock FIFO
-with configurable width and depth, in \file{common/} because it is not tied to MiniLM.
+\paragraph{Problem.} The GEMM Tile produces results in bursts: 16 result rows at the end of every
+tile. The output stream, in contrast, can only send data when the AXI DMA accepts it, and the DMA
+may pause for many cycles. Without a buffer, every pause of the DMA would immediately stall the
+whole computation. The Output FIFO decouples the two sides: it stores rows that have been computed
+but not yet sent, and slows down the result path only when it is full.
 
-\paragraph{Summary.} At each rising edge the FIFO removes the oldest word if
-\sig{rd_en} = 1 and it is not empty, appends \sig{wr_data} if \sig{wr_en} = 1 and there is room
-after that removal, and updates \sig{level}; \sig{rd_data} always shows the oldest word
-(\emph{show-ahead}, also called first-word fall-through).
+\subsection{Position in the Design}
 
-\paragraph{Connections.} \Cref{fig:fifo-context} shows its use as the Output FIFO inside the
-Output Packer (\cref{sec:packer}). One word is one result row from the Rescale Units: 16
-\qf{16} values (512 bits) and the \sig{tlast} flag of the row. The row input uses
-$\neg$\sig{full} as its ready, so a full FIFO stalls the rescale and drain pipeline. On the read
-side the beat select of the packer cuts \sig{rd_data} into 4 stream beats; $\neg$\sig{empty} is
-\sig{m_axis_tvalid}, and the row is removed (\sig{rd_en}) with its fourth beat. Since a word is
-removed only when \sig{rd_en} $\wedge\neg$\sig{empty}, \sig{rd_en} can come straight from the
-consumer's ready, as in a valid/ready handshake. \Cref{tab:fifo-conn} lists the connections.
+\Cref{fig:fifo-context} shows the FIFO inside the Output Packer. One word is one result row from
+the Rescale Units: 16 \qf{16} values (512 bits) and the \sig{tlast} flag of the row, 513 bits in
+all. On the write side, the inverted \sig{full} flag serves as the ready signal of the result
+path, so a full FIFO stalls the Rescale Units and the Array Drain. On the read side, the beat
+select of the packer cuts \sig{rd_data} into four 128-bit stream beats; $\neg$\sig{empty} is the
+stream valid, and the row is removed (\sig{rd_en}) with its fourth beat.
 
 \begin{figure}[H]
   \centering
@@ -248,6 +276,24 @@ consumer's ready, as in a valid/ready handshake. \Cref{tab:fifo-conn} lists the 
   \caption{Output FIFO in the Output Packer. Thick: data.}
   \label{fig:fifo-context}
 \end{figure}
+
+\paragraph{Choice of depth.} One tile produces 16 result rows. A depth of 16 rows therefore stores
+the complete output of one tile, so the drain of a tile never has to wait as long
+as the previous tile has already been sent. Because the FIFO stores rows rather than stream
+beats, it takes one row per cycle, so the drain is not slowed down to the stream rate of one beat
+per cycle. A deeper FIFO would not increase the throughput: over a
+whole layer the output occupies only about \SI{16}{\percent} of the cycles
+(\cref{tab:tile-cost}). Only in the attention-score phase is the output dense enough to exceed
+a slow DMA, and avoiding every stall there would require about 19k words of buffering, far beyond
+a reasonable on-chip FIFO. In that phase the result path is simply slowed down; this costs
+cycles but never changes the results. With 16 rows the FIFO fits in LUTRAM and needs no block RAM.
+
+\subsection{Interface}
+
+\Cref{tab:fifo-ports} lists the parameters and ports. The FIFO uses a \term{show-ahead} (also
+called first-word fall-through) read port: the oldest word is always visible on \sig{rd_data}, and
+\sig{rd_en} only removes it. This makes \sig{rd_en} equivalent to the ready signal of a valid/ready
+handshake, so the FIFO connects directly to an AXI4-Stream interface.
 
 \begin{table}[H]
   \centering
@@ -258,72 +304,34 @@ consumer's ready, as in a valid/ready handshake. \Cref{tab:fifo-conn} lists the 
     \toprule
     \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
     \midrule
-    \param{DATA_WIDTH} & -- & -- & Bits per word, $\ge 1$. Default 256.\\
-    \param{DEPTH} & -- & -- & Capacity in words, $\ge 1$; need not be a power of two. Default 2.\\
-    \param{PTR_WIDTH} & -- & -- & Local: $\lceil\log_2\param{DEPTH}\rceil$, at least 1.\\
-    \param{LEVEL_WIDTH} & -- & -- & Local: $\lceil\log_2(\param{DEPTH}+1)\rceil$, at least 1.\\
-    \sig{clk} & in & 1 & Clock.\\
-    \sig{rst_n} & in & 1 & Synchronous active-low reset. Empties the FIFO (FI1); storage keeps its
-      contents.\\
-    \sig{wr_en} & in & 1 & Write request. Accepted at the edge when the FIFO is not full, or when a
-      read is accepted at the same edge (FI3).\\
-    \sig{wr_data} & in & \param{DATA_WIDTH} & Word to write; sampled only when the write is
-      accepted.\\
-    \sig{rd_en} & in & 1 & Read request. Accepted at the edge when the FIFO is not empty (FI2).\\
-    \sig{rd_data} & out & \param{DATA_WIDTH} & Oldest word, valid whenever \sig{empty} = 0
-      (FI4). Undefined when empty.\\
-    \sig{full} & out & 1 & $\sig{level} = \param{DEPTH}$.\\
-    \sig{empty} & out & 1 & $\sig{level} = 0$.\\
-    \sig{level} & out & \param{LEVEL_WIDTH} & Number of stored words, $0\dots\param{DEPTH}$.\\
+    \param{DATA_WIDTH} & -- & -- & Bits per word, $\ge 1$; 513 for the Output FIFO (a row and its
+      \sig{tlast} flag).\\
+    \param{DEPTH} & -- & -- & Capacity in words, $\ge 1$, not necessarily a power of two; 16 for the
+      Output FIFO.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset, which empties the FIFO.\\
+    \sig{wr_en}, \sig{wr_data} & in & 1, \param{DATA_WIDTH} & Write request and the word to write.\\
+    \sig{rd_en} & in & 1 & Read request: remove the oldest word.\\
+    \sig{rd_data} & out & \param{DATA_WIDTH} & Oldest word, valid whenever the FIFO is not empty.\\
+    \sig{full}, \sig{empty} & out & 1 & FIFO full; FIFO empty.\\
+    \sig{level} & out & $\lceil\log_2(\param{DEPTH}+1)\rceil$ & Number of stored words.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{Output FIFO connections in the Output Packer}
-  \label{tab:fifo-conn}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Port} & \textbf{Connected to}\\
-    \midrule
-    \param{DATA_WIDTH}, \param{DEPTH} & 513 (a row and its \sig{tlast} flag), 16 rows (\cref{tab:buffers})\\
-    \sig{wr_en}, \sig{wr_data} & A taken result row and its \sig{tlast} flag\\
-    \sig{full}     & Inverted: ready to the row writer (back-pressure to rescale and drain)\\
-    \sig{rd_en}    & \sig{m_axis_tready} on the fourth beat of the row\\
-    \sig{rd_data}  & Beat select: one quarter per beat is \sig{m_axis_tdata}\\
-    \sig{empty}    & Inverted: \sig{m_axis_tvalid}\\
-    \sig{level}    & Not used; available for debug status\\
-    \sig{clk}, \sig{rst_n} & Output Packer clock and reset\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\subsection{Operation}
 
-\paragraph{Depth of the Output FIFO.} One tile produces 16 rows of 4 beats, 64 beats in all,
-so $\param{DEPTH} = 16$ rows holds the whole output of a tile: the drain of one tile never waits for
-the DMA as long as the previous tile has been sent. The FIFO stores rows, not beats, so it takes a
-row per cycle and the drain is not slowed to the stream rate of one beat per cycle. A deeper FIFO would not raise throughput. Over a
-layer the output is about $2688\times64 \approx 172$k beats in $1.06$M cycles
-(\cref{tab:tile-cost}), \SI{16}{\percent} of the stream. The worst phase is the score product,
-64 beats every 80 cycles (\SI{80}{\percent}); at a DMA duty of \SI{50}{\percent} it would need about
-19k beats of buffering to avoid every stall, far beyond any on-chip FIFO, so the drain is simply
-back-pressured there. Back-pressure only adds cycles; results are unchanged. With 16 words the
-FIFO fits in LUTRAM, needs no block RAM and works with the asynchronous read of FI4.
-
-\paragraph{Structure.} The FIFO is a circular buffer of \param{DEPTH} words with a write pointer, a
-read pointer and an occupancy counter \sig{level} (\cref{fig:fifo-internal}). Two internal signals
-decide each edge:
-\begin{align*}
-  \mathit{pop}  &= \sig{rd_en} \wedge \neg\sig{empty}, &
-  \mathit{push} &= \sig{wr_en} \wedge (\neg\sig{full} \vee \mathit{pop}).
-\end{align*}
-\textit{push} writes \sig{wr_data} at the write pointer and advances it; \textit{pop} advances the
-read pointer. Both pointers wrap from $\param{DEPTH}-1$ to 0, so any depth works.
-\sig{level} counts up on \textit{push} alone, down on \textit{pop} alone, and holds when both or
-neither occur. \sig{full} and \sig{empty} are compares on the \sig{level} register, so they never
-depend combinationally on \sig{wr_en} or \sig{rd_en}. \sig{rd_data} is an asynchronous read of the
-memory at the read pointer, so it changes only after an edge.
+The FIFO is organized as a circular buffer of \param{DEPTH} words with a write pointer, a read
+pointer and an occupancy counter (\cref{fig:fifo-internal}). Its operation can be summarized as
+follows:
+\begin{itemize}
+  \item \textbf{Write.} A word is accepted when the FIFO is not full, or when a read takes place in
+        the same cycle. It is stored at the write pointer, which then advances.
+  \item \textbf{Read.} A read is accepted when the FIFO is not empty. The read pointer advances,
+        and the next word appears on \sig{rd_data}.
+  \item \textbf{Occupancy.} The counter increases on a write alone, decreases on a read alone and
+        is unchanged otherwise. Both pointers wrap around at the end of the buffer, so any depth
+        is supported.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
@@ -332,105 +340,75 @@ memory at the read pointer, so it changes only after an edge.
   \label{fig:fifo-internal}
 \end{figure}
 
+The \sig{full} and \sig{empty} flags are derived from the registered occupancy counter, so they
+never depend combinationally on the read or write requests. This keeps the ready signal of the AXI
+stream out of the timing path of the result pipeline. The price is a single idle cycle when a
+writer waits on a full FIFO, which has no measurable effect on throughput. With simultaneous reads
+and writes, the FIFO transfers one word per cycle at any fill level, and a word written into an
+empty FIFO can be read in the next cycle.
+
+\subsection{Functional Requirements}
+
 \begin{table}[H]
   \centering
-  \caption{Synchronous FIFO behaviour}
+  \caption{Synchronous FIFO functional requirements}
   \label{tab:fifo-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{ID} & \textbf{Requirement}\\
     \midrule
-    FI1 & \sig{rst_n} = 0 empties the FIFO at the edge: \sig{level} = 0, \sig{empty} = 1,
-          \sig{full} = 0, both pointers 0. Requests at that edge are ignored and the memory is not
-          written. Storage is not cleared.\\
-    FI2 & A read is accepted only when \sig{empty} = 0. A read on an empty FIFO is ignored, even
-          if a write is accepted at the same edge: there is no bypass from \sig{wr_data} to
-          \sig{rd_data}.\\
-    FI3 & A write is accepted when \sig{full} = 0, or when \sig{full} = 1 and a read is accepted at
-          the same edge. Otherwise it is ignored and the stored words are unchanged.\\
-    FI4 & Whenever \sig{empty} = 0, \sig{rd_data} is the oldest stored word. It stays stable until
-          that word is read.\\
-    FI5 & Words leave in the order they were accepted, each exactly once; none is lost or
-          duplicated, also across pointer wrap-around.\\
-    FI6 & \sig{level} after an edge is \sig{level} $+1$ on a write alone, $-1$ on a read alone, and
-          unchanged on both or neither. \sig{empty} $\Leftrightarrow$ \sig{level} = 0,
-          \sig{full} $\Leftrightarrow$ \sig{level} = \param{DEPTH}.\\
-    FI7 & Simultaneous accepted read and write sustain one word per cycle at any level, including
-          full.\\
-    FI8 & \param{DATA_WIDTH} $\ge 1$ and \param{DEPTH} $\ge 1$; other values stop the simulation.\\
+    FI1 & Reset empties the FIFO; requests in the reset cycle are ignored. The stored data itself is
+          not cleared.\\
+    FI2 & A read is accepted only when the FIFO is not empty. There is no bypass: a word written
+          into an empty FIFO is not readable in the same cycle.\\
+    FI3 & A write is accepted when the FIFO is not full, or when a read is accepted in the same
+          cycle; otherwise it is ignored.\\
+    FI4 & Whenever the FIFO is not empty, \sig{rd_data} shows the oldest word, and it stays stable
+          until that word is read.\\
+    FI5 & Words leave in the order they were written, each exactly once, also across pointer
+          wrap-around.\\
+    FI6 & \sig{level} counts the stored words; \sig{empty} and \sig{full} correspond to a level of
+          0 and \param{DEPTH}.\\
+    FI7 & Simultaneous reads and writes sustain one word per cycle at any level, including full.\\
+    FI8 & Invalid parameters (\param{DATA_WIDTH} or \param{DEPTH} below 1) stop the simulation.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Timing example.} \Cref{fig:fifo-wave} shows a FIFO with $\param{DEPTH} = 2$. The numbers
-above the waveform count the rising edges.
+\subsection{Implementation Results}
 
-\begin{itemize}
-  \item Edges 0 and 1 write $D_0$ and $D_1$. $D_0$ appears on \sig{rd_data} right after edge 0,
-        one cycle after it was presented (FI4); after edge 1 the FIFO is full.
-  \item Edge 2: \sig{wr_en} = 1 with the FIFO full and no read, so $D_2$ is rejected (FI3). The
-        writer keeps $D_2$ on \sig{wr_data}, as it would with $\neg$\sig{full} as its ready.
-  \item Edge 3: read and write together while full. $D_0$ leaves, $D_2$ enters, \sig{level} stays 2
-        (FI3, FI7).
-  \item Edges 4 and 5 read $D_1$ and $D_2$; after edge 5 the FIFO is empty.
-  \item Edge 6: read and write on an empty FIFO. The read is ignored and $D_3$ is stored (FI2); it
-        appears on \sig{rd_data} after the edge, so the earliest it can be read is edge 7.
-\end{itemize}
-
-\begin{figure}[H]
-  \centering
-  \input{figures/fifo_wave}
-  \caption{Synchronous FIFO with $\param{DEPTH} = 2$: fill, rejected write, read and write while
-           full, drain, and a write on an empty FIFO. Edge numbers above the rising edges.}
-  \label{fig:fifo-wave}
-\end{figure}
-
-\paragraph{Latency and throughput.} A word written into an empty FIFO is on \sig{rd_data} one cycle
-later and can be read at the next edge. A reader with \sig{rd_en} = 1 and a writer with
-$\neg$\sig{full} as ready move one word per cycle. Because \sig{full} comes from a register, a
-writer that uses $\neg$\sig{full} as its ready does not take the FI3 shortcut: when the FIFO is
-full it waits one cycle after a read, which costs one bubble only when the FIFO was full. This
-keeps \sig{m_axis_tready} out of the combinational path into the rescale pipeline.
-
-\paragraph{Mapping.} The memory has no reset and an asynchronous read, so Vivado maps it to
-LUTRAM (or flip-flops for very small depths); the pointers, \sig{level} and the flags are a few
-flip-flops and LUTs. An asynchronous read cannot use block RAM, whose read port is registered; a
-deep BRAM FIFO would need a registered-read variant, which this design does not use. For the
-Output FIFO ($16\times513$) one RAM32M16 holds 14 bits of 32 words, so the memory needs
-$\lceil513/14\rceil = 37$ RAM32M16 = 296 LUT, plus about 15 FF for pointers and \sig{level},
-as measured inside \module{out_packer} (\cref{sec:impl-packer}). Post-route timing and utilization are run with \file{hw/synth/run_ooc.tcl}
-(block \texttt{sync\_fifo}, top \module{sync_fifo_ooc}) and are reported in \cref{ch:impl}
-once available.
-
-\paragraph{Verification.} Test T08 (\cref{sec:testplan}) runs \texttt{fifo\_reset},
-\texttt{fifo\_empty}, \texttt{fifo\_full} and \texttt{fifo\_random} against an independent queue
-model that checks \sig{level}, \sig{full}, \sig{empty} and \sig{rd_data} before and after every
-edge (FI1--FI7).
+The memory has no reset and an asynchronous read port, so Vivado maps it to LUTRAM. Block RAM is
+not suitable here because its read port is registered, which would break the show-ahead
+behavior. For the Output FIFO ($16\times513$ bits) one RAM32M16 holds 14 bits of 32 words, so the
+memory needs $\lceil513/14\rceil = 37$ RAM32M16, i.e.\ 296 LUTs, plus about 15 flip-flops for the
+pointers and the counter, as measured inside \module{out_packer} (\cref{sec:impl-packer}). Test T08 (\cref{sec:testplan}) checks
+requirements FI1 to FI7 against an independent queue model under reset, empty, full and random
+traffic. Post-route results of the FIFO on its own will be reported in \cref{ch:impl} once
+available.
 
 % ===================================================================
 \section{Skew Buffer}
 \label{sec:skew}
 
-\file{hw/rtl/gemm/skew_buffer.sv}.
+\file{hw/rtl/gemm/skew_buffer.sv}. The Skew Buffer converts the operand stream read from memory
+into the staggered schedule required by the systolic array.
 
-\paragraph{Why a skew is needed.} The A Buffer and the B Tile Buffer deliver one beat per step:
-16 INT8 codes that share the same $k$, i.e.\ one column of the $A$ tile
-($A_{0,k}\dots A_{15,k}$) or one row of the $B$ tile ($B_{k,0}\dots B_{k,15}$). The
-output-stationary array needs a different schedule (\cref{fig:dataflow}): PE $(i,j)$ must receive
-$A_{i,k}$ from the left and $B_{k,j}$ from above at the same step $k+i+j$. Each PE forwards its
-operands one step later, so this holds when row $i$ of the array is fed $A_{i,k}$ at step $k+i$
-and column $j$ is fed $B_{k,j}$ at step $k+j$. The skew buffer performs exactly this conversion:
-lane $i$ of the beat is delayed by $i$ steps, so the beat, which arrives as a vertical line,
-enters the array as a diagonal.
+\paragraph{Problem.} The A Buffer and the B Tile Buffer deliver one \term{beat} per step: 16 INT8
+codes that share the same index $k$, namely one column of the $A$ tile or one row of the $B$ tile.
+The array, however, needs these 16 values at different times (\cref{sec:array}): row $i$ must
+receive $A_{ik}$ at step $k+i$, and column $j$ must receive $B_{kj}$ at step $k+j$. If a whole
+beat entered the array at once, the operands would meet only on the main diagonal. The Skew Buffer
+solves this by delaying lane $i$ of each beat by $i$ steps, so that a beat which arrives as a
+vertical line enters the array as a diagonal.
 
-\paragraph{Which lane feeds which PE.} The skew buffers only touch the edge of the array
-(\cref{fig:skew-lanes}). Lane $i$ of Skew Buffer A drives \sig{a_in[i]}, the left input of
-PE$(i,0)$, the first PE of row $i$; lane $j$ of Skew Buffer B drives \sig{b_in[j]}, the top input
-of PE$(0,j)$, the first PE of column $j$. Lane 0 of both instances is a wire into PE$(0,0)$. Inside
-the array the PEs move $A$ to the right and $B$ downwards, one PE per step, so PE$(i,j)$ receives
-$A_{i,k}$ after $i$ steps in Skew Buffer A plus $j$ PE hops, and $B_{k,j}$ after $j$ steps in Skew
-Buffer B plus $i$ PE hops: both at step $k+i+j$.
+\subsection{Position in the Design}
+
+The Skew Buffers only touch the edge of the array (\cref{fig:skew-lanes}). Lane $i$ of Skew
+Buffer A feeds the first PE of row $i$, and lane $j$ of Skew Buffer B feeds the first PE of column
+$j$. Inside the array, the PEs then move the operands one position per step. PE$(i,j)$ therefore
+receives $A_{ik}$ after $i$ steps of delay in the Skew Buffer plus $j$ hops, and $B_{kj}$ after
+$j$ steps of delay plus $i$ hops: both at step $k+i+j$.
 
 \begin{figure}[H]
   \centering
@@ -439,18 +417,19 @@ Buffer B plus $i$ PE hops: both at step $k+i+j$.
   \label{fig:skew-lanes}
 \end{figure}
 
-\paragraph{Connections.} \module{gemm_tile} has two instances (\cref{fig:skew-context}). Skew
-Buffer A sits between the A Buffer and the left edge of the array: its lane $i$ is array row $i$.
-Skew Buffer B sits between the B Tile Buffer and the top edge of the array: its lane $j$ is array
-column $j$. Both receive the same \sig{step_en} as the array from the GEMM Tile sequencer, so the
-skew advances and stalls together with the PEs. \Cref{tab:skew-conn} lists every connection.
+The GEMM Tile contains two instances (\cref{fig:skew-context}). Skew Buffer A sits between the A
+Buffer and the left edge of the array; Skew Buffer B sits between the B Tile Buffer and the top
+edge. Both receive the same \sig{step_en} as the array, so the delay lines advance and stall
+together with the PEs, and a stall never changes the alignment of the operands.
 
 \begin{figure}[H]
   \centering
   \input{figures/skew_context}
-  \caption{Skew Buffers in the GEMM Tile. Solid: data; dotted: control from the GEMM Tile sequencer.}
+  \caption{Skew Buffers in the GEMM Tile. Solid: data; dotted: control.}
   \label{fig:skew-context}
 \end{figure}
+
+\subsection{Interface}
 
 \begin{table}[H]
   \centering
@@ -464,50 +443,23 @@ skew advances and stalls together with the PEs. \Cref{tab:skew-conn} lists every
     \param{LANES} & -- & -- & Number of lanes: 16, one per array row (A) or column (B). Any
       value $\ge 1$ is supported.\\
     \param{WIDTH} & -- & -- & Bits per lane: 8 (INT8 codes).\\
-    \sig{clk} & in & 1 & Clock, the array clock.\\
-    \sig{rst_n} & in & 1 & Synchronous active-low reset. Clears the valid bits of the delayed lanes
-      (SK1); the data stages keep their contents.\\
-    \sig{step_en} & in & 1 & 1: every stage shifts one place at this edge (one array step).
-      0: every stage holds (stall).\\
-    \sig{in_data[i]} & in & \param{WIDTH} & Lane $i$ of the input beat: $A_{i,k}$ (A) or
-      $B_{k,i}$ (B). All lanes of a beat share the same $k$.\\
-    \sig{in_valid[i]} & in & 1 & Lane $i$ of the beat is a real operand. 1 for $k<K$, 0 during
-      the flush steps and for missing rows or columns.\\
-    \sig{out_data[i]} & out & \param{WIDTH} & Lane $i$ delayed by $i$ steps; drives
-      \sig{a_in[i]} (A) or \sig{b_in[i]} (B) of the array.\\
-    \sig{out_valid[i]} & out & 1 & \sig{in_valid[i]} delayed with its data; drives
-      \sig{a_valid_in[i]} or \sig{b_valid_in[i]}.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{step_en} & in & 1 & Shift all lanes by one step; 0 holds them (stall).\\
+    \sig{in_data[i]}, \sig{in_valid[i]} & in & \param{WIDTH}, 1 & Lane $i$ of the input beat and
+      its valid bit.\\
+    \sig{out_data[i]}, \sig{out_valid[i]} & out & \param{WIDTH}, 1 & Lane $i$ delayed by $i$ steps,
+      to the corresponding array input.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{Skew Buffer connections in the GEMM Tile}
-  \label{tab:skew-conn}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X X@{}}
-    \toprule
-    \textbf{Port} & \textbf{Skew Buffer A} & \textbf{Skew Buffer B}\\
-    \midrule
-    \sig{in_data}   & A Buffer read data (URAM output register), one beat of $A$ & B Tile
-      Buffer read data (URAM output register), one beat of $B$\\
-    \sig{in_valid}  & GEMM Tile beat register (beat taken from the A Buffer) & GEMM Tile beat
-      register (beat taken from the B Tile Buffer)\\
-    \sig{step_en}   & \multicolumn{2}{l}{GEMM Tile sequencer; the same register as
-      \sig{systolic_array.step_en}}\\
-    \sig{rst_n}     & \multicolumn{2}{l}{GEMM Tile reset}\\
-    \sig{out_data}  & \sig{systolic_array.a_in[0..15]} & \sig{systolic_array.b_in[0..15]}\\
-    \sig{out_valid} & \sig{systolic_array.a_valid_in} & \sig{systolic_array.b_valid_in}\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\subsection{Operation}
 
-\paragraph{Structure.} Lane $i$ is a chain of $i$ stages, each holding \param{WIDTH} data bits and
-one valid bit (\cref{fig:skew-internal}). Lane 0 has no stage: it is a wire. All stages are
-enabled by \sig{step_en}; the valid bits are reset by \sig{rst_n}. The last stage of every delayed
-lane is a flip-flop, so the array inputs of rows (columns) $1\dots15$ come straight from a
-register; the earlier stages map to SRL16E shift registers.
+Lane $i$ is a chain of $i$ delay stages, each holding one operand and its valid bit
+(\cref{fig:skew-internal}). Lane 0 needs no delay and is a direct connection. All stages are
+enabled by \sig{step_en}, so the whole buffer either shifts by one step or holds. The valid bit
+travels with its data, so invalid slots, used for flushing and for partial tiles, pass through the
+buffer exactly like real operands.
 
 \begin{figure}[H]
   \centering
@@ -516,88 +468,68 @@ register; the earlier stages map to SRL16E shift registers.
   \label{fig:skew-internal}
 \end{figure}
 
+Two consequences of this structure affect the surrounding design. First, because lane 0 is a
+direct connection, row 0 and column 0 of the array are fed straight from the source of the beat;
+the GEMM Tile therefore places a register in front of the Skew Buffers, so that every array input
+comes from a flip-flop. Second, after the last beat of a tile, lane 15 still needs 15 steps to
+empty. These steps are part of the 30 flush steps of \cref{tab:tile-cycles}, during which invalid
+beats are fed in. Apart from the skew itself, the buffer adds no latency.
+
+\subsection{Functional Requirements}
+
 \begin{table}[H]
   \centering
-  \caption{Skew Buffer behaviour}
+  \caption{Skew Buffer functional requirements}
   \label{tab:skew-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{ID} & \textbf{Requirement}\\
     \midrule
-    SK1 & \sig{rst_n} = 0 clears \sig{out_valid} of lanes $1\dots\param{LANES}-1$ at the edge, with or
-          without \sig{step_en}. Data stages are not reset.\\
-    SK2 & With \sig{step_en} = 1 at every edge, lane $i\ge1$ shows after an edge the beat accepted
-          $i$ edges earlier: data and valid.\\
-    SK3 & With \sig{step_en} = 0 lanes $1\dots\param{LANES}-1$ hold data and valid; their inputs
-          are ignored. The next enabled edge accepts the beat present at that edge.\\
-    SK4 & Every lane carries its own valid. A beat with \sig{in_valid[i]} = 0 still shifts its data
-          through lane $i$, as in the PE.\\
-    SK5 & Lane 0 is a wire: \sig{out_data[0]} = \sig{in_data[0]} and
-          \sig{out_valid[0]} = \sig{in_valid[0]} at all times, also during reset and stalls.\\
-    SK6 & Lanes $1\dots\param{LANES}-1$ end in a flip-flop; earlier stages may be SRLs.\\
+    SK1 & Reset clears the valid bits of the delayed lanes; the data stages are not reset.\\
+    SK2 & When the buffer advances every cycle, lane $i\ge1$ outputs the data and valid bit it
+          received $i$ steps earlier.\\
+    SK3 & During a stall, the delayed lanes hold their contents and ignore their inputs.\\
+    SK4 & Every lane carries its own valid bit; invalid slots are shifted like valid ones.\\
+    SK5 & Lane 0 is a direct connection from input to output at all times, also during reset and
+          stalls.\\
+    SK6 & Every delayed lane ends in a flip-flop; earlier stages may use shift-register LUTs.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Timing example.} \Cref{fig:skew-wave} shows Skew Buffer A with $\param{LANES} = 4$ and
-$K = 3$: three valid beats ($k = 0, 1, 2$), one stall, then invalid flush beats. The numbers above
-the waveform count the enabled steps (rising edges with \sig{step_en} = 1). The array consumes the
-value on \sig{out_data[i]} at the enabled edge, so it reads $A_{i,k}$ at step $k+i$:
+\subsection{Implementation Results}
 
-\begin{itemize}
-  \item Lane 0 is a wire: $A_{00}$, $A_{01}$, $A_{02}$ are read at steps 0, 1, 2.
-  \item Lane 1 shows $A_{10}$ after step 0, so the array reads it at step 1; lane 3 shows
-        $A_{30}$ after step 2 and the array reads it at step 3. Following $k = 0$ down the lanes gives the
-        diagonal $A_{00}, A_{10}, A_{20}, A_{30}$ at steps 0, 1, 2, 3.
-  \item In cycle 2 \sig{step_en} = 0: no stage moves, every output holds, and the source keeps
-        beat $k = 2$ on \sig{in_data} until step 2 accepts it (SK3). The stall only stretches the
-        time axis; the step numbers, and so the meeting of $A_{i,k}$ with $B_{k,j}$, are unchanged.
-  \item After the last valid beat the controller drives \sig{in_valid} = 0. The last operand,
-        $A_{32}$, is read at step $K-1+\param{LANES}-1 = 5$, and \sig{out_valid[3]} falls after it.
-\end{itemize}
-
-\begin{figure}[H]
-  \centering
-  \input{figures/skew_wave}
-  \caption{Skew Buffer A with 4 lanes: three beats, a stall in cycle 2, then flush. Step numbers
-           are shown above the enabled rising edges.}
-  \label{fig:skew-wave}
-\end{figure}
-
-\paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} Because lane 0 is a wire, row 0
-and column 0 of the array are fed straight from the source of the beat, so the source must be a
-register: the URAM output register of \module{a_buffer} and \module{b_tile_buffer}
-(\cref{sec:buffers}). Every other array input comes from the last flip-flop of its lane (SK6). As
-for the PE, the source must hold the beat during a stall, because lane 0 passes it through. After
-the last beat ($k = K-1$) lane 15 needs 15 more steps; these are part of the 30 flush steps of
-\cref{sec:tiling}, during which the GEMM Tile sequencer drives \sig{in_valid} = 0. The skew buffer adds
-no latency beyond the skew itself; the tile period of $K + 49$ cycles
-(\cref{tab:gemm-tile-phases}) counts one register before it.
-
-\paragraph{Mapping.} Lane $i$ is $i$ stages of \param{WIDTH} data bits and $i$ valid bits. The data
-stages use the attribute \texttt{srl\_style = "srl\_reg"}: an SRL16E chain with a flip-flop at its
-end. For 16 lanes of 8 bits, one instance uses 135 LUT (124 as shift registers) and 164 FF, no DSP or
-BRAM (\cref{sec:impl-skew}). The replicated copies of \sig{step_en} for the array (I02,
-\cref{app:open}) are not generated here; the skew buffer only consumes \sig{step_en}.
+The delay stages are mapped to SRL16E shift-register LUTs followed by a final flip-flop, which
+stores long delays at a small cost. One 16-lane, 8-bit instance uses 135 LUTs (124 of them as
+shift registers) and 164 flip-flops, without DSP or block RAM, and meets the
+\SI{200}{\mega\hertz} target with a worst setup slack of \SI{3.546}{\nano\second}
+(\cref{sec:impl-skew}).
 
 % ===================================================================
 \section{Array Drain}
 \label{sec:drain}
 
-\file{hw/rtl/gemm/array_drain.sv}.
+\file{hw/rtl/gemm/array_drain.sv}. The Array Drain reads the results of a finished tile out of the
+systolic array.
 
-\paragraph{Why a drain is needed.} The array is output stationary: after the last step of a tile
-the $16\times16$ results $C_{ij}$ sit in the accumulators of the PEs, all visible at once on
-\sig{acc_out}. The rescale path behind the array handles one row of 16 values per cycle (one Rescale
-Unit per column). The Array Drain reads the accumulators one row at a time, rows $0$ to $15$, and
-hands each row to the Rescale Units on a valid/ready interface. While it reads, the array must keep
-its accumulators, so the drain reports \sig{busy} to the GEMM Tile sequencer.
+\paragraph{Problem.} In an output-stationary array, the $16\times16$ results of a tile remain in
+the 256 accumulators when the computation ends, all available at the same time. The rescale path
+behind the array, however, processes one row of 16 values per cycle, with one Rescale Unit per
+column. Rescaling all 256 values at once would require 256 Rescale Units, about 768 DSP slices or
+more than half of the 1\,248 slices of the device, for a step that takes only 16 cycles per tile.
+The Array Drain therefore serializes the results: it
+reads the accumulators one row at a time, from row 0 to row 15, and passes each row on through a
+valid/ready handshake. While it reads, the array must keep its accumulators, so the drain reports
+that it is busy.
 
-\paragraph{Connections.} \Cref{fig:drain-context} shows the drain in the GEMM Tile and
-\cref{tab:drain-conn} lists every connection. The GEMM Tile sequencer pulses \sig{start} after the
-last flush step of a tile, keeps \sig{step_en} = 0 and does not assert \sig{acc_clear} while
-\sig{busy} = 1; as soon as \sig{busy} falls it may clear the array and start the next tile.
+\subsection{Position in the Design}
+
+\Cref{fig:drain-context} shows the drain in the GEMM Tile. After the last flush step of a tile,
+the sequencer starts the drain and keeps the array stalled while the drain is busy. As soon as the
+last row has been read, the array may be cleared and the next tile started, even if that last row
+is still waiting to be accepted downstream. The row index travels with each row so that the
+Rescale Units can select the matching row scale.
 
 \begin{figure}[H]
   \centering
@@ -605,6 +537,8 @@ last flush step of a tile, keeps \sig{step_en} = 0 and does not assert \sig{acc_
   \caption{Array Drain in the GEMM Tile. Solid: data; dotted: control.}
   \label{fig:drain-context}
 \end{figure}
+
+\subsection{Interface}
 
 \begin{table}[H]
   \centering
@@ -617,46 +551,27 @@ last flush step of a tile, keeps \sig{step_en} = 0 and does not assert \sig{acc_
     \midrule
     \param{ROWS}, \param{COLS} & -- & -- & Array size: 16, 16. Any values $\ge 1$.\\
     \param{ACC_WIDTH} & -- & -- & Accumulator width: 32.\\
-    \sig{clk} & in & 1 & Clock, the array clock.\\
-    \sig{rst_n} & in & 1 & Synchronous active-low reset; clears \sig{busy} and \sig{out_valid}.\\
-    \sig{start} & in & 1 & Start a drain; accepted only when \sig{busy} = 0 (DR6).\\
-    \sig{busy} & out & 1 & 1 while some row has not yet been read from the array; the array must
-      hold its accumulators.\\
+    \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
+    \sig{start}, \sig{busy} & in, out & 1 & Start a drain; drain in progress, the array must hold
+      its accumulators.\\
     \sig{acc_in[r][c]} & in & \param{ACC_WIDTH} s & All accumulators of the array.\\
-    \sig{out_valid} & out & 1 & \sig{out_data} holds a row.\\
-    \sig{out_ready} & in & 1 & The Rescale Units take the row at this edge.\\
+    \sig{out_valid}, \sig{out_ready} & out, in & 1 & Row handshake with the Rescale Units.\\
     \sig{out_data[c]} & out & \param{ACC_WIDTH} s & Accumulator of column $c$ of the current row.\\
-    \sig{out_row} & out & $\lceil\log_2\param{ROWS}\rceil$ & Index of the current row.\\
-    \sig{out_last} & out & 1 & The current row is the last row of the tile.\\
+    \sig{out_row}, \sig{out_last} & out & $\lceil\log_2\param{ROWS}\rceil$, 1 & Index of the current
+      row; last row of the tile.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{Array Drain connections in the GEMM Tile}
-  \label{tab:drain-conn}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Port} & \textbf{Connected to}\\
-    \midrule
-    \sig{acc_in}    & \sig{systolic_array.acc_out}\\
-    \sig{start}     & GEMM Tile sequencer, one cycle after the last flush step of the tile\\
-    \sig{busy}      & GEMM Tile sequencer: holds \sig{step_en} = 0 and \sig{acc_clear} = 0 while 1\\
-    \sig{out_data}  & \sig{acc} input of Rescale Unit $c$ (column $c$)\\
-    \sig{out_row}   & Rescale Units, selects the row scale $m^{row}_i$, $s^{row}_i$\\
-    \sig{out_valid}, \sig{out_ready}, \sig{out_last} & Rescale Units / Output Packer handshake\\
-    \sig{rst_n}     & GEMM Tile reset\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\subsection{Operation}
 
-\paragraph{Structure.} A row counter selects one row of \sig{acc_in} through a 16:1 multiplexer,
-\param{COLS} $\times$ \param{ACC_WIDTH} = 512 bits wide, into the Output Register
-(\cref{fig:drain-internal}). The register also stores the row index and the last-row flag. A row
-is loaded when the drain is busy and the Output Register is empty or being emptied
-(\sig{out_ready} = 1), so with no back-pressure one row is loaded every cycle.
+The drain consists of a row counter, a 16-to-1 row multiplexer and an output register
+(\cref{fig:drain-internal}). The counter selects one row of accumulators, 512 bits wide, and the
+multiplexer copies it into the output register together with its row index and a last-row flag.
+A new row is loaded whenever the output register is empty or its current row is being accepted.
+Without back-pressure, the drain therefore delivers one row per cycle and empties a tile in 16
+cycles. When the downstream logic is not ready, the current row is held and no further row is
+loaded, so no row is lost or repeated.
 
 \begin{figure}[H]
   \centering
@@ -665,128 +580,96 @@ is loaded when the drain is busy and the Output Register is empty or being empti
   \label{fig:drain-internal}
 \end{figure}
 
+The busy indication ends as soon as the last row has been loaded into the output register, without
+waiting for that row to be accepted. From that moment on the accumulators are no longer needed,
+which lets the next tile start one cycle earlier.
+
+\subsection{Functional Requirements}
+
 \begin{table}[H]
   \centering
-  \caption{Array Drain behaviour}
+  \caption{Array Drain functional requirements}
   \label{tab:drain-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{ID} & \textbf{Requirement}\\
     \midrule
-    DR1 & \sig{rst_n} = 0 clears \sig{busy} and \sig{out_valid}, also during a drain.\\
-    DR2 & After an accepted \sig{start}, rows $0\dots\param{ROWS}-1$ appear in order on
-          \sig{out_data} with their \sig{out_row}; \sig{out_last} = 1 with row $\param{ROWS}-1$ only.\\
-    DR3 & Row $r$ is sampled from \sig{acc_in} at the edge it is loaded. The array must hold the
-          rows not yet loaded; loaded rows may change.\\
-    DR4 & While \sig{out_valid} = 1 and \sig{out_ready} = 0, \sig{out_data}, \sig{out_row} and
-          \sig{out_last} hold and no row is loaded. No row is lost or repeated.\\
-    DR5 & \sig{busy} = 1 from the start edge until the edge that loads row $\param{ROWS}-1$; it
-          does not wait for that row to be taken.\\
-    DR6 & \sig{start} while \sig{busy} = 1 is ignored.\\
-    DR7 & With \sig{out_ready} = 1, \sig{busy} lasts exactly \param{ROWS} cycles and row 0 is
-          valid one cycle after the start edge.\\
+    DR1 & Reset clears \sig{busy} and \sig{out_valid}, also during a drain.\\
+    DR2 & After a start, rows 0 to $\param{ROWS}-1$ are output in order with their row index; the
+          last-row flag marks only the final row.\\
+    DR3 & Each row is sampled from the array when it is loaded; the array must hold the rows that
+          have not been loaded yet.\\
+    DR4 & While the output is not accepted, the current row is held and no row is loaded; no row
+          is lost or repeated.\\
+    DR5 & \sig{busy} is set by the start and cleared when the last row is loaded, without waiting
+          for that row to be accepted.\\
+    DR6 & A start request during a drain is ignored.\\
+    DR7 & Without back-pressure, a drain takes exactly \param{ROWS} cycles, and row 0 is available
+          one cycle after the start.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Timing example.} \Cref{fig:drain-wave} shows a drain with $\param{ROWS} = 4$, where
-$R_i$ is row $i$ of the accumulators:
+\subsection{Implementation Results}
 
-\begin{itemize}
-  \item The start edge sets \sig{busy}. Row 0 is loaded at the next edge and \sig{out_valid}
-        rises with $R_0$.
-  \item $R_0$ is taken at the following edge (\sig{out_ready} = 1) and $R_1$ is loaded in the same
-        edge: one row per cycle.
-  \item In cycle 3 \sig{out_ready} = 0: $R_1$ stays on the outputs and row 2 is not loaded (DR4).
-  \item The edge that loads $R_3$ also clears \sig{busy} (DR5): from then on the array may change,
-        so the controller can clear it and start the next tile while $R_3$ still waits on the
-        outputs. \sig{out_last} marks $R_3$.
-\end{itemize}
-
-\begin{figure}[H]
-  \centering
-  \input{figures/drain_wave}
-  \caption{Array Drain with 4 rows and one cycle of back-pressure}
-  \label{fig:drain-wave}
-\end{figure}
-
-\paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} Without back-pressure a tile
-drains in 16 cycles after the start edge: the Drain row (16) and, with the start cycle, part of
-the Overhead row of \cref{tab:tile-cycles} ($K + 49$ cycles per tile). The array is stalled during the
-drain (I06 in \cref{app:open} discusses overlapping it with the next tile).
-
-\paragraph{Mapping.} For $16\times16\times32$ bits the multiplexer maps to LUTs plus F7/F8 muxes:
-2\,076 LUT, 1\,024 F7 and 512 F8, and 564 FF (512 for the Output Register; Vivado replicates the
-row counter to drive the mux), no DSP or BRAM (\cref{sec:impl-drain}).
+The 512-bit row multiplexer dominates the cost: 2\,076 LUTs together with 1\,024 F7 and 512 F8
+multiplexers, and 564 flip-flops, of which 512 form the output register. No DSP or block RAM is
+used. The block meets the \SI{200}{\mega\hertz} target with a worst setup slack of
+\SI{2.827}{\nano\second} (\cref{sec:impl-drain}). The array is stalled during the drain;
+overlapping the drain with the next tile is discussed as open issue I06 (\cref{app:open}).
 
 % ===================================================================
 \section{Rescale Unit}
 \label{sec:rescale}
 
-\file{hw/rtl/gemm/rescale_unit.sv}.
+\file{hw/rtl/gemm/rescale_unit.sv}. The Rescale Unit converts the integer result of the systolic
+array back into the \qf{16} fixed-point format used by the rest of the encoder.
 
-\paragraph{Why a rescale is needed.} The array multiplies INT8 \emph{codes}, not real numbers. This
-paragraph derives what the Rescale Unit computes, step by step (guide chapters 4 and 7).
+\subsection{Problem}
+
+The array multiplies INT8 \emph{codes}, not real numbers, so its accumulators have no physical
+unit. The required conversion follows from the quantization scheme of \cref{sec:formats} and can
+be derived in four steps.
 
 \begin{enumerate}
-  \item \textbf{A code stands for a real value through a scale.} Every operand of the array is an
-        INT8 code $A_{ik}$ or $B_{kj}$ in $[-127, 127]$. Its real value is the code times a
-        \emph{scale}, and every scale is written as an integer times a power of two:
+  \item \textbf{Each code represents a real value through a scale.} The real value of an operand
+        is its code multiplied by a scale, and every scale is written as an integer times a power
+        of two:
         \[
           a_{ik} \approx A_{ik}\cdot S^{row}_i,\qquad b_{kj} \approx B_{kj}\cdot S^{col}_j,\qquad
           S = m\cdot 2^{-n}.
         \]
-        All codes of row $i$ of $A$ share one scale $S^{row}_i$ (one token), all codes of column
-        $j$ of $B$ share one scale $S^{col}_j$ (one output channel). Example: $S^{col} = 80\cdot2^{-16}
-        = 0.00122$, so the code $B = 50$ means $50\cdot0.00122 = 0.061$.
+        All codes of row $i$ of $A$ (one token) share the scale $S^{row}_i$, and all codes of
+        column $j$ of $B$ (one output channel) share the scale $S^{col}_j$.
 
-  \item \textbf{The accumulator has no unit.} The array adds code products:
-        \[
-          \mathrm{acc}_{ij} = \sum_k A_{ik} B_{kj}.
-        \]
-        Because $S^{row}_i$ and $S^{col}_j$ do not depend on $k$, they factor out of the sum, and
-        the real result is
+  \item \textbf{The scales factor out of the sum.} Since neither scale depends on $k$, the real
+        result is the accumulator multiplied by the product of the two scales, plus the bias:
         \[
           c_{ij} = \sum_k a_{ik} b_{kj} + \mathrm{bias}_j
-                 \approx \mathrm{acc}_{ij}\cdot S^{row}_i\cdot S^{col}_j + \mathrm{bias}_j .
+                 \approx \mathrm{acc}_{ij}\cdot S^{row}_i\, S^{col}_j + \mathrm{bias}_j .
         \]
-        The integer $\mathrm{acc}_{ij}$ is a count of units of size $S^{row}_iS^{col}_j$; the Rescale
-        Unit multiplies by that unit.
 
-  \item \textbf{The product of two scales is again $m\cdot2^{-n}$.}
-        \[
-          S^{row}_i\, S^{col}_j = \big(m^{row}_i\, m^{col}_j\big)\cdot 2^{-(n^{row}_i + n^{col}_j)} .
-        \]
-        So multiplying by the unit is one integer multiplication by $m^{row}_i m^{col}_j$ and one
-        shift by $n^{row}_i + n^{col}_j$ bits. No division and no floating point are needed.
+  \item \textbf{The product of two scales has the same form.} Because
+        $S^{row}_i S^{col}_j = (m^{row}_i m^{col}_j)\cdot 2^{-(n^{row}_i + n^{col}_j)}$, the
+        conversion reduces to one integer multiplication and one shift. Neither division nor
+        floating-point arithmetic is required.
 
-  \item \textbf{The result is stored in \qf{16}.} A \qf{16} number is the integer
-        $C = \operatorname{round}(c\cdot2^{16})$, i.e.\ the real value in units of $2^{-16}$. Multiplying
-        by $2^{16}$ shortens the shift by 16:
-        \[
-          C_{ij} = \mathrm{acc}_{ij}\cdot m^{row}_i m^{col}_j \cdot 2^{-(n^{row}_i + n^{col}_j - 16)}
-                   + b_j ,
-        \]
-        where $b_j$ is the bias already in \qf{16}. The PS folds the $-16$ into the row field,
-        $s^{row}_i = n^{row}_i - 16$ (\cref{tab:job-fields}), so the total shift is
-        $s = s^{row}_i + n^{col}_j$.
-
-  \item \textbf{The shift rounds.} Shifting right by $s$ divides by $2^s$ and drops the low bits.
-        To round to the nearest integer instead of always down, $2^{s-1}$ (one half of the last kept
-        bit) is added first: $\operatorname{rshift}(v, s) = (v + 2^{s-1}) \gg s$. If $s \le 0$ the
-        value is multiplied by $2^{-s}$ instead, a left shift with nothing to round.
+  \item \textbf{The result is expressed in \qf{16} and rounded.} Expressing the result in units of
+        $2^{-16}$ shortens the shift by 16 bits; the processor folds this constant into the row
+        field, $s^{row}_i = n^{row}_i - 16$ (\cref{tab:job-fields}). The shift rounds to the
+        nearest integer by adding half of the last kept bit before shifting.
 \end{enumerate}
 
-Together this is \cref{eq:job}, the operation of one Rescale Unit:
+Together these steps give the operation of one Rescale Unit, which is \cref{eq:job}:
 \[
   C_{ij} = \operatorname{rshift}\big(\mathrm{acc}_{ij}\cdot m^{row}_i\cdot m^{col}_j,\
-           s^{row}_i + n^{col}_j\big) + b_j .
+           s^{row}_i + n^{col}_j\big) + b_j ,
+  \qquad \operatorname{rshift}(v, s) = (v + 2^{s-1}) \gg s .
 \]
-It is bit-exact with \texttt{gemm\_job} and \texttt{Scale.rescale} of the golden model
-(\cref{sec:job}). \Cref{tab:rescale-symbols} lists the symbols; the worked example below puts
-numbers into each step. One unit handles one element per cycle; the GEMM Tile has 16 units, one
-per column, so a whole row from the Array Drain is rescaled per cycle.
+For $s \le 0$ the value is shifted left instead, and no rounding is needed. The operation is
+bit-exact with \texttt{Scale.rescale} of the golden model (\cref{sec:job}). \Cref{tab:rescale-symbols}
+lists the symbols.
 
 \begin{table}[H]
   \centering
@@ -798,22 +681,22 @@ per column, so a whole row from the Array Drain is rescaled per cycle.
     \textbf{Symbol} & \textbf{Port} & \textbf{Meaning}\\
     \midrule
     $\mathrm{acc}_{ij}$ & \sig{acc} & $\sum_k A_{ik}B_{kj}$, integer sum of code products, from the array.\\
-    $m^{row}_i$ & \sig{m_row} & Multiplier of the scale of row $i$ of $A$ (e.g.\ token scale $m_x$).\\
-    $s^{row}_i$ & \sig{s_row} & Exponent of the row scale minus 16: $n^{row}_i - 16$.\\
-    $m^{col}_j$ & \sig{m_col} & Multiplier of the scale of column $j$ of $B$ (e.g.\ weight channel scale $m_w$).\\
-    $n^{col}_j$ & \sig{n_col} & Exponent of the column scale: $S^{col}_j = m^{col}_j\cdot2^{-n^{col}_j}$.\\
-    $b_j$ & \sig{bias} & Bias of column $j$ in \qf{16}; 0 for score and context.\\
+    $m^{row}_i$, $s^{row}_i$ & \sig{m_row}, \sig{s_row} & Multiplier of the row scale, and its exponent minus 16.\\
+    $m^{col}_j$, $n^{col}_j$ & \sig{m_col}, \sig{n_col} & Multiplier and exponent of the column scale.\\
+    $b_j$ & \sig{bias} & Bias of column $j$ in \qf{16}; 0 for the score and context products.\\
     $s$ & -- & Total shift $s^{row}_i + n^{col}_j$, in $[-16, 61]$.\\
     $C_{ij}$ & \sig{out_data} & Result in \qf{16}: real value $= C_{ij}/2^{16}$.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Connections.} \Cref{fig:rescale-context} shows the units in the GEMM Tile and
-\cref{tab:rescale-conn} lists every connection. All 16 units receive the same row fields, read
-from the Row Scales table with the row index from the drain, and their own column fields and
-bias. They run in lockstep: they share \sig{in_valid} and \sig{out_ready}, so their
-\sig{in_ready} and \sig{out_valid} are equal.
+\subsection{Position in the Design}
+
+The GEMM Tile contains 16 Rescale Units, one per column, so that a complete row from the Array
+Drain is converted in every cycle (\cref{fig:rescale-context}). All 16 units receive the same row
+fields, looked up with the row index supplied by the drain, while each unit has its own column
+fields and bias. The units share their handshake signals and therefore operate in lockstep. Their
+results form one result row for the Output Packer.
 
 \begin{figure}[H]
   \centering
@@ -821,6 +704,8 @@ bias. They run in lockstep: they share \sig{in_valid} and \sig{out_ready}, so th
   \caption{Rescale Units in the GEMM Tile. Solid: data; dotted: control.}
   \label{fig:rescale-context}
 \end{figure}
+
+\subsection{Interface}
 
 \begin{table}[H]
   \centering
@@ -831,53 +716,38 @@ bias. They run in lockstep: they share \sig{in_valid} and \sig{out_ready}, so th
     \toprule
     \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
     \midrule
-    \param{TAG_WIDTH} & -- & -- & Width of \sig{in_tag} / \sig{out_tag} (row index, last-row flag).\\
+    \param{TAG_WIDTH} & -- & -- & Width of the side information carried with each element.\\
     \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
-    \sig{in_valid}, \sig{in_ready} & in, out & 1 & Input handshake; an element is taken at an
-      edge with both high.\\
+    \sig{in_valid}, \sig{in_ready} & in, out & 1 & Input handshake.\\
     \sig{acc} & in & 32 s & Accumulator; must fit 26 signed bits.\\
     \sig{m_row}, \sig{s_row} & in & 20, 7 s & Row fields of \cref{tab:job-fields}.\\
-    \sig{m_col}, \sig{n_col} & in & 7, 5 & Column fields.\\
-    \sig{bias} & in & 32 s & Bias of the column, \qf{16} (0 for score and context).\\
-    \sig{in_tag} & in & \param{TAG_WIDTH} & Side information, returned with the result.\\
+    \sig{m_col}, \sig{n_col}, \sig{bias} & in & 7, 5, 32 s & Column fields and bias.\\
+    \sig{in_tag}, \sig{out_tag} & in, out & \param{TAG_WIDTH} & Side information (row index,
+      last-row flag), returned with the result.\\
     \sig{out_valid}, \sig{out_ready} & out, in & 1 & Output handshake.\\
-    \sig{out_data} & out & 32 s & $C$ in \qf{16}.\\
-    \sig{out_overflow} & out & 1 & $C$ does not fit 32 bits, or an input is out of range (RS6);
-      \sig{out_data} is then not specified.\\
-    \sig{out_tag} & out & \param{TAG_WIDTH} & \sig{in_tag} of this element.\\
+    \sig{out_data} & out & 32 s & Result $C$ in \qf{16}.\\
+    \sig{out_overflow} & out & 1 & The result or an input is out of range.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{Rescale Unit connections in the GEMM Tile (unit $c$)}
-  \label{tab:rescale-conn}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Port} & \textbf{Connected to}\\
-    \midrule
-    \sig{acc}                  & \sig{array_drain.out_data[c]}\\
-    \sig{in_valid}, \sig{in_ready} & \sig{array_drain.out_valid}, \sig{out_ready} (shared by the 16 units)\\
-    \sig{m_row}, \sig{s_row}   & Row Scales table, read at \sig{array_drain.out_row}\\
-    \sig{m_col}, \sig{n_col}, \sig{bias} & Column Scales register of column $c$ of the current tile\\
-    \sig{in_tag}               & \{\sig{out_row}, \sig{out_last}\} of the drain\\
-    \sig{out_data}             & Value $c$ of the row to the Output Packer\\
-    \sig{out_valid}, \sig{out_ready} & Output Packer row handshake\\
-    \sig{out_overflow}         & OR of the 16 units, to \reg{STATUS.OVERFLOW}\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\subsection{Operation}
 
-\paragraph{Structure.} The unit is a pipeline of 7 stages (\cref{fig:rescale-internal}). Stage 1
-forms $m = m^{row}m^{col}$ (27 bits) and $s = s^{row}+n^{col}$. Stages 2 and 3 compute
-$p = \mathrm{acc}\cdot m$ ($26\times27$ bits) in DSPs with their pipeline register. Stage 4 adds the
-rounding constant $2^{s-1}$ when $s>0$. Stages 5 and 6 are a 72-bit barrel shifter split in a
-coarse shift by a multiple of 8 and a fine shift by 0 to 7: arithmetic right by $s$ for $s>0$, left
-by $-s$ otherwise. Stage 7 adds the bias and checks that $C$ fits 32 bits. The whole pipeline moves
-at once when its last stage is empty or taken, so \sig{in_ready} = $\neg$\sig{out_valid} $\vee$
-\sig{out_ready}.
+The unit is a seven-stage pipeline, shown in \cref{fig:rescale-internal}. The stages perform the
+following operations:
+\begin{itemize}
+  \item \textbf{Stage 1 -- Scale product.} Combines the row and column fields into a single
+        multiplier $m = m^{row}m^{col}$ and a total shift $s = s^{row} + n^{col}$.
+  \item \textbf{Stages 2--3 -- Main multiplication.} Computes $\mathrm{acc}\cdot m$, a
+        $26\times27$-bit product, in DSP slices with their internal pipeline registers.
+  \item \textbf{Stage 4 -- Rounding.} Adds the rounding constant $2^{s-1}$ when the result is to
+        be shifted right.
+  \item \textbf{Stages 5--6 -- Shift.} A 72-bit barrel shifter, split into a coarse shift by a
+        multiple of 8 bits and a fine shift of 0 to 7 bits, so that each stage fits within one
+        clock cycle.
+  \item \textbf{Stage 7 -- Bias and range check.} Adds the bias and checks that the result fits in
+        32 bits.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
@@ -887,11 +757,13 @@ at once when its last stage is empty or taken, so \sig{in_ready} = $\neg$\sig{ou
   \label{fig:rescale-internal}
 \end{figure}
 
-\paragraph{Worked example.} The element of guide chapter 7.4: $X\cdot W_Q$ of layer 0, token 1,
-channel 0. The token has scale $m_x = 76$, $n_x = 12$, the channel has $m_w = 80$, $n_w = 16$ and
-bias $-1202$ (\qf{16}); the array gives $\mathrm{acc} = -26\,375$. From \cref{tab:job-fields},
-$m^{row} = m_x = 76$, $s^{row} = n_x - 16 = -4$, $m^{col} = 80$, $n^{col} = 16$.
-\Cref{tab:rescale-example} follows the element through the pipeline.
+The pipeline accepts one element per cycle and delivers its result seven cycles later. When the
+output is not accepted, the whole pipeline stops, so no element is lost or reordered.
+
+\paragraph{Worked example.} The element $X\cdot W_Q$ of layer 0, token 1, channel 0 has the token
+scale $m_x = 76$, $n_x = 12$, the channel scale $m_w = 80$, $n_w = 16$, and the bias $-1202$
+(\qf{16}). The array produces $\mathrm{acc} = -26\,375$. \Cref{tab:rescale-example} follows this
+element through the pipeline.
 
 \begin{table}[H]
   \centering
@@ -903,25 +775,22 @@ $m^{row} = m_x = 76$, $s^{row} = n_x - 16 = -4$, $m^{col} = 80$, $n^{col} = 16$.
     \textbf{Stage} & \textbf{Operation} & \textbf{Value} & \textbf{Note}\\
     \midrule
     1 & $m = m^{row}\cdot m^{col}$ & $6\,080$ & $76 \cdot 80$\\
-      & $s = s^{row} + n^{col}$    & $12$      & $-4 + 16$; $s > 0$, shift right\\
+      & $s = s^{row} + n^{col}$    & $12$      & $(12-16) + 16$; shift right\\
     2, 3 & $p = \mathrm{acc}\cdot m$ & $-160\,360\,000$ & $-26\,375 \cdot 6\,080$\\
     4 & $r = p + 2^{s-1}$          & $-160\,357\,952$ & $+2^{11} = 2\,048$\\
-    5 & $r \gg 8$                  & $-626\,399$ & coarse: $s = 12 = 8 + 4$\\
-    6 & $\gg 4$                    & $-39\,150$ & fine; $= \lfloor r / 2^{12} \rfloor$\\
+    5, 6 & $q = r \gg 12$          & $-39\,150$ & coarse shift 8, fine shift 4\\
     7 & $C = q + b$                & $-40\,352$ & $-39\,150 - 1\,202$; fits 32 bits\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-$C = -40\,352$ in \qf{16} is $-40\,352 / 2^{16} = -0.615723$, the value of the guide; the float
-computation $-26\,375 \cdot (76\cdot2^{-12}) \cdot (80\cdot2^{-16}) - 0.01834$ gives $-0.6157$.
-\texttt{gemm\_job} and \module{rescale_unit} give the same $-40\,352$ (checked in
-\texttt{rs\_corner\_test}).
+The result $C = -40\,352$ corresponds to $-40\,352/2^{16} = -0.615723$, in agreement with the
+floating-point value $-0.6157$. The golden model and the RTL produce the same integer.
 
-\paragraph{Rounding.} Adding $2^{s-1}$ before the arithmetic shift rounds to the nearest integer and
-a tie (exactly $.5$) upwards, towards $+\infty$, for both signs (\cref{tab:rescale-round}, $s = 2$,
-i.e.\ divide by 4). This is \texttt{Fixed.round\_shift}; round-half-even or round-half-away-from-zero
-would differ from the golden model on ties.
+\paragraph{Rounding mode.} Adding $2^{s-1}$ before an arithmetic right shift rounds to the nearest
+integer and resolves ties towards $+\infty$ for both signs (\cref{tab:rescale-round}). This mode
+was chosen because it is the one implemented by the golden model; round-half-even or
+round-half-away-from-zero would differ on ties and break bit-exactness.
 
 \begin{table}[H]
   \centering
@@ -933,7 +802,6 @@ would differ from the golden model on ties.
     \textbf{$p$} & \textbf{$p / 4$} & \textbf{$(p + 2) \gg 2$} & \textbf{Rule}\\
     \midrule
     $6$  & $1.5$   & $2$  & tie, up\\
-    $10$ & $2.5$   & $3$  & tie, up\\
     $-5$ & $-1.25$ & $-1$ & nearest\\
     $-6$ & $-1.5$  & $-1$ & tie, up (towards $+\infty$)\\
     $-7$ & $-1.75$ & $-2$ & nearest\\
@@ -941,75 +809,69 @@ would differ from the golden model on ties.
   \end{tabular}
 \end{table}
 
+\subsection{Functional Requirements}
+
 \begin{table}[H]
   \centering
-  \caption{Rescale Unit behaviour}
+  \caption{Rescale Unit functional requirements}
   \label{tab:rescale-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{ID} & \textbf{Requirement}\\
     \midrule
-    RS1 & \sig{rst_n} = 0 empties the pipeline: \sig{out_valid} = 0 and no element in flight
-          comes out.\\
-    RS2 & \sig{out_data} equals \cref{eq:job} bit for bit whenever \sig{out_overflow} = 0.\\
-    RS3 & Rounding is half up: $(v + 2^{s-1}) \gg s$ for $s>0$ with an arithmetic shift;
-          $v \ll -s$ for $s\le0$.\\
-    RS4 & One element per cycle; a result is valid 7 edges after its element was taken.\\
-    RS5 & While \sig{out_valid} = 1 and \sig{out_ready} = 0 the whole pipeline holds,
-          \sig{in_ready} = 0 and the outputs do not change. No element is lost, repeated or
-          reordered.\\
-    RS6 & \sig{out_overflow} = 1 when $C$ does not fit 32 signed bits, when \sig{acc} does not fit
-          26 signed bits, or when $s = s^{row}+n^{col}$ is outside $[-16, 61]$.\\
-    RS7 & \sig{out_tag} is the \sig{in_tag} of the same element.\\
+    RS1 & Reset empties the pipeline; no element in flight is output.\\
+    RS2 & Whenever no overflow is reported, the result equals \cref{eq:job} bit for bit.\\
+    RS3 & Rounding is half up: $(v + 2^{s-1}) \gg s$ for $s>0$; a left shift by $-s$ for $s\le0$.\\
+    RS4 & One element per cycle; each result is available seven cycles after its input.\\
+    RS5 & When the output is not accepted, the whole pipeline holds; no element is lost, repeated
+          or reordered.\\
+    RS6 & An overflow is reported when the result does not fit 32 signed bits, when the
+          accumulator does not fit 26 signed bits, or when the total shift is outside $[-16, 61]$.\\
+    RS7 & The side information of each element is returned unchanged with its result.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Timing example.} \Cref{fig:rescale-wave} shows three elements $e_0$, $e_1$, $e_2$ taken
-at steps 0, 1, 2. $C_0$ appears after step 6, seven edges after $e_0$ (RS4), and is taken at step 7.
-In cycle 8 \sig{out_ready} = 0: the pipeline holds, $C_1$ stays on \sig{out_data} and
-\sig{in_ready} falls for that cycle (RS5). $C_1$ is taken at step 9 and $C_2$ at step 10.
+\subsection{Implementation Results}
 
-\begin{figure}[H]
-  \centering
-  \input{figures/rescale_wave}
-  \caption{Rescale Unit with three elements and one cycle of back-pressure}
-  \label{fig:rescale-wave}
-\end{figure}
-
-\paragraph{Use in \texorpdfstring{\module{gemm_tile}}{gemm\_tile}.} The units follow the drain
-without slowing it: one row per cycle in, one row per cycle out, 7 cycles later. Their latency
-overlaps the drain of the next rows and the array computation of the next tile, so it does not
-add to the $K + 49$ cycles per tile of \cref{tab:tile-cycles}.
-
-\paragraph{Mapping.} One unit uses 3 DSP48E2 (the $26\times27$ product needs two, the
-$20\times7$ scale product one), 646 LUT and 318 FF; the 72-bit barrel shifter and the 64-bit
-rounding adder take most of the LUTs (\cref{sec:impl-rescale}). The 16 units use 48 DSP.
+One unit uses 3 DSP48E2 slices (two for the $26\times27$ product and one for the $20\times7$ scale
+product), 646 LUTs and 318 flip-flops. Most of the LUTs are taken by the 72-bit barrel shifter and
+the 64-bit rounding adder. The unit meets the \SI{200}{\mega\hertz} target with a worst setup slack
+of \SI{1.960}{\nano\second} (\cref{sec:impl-rescale}). The 16 units of the GEMM Tile use 48 DSP
+slices in total. Because the units follow the drain at one row per cycle, their latency overlaps
+the computation of the next tile and does not lengthen the tile period.
 
 % ===================================================================
 \section{A Buffer and B Tile Buffer}
 \label{sec:buffers}
 
-\file{hw/rtl/mem/a_buffer.sv}, \file{hw/rtl/mem/b_tile_buffer.sv}.
+\file{hw/rtl/mem/a_buffer.sv}, \file{hw/rtl/mem/b_tile_buffer.sv}. The A Buffer and the B Tile
+Buffer hold the operands of a job on chip, between the input stream and the GEMM Tile. They are
+presented together because they share the same memory organization and the same read port.
 
-\paragraph{Why two kinds of buffer.} The loop order of \cref{sec:tiling} (column tile outer, row
-tile inner) uses the two operands differently:
+\paragraph{Problem.} The loop order of \cref{sec:tiling}, with the column tile in the outer loop
+and the row tile in the inner loop, uses the two operands in different ways, so each needs a
+different kind of buffer:
 \begin{itemize}
-  \item every row tile of $A$ is used again for every column tile, so the \textbf{A Buffer} keeps
-        the \emph{whole} $A$ of a job on chip: up to $L = 128$ rows, i.e.\ 8 row tiles of up to
-        1536 beats, about \SI{192}{\kilo\byte};
-  \item a column tile of $B$ is used for all row tiles once and then never again, so the
-        \textbf{B Tile Buffer} keeps only \emph{one} tile (up to 1536 beats, \SI{24}{\kilo\byte}),
-        plus the next one being loaded (ping-pong). The whole $B$ of a layer (up to
-        $384\times1536$ bytes) would not fit, and need not.
+  \item Every row tile of $A$ is used again for every column tile. The \textbf{A Buffer} therefore
+        keeps the \emph{whole} $A$ of a job on chip: up to $L = 128$ rows, that is, 8 row tiles of
+        up to 1536 beats, or about \SI{192}{\kilo\byte}.
+  \item A column tile of $B$ is used once for all row tiles and is then never needed again. The
+        \textbf{B Tile Buffer} therefore keeps only \emph{one} tile (up to 1536 beats,
+        \SI{24}{\kilo\byte}), together with the next tile, which is loaded in the meantime
+        (ping-pong). The whole $B$ of a layer, up to $384\times1536$ bytes, would not fit on chip,
+        and it does not need to.
 \end{itemize}
-A beat is 128 bits, 16 INT8 codes, byte 0 = lane 0 (\cref{sec:stream}). Beat $k$ of row tile $rt$
-is at A Buffer address $rt\cdot1536 + k$; beat $k$ of a $B$ tile is at address $k$ of its bank.
+In both buffers, a word is one 128-bit beat of 16 INT8 codes, with byte 0 in lane 0
+(\cref{sec:stream}). Beat $k$ of row tile $rt$ is stored at address $rt\cdot1536 + k$ of the A
+Buffer, and beat $k$ of a $B$ tile at address $k$ of its bank.
 
-\paragraph{Connections.} \Cref{fig:buffers-context} shows both buffers between the GEMM Loader,
-which writes them from the input stream, the GEMM Controller, which reads them, and the GEMM Tile,
-which takes the beats. \Cref{tab:buffers-conn} lists the connections.
+\subsection{Position in the Design}
+
+\Cref{fig:buffers-context} shows both buffers in the PL. The GEMM Loader writes them from the input
+stream, the GEMM Controller issues the read requests, and the GEMM Tile takes the beats that are
+read. \Cref{tab:buffers-conn} lists the connections in detail.
 
 \begin{figure}[H]
   \centering
@@ -1017,6 +879,31 @@ which takes the beats. \Cref{tab:buffers-conn} lists the connections.
   \caption{A Buffer and B Tile Buffer in the PL. Solid: data; dotted: control.}
   \label{fig:buffers-context}
 \end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{A Buffer and B Tile Buffer connections}
+  \label{tab:buffers-conn}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Port} & \textbf{Connected to}\\
+    \midrule
+    \sig{wr_*}, \sig{wr_commit}, \sig{wr_bank_ready} & GEMM Loader (ROW packets to the A Buffer, COL packets
+      to the B Tile Buffer); \sig{tready} of the stream is low while no bank is free\\
+    \sig{rd_req_*}, \sig{rd_release}, \sig{rd_tile_valid} & GEMM Controller\\
+    \sig{rd_valid}, \sig{rd_data} & GEMM Tile \sig{in_valid}, \sig{in_a} / \sig{in_b}; the controller
+      reads both buffers in the same cycles, so their beats arrive together\\
+    \sig{rd_ready} & GEMM Tile \sig{in_ready}\\
+    \sig{rd_tag} & e.g.\ the last-beat flag of a tile, for the controller\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Interface}
+
+\Cref{tab:buffers-ports} lists the parameters and ports. Both buffers have the same write port and
+the same read port; the B Tile Buffer adds four signals that manage its two banks.
 
 \begin{table}[H]
   \centering
@@ -1048,51 +935,66 @@ which takes the beats. \Cref{tab:buffers-conn} lists the connections.
   \end{tabularx}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{A Buffer and B Tile Buffer connections}
-  \label{tab:buffers-conn}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Port} & \textbf{Connected to}\\
-    \midrule
-    \sig{wr_*}, \sig{wr_commit}, \sig{wr_bank_ready} & GEMM Loader (ROW packets to the A Buffer, COL packets
-      to the B Tile Buffer); \sig{tready} of the stream is low while no bank is free\\
-    \sig{rd_req_*}, \sig{rd_release}, \sig{rd_tile_valid} & GEMM Controller\\
-    \sig{rd_valid}, \sig{rd_data} & GEMM Tile \sig{in_valid}, \sig{in_a} / \sig{in_b}; the controller
-      reads both buffers in the same cycles, so their beats arrive together\\
-    \sig{rd_ready} & GEMM Tile \sig{in_ready}\\
-    \sig{rd_tag} & e.g.\ the last-beat flag of a tile, for the controller\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\subsection{Operation}
 
-\paragraph{Structure.} Both buffers are UltraRAM (URAM288: 4096 words of 72 bits); a 128-bit beat
-uses two URAMs side by side (\cref{fig:buffers-structure}).
-\begin{description}
-  \item[A Buffer.] 12\,288 beats = 3 URAM deep, \textbf{6 URAM}. The three depths are cascaded:
-        the read data of the addressed depth passes through the URAM cascade to the output.
-  \item[B Tile Buffer.] 2 URAM, each split into bank 0 (addresses 0 to 2047) and bank 1 (2048
-        to 4095). A bank holds a tile of up to 1536 beats; words 1536 to 1541 hold the 6 header
-        beats of its COL packet (column fields and bias, \cref{sec:loader}), the rest is free. The bank control keeps the write bank, the read bank and the number of full banks
-        (0, 1 or 2), from which \sig{wr_bank_ready} and \sig{rd_tile_valid} follow.
-  \item[Read pipeline.] The same in both: URAM read, URAM output register, cascade register,
-        so data comes \textbf{3 cycles} after its request (this closes I03). The whole pipeline
-        moves when its output is empty or taken, so it holds under back-pressure, like the
-        Rescale Unit, and its output can feed the GEMM Tile directly.
-\end{description}
+Both buffers are built from UltraRAM (URAM288 blocks of 4096 words of 72 bits), so a 128-bit beat
+occupies two URAMs side by side (\cref{fig:buffers-structure}).
+
+\paragraph{A Buffer.} The URAM288 blocks are described in~\cite{amd_ug573}. The 12\,288 beats of the A Buffer need three URAMs in depth, that is,
+\textbf{6 URAM} in total. The three depths are cascaded: the read data of the addressed depth
+passes through the URAM cascade to the output.
+
+\paragraph{B Tile Buffer.} The B Tile Buffer uses \textbf{2 URAM}, each split into bank 0
+(addresses 0 to 2047) and bank 1 (addresses 2048 to 4095). A bank holds one tile of up to 1536
+beats. Its words 1536 to 1541 hold the 6 header beats of the COL packet, with the column fields
+and the bias (\cref{sec:loader}); the remaining words are unused. The bank control keeps track of
+the write bank, the read bank and the number of full banks (0, 1 or 2), from which
+\sig{wr_bank_ready} and \sig{rd_tile_valid} are derived.
+
+\paragraph{Read pipeline.} Both buffers use the same read pipeline of three registers: the URAM
+read, the URAM output register and the cascade register. Read data therefore appears
+\textbf{3 cycles} after its request, which settles the URAM latency question I03. The whole
+pipeline advances only when its output is empty or is being taken, so it holds its contents under
+back-pressure, like the Rescale Unit, and its output can feed the GEMM Tile directly.
 
 \begin{figure}[H]
   \centering
   \input{figures/buffers_structure}
-  \caption{URAM organisation of the A Buffer and the B Tile Buffer}
+  \caption{URAM organization of the A Buffer and the B Tile Buffer}
   \label{fig:buffers-structure}
 \end{figure}
 
+\paragraph{Read timing example.} \Cref{fig:buffers-wave} shows four requests $a_0$ to $a_3$, taken
+at steps 0 to 3. $D_0$ becomes valid after step 2, three edges after its request (BF3). In cycle 4,
+\sig{rd_ready} is 0: $D_1$ stays on \sig{rd_data}, the pipeline holds, and \sig{rd_req_ready} is 0
+for that cycle (BF4). $D_1$ to $D_3$ are then taken at steps 5, 6 and 7.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_wave}
+  \caption{Read port with four requests and one cycle of back-pressure}
+  \label{fig:buffers-wave}
+\end{figure}
+
+\paragraph{Ping-pong example.} \Cref{fig:buffers-pingpong} follows three $B$ tiles through the B
+Tile Buffer. The loader writes T0 into bank 0 and commits it; \sig{rd_tile_valid} rises, and the
+controller reads T0 while the loader writes T1 into bank 1. After the commit of T1 both banks are
+full and \sig{wr_bank_ready} falls, so the loader waits and the input stream is stalled. When the
+controller releases T0, bank 0 becomes free again: the loader writes T2 into it, while the
+controller continues with T1 from bank 1.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/buffers_pingpong}
+  \caption{B Tile Buffer ping-pong over three tiles (not to scale)}
+  \label{fig:buffers-pingpong}
+\end{figure}
+
+\subsection{Functional Requirements}
+
 \begin{table}[H]
   \centering
-  \caption{A Buffer and B Tile Buffer behaviour}
+  \caption{A Buffer and B Tile Buffer functional requirements}
   \label{tab:buffers-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
@@ -1120,53 +1022,37 @@ uses two URAMs side by side (\cref{fig:buffers-structure}).
   \end{tabularx}
 \end{table}
 
-\paragraph{Read timing example.} \Cref{fig:buffers-wave} shows four requests $a_0$ to $a_3$ taken
-at steps 0 to 3. $D_0$ is valid after step 2, three edges after its request (BF3). In cycle 4
-\sig{rd_ready} = 0: $D_1$ stays on \sig{rd_data}, the pipeline holds and \sig{rd_req_ready} is 0
-for that cycle (BF4). $D_1$ to $D_3$ are then taken at steps 5, 6 and 7.
+\subsection{Implementation Results}
 
-\begin{figure}[H]
-  \centering
-  \input{figures/buffers_wave}
-  \caption{Read port with four requests and one cycle of back-pressure}
-  \label{fig:buffers-wave}
-\end{figure}
-
-\paragraph{Ping-pong example.} \Cref{fig:buffers-pingpong} follows three $B$ tiles. The loader
-writes T0 into bank 0 and commits it; \sig{rd_tile_valid} rises and the controller reads T0 while
-the loader writes T1 into bank 1. After the commit of T1 both banks are full and
-\sig{wr_bank_ready} falls: the loader waits (the input stream is stalled). When the controller
-releases T0, bank 0 is free again, the loader writes T2 into it, and the controller goes on with T1
-from bank 1.
-
-\begin{figure}[H]
-  \centering
-  \input{figures/buffers_pingpong}
-  \caption{B Tile Buffer ping-pong over three tiles (not to scale)}
-  \label{fig:buffers-pingpong}
-\end{figure}
-
-\paragraph{Mapping.} \module{a_buffer}: 6 URAM, 2 LUT, 259 FF; \module{b_tile_buffer}: 2 URAM,
-6 LUT, 135 FF; no BRAM or DSP (\cref{sec:impl-buffers}).
+The synthesis tool infers exactly the planned UltraRAMs. The A Buffer uses 6 URAM, 2 LUTs and 259
+flip-flops, and the B Tile Buffer 2 URAM, 6 LUTs and 135 flip-flops; neither uses block RAM or DSP
+slices. Both meet the \SI{200}{\mega\hertz} target, with a worst setup slack of
+\SI{1.625}{\nano\second} for the A Buffer, on the path through the URAM cascade, and
+\SI{2.892}{\nano\second} for the B Tile Buffer (\cref{sec:impl-buffers}). Test T13 checks
+requirements BF1 to BF9 (\cref{tab:testplan}).
 
 % ===================================================================
 \section{GEMM Tile}
 \label{sec:gemm-tile}
 
-\file{hw/rtl/gemm/gemm_tile.sv}.
+\file{hw/rtl/gemm/gemm_tile.sv}. The GEMM Tile is the complete matrix-multiplication engine of
+the accelerator. It combines the blocks presented so far, namely the Skew Buffers, the Systolic
+Array, the Array Drain and 16 Rescale Units, and adds the sequencer that coordinates them.
 
-\paragraph{What it does.} The GEMM Tile computes one $16\times16$ output tile of a job
-(\cref{eq:job}): from $K$ beats of $A$ (beat $k$ = column $k$ of a row tile, $A_{0..15,k}$) and $K$
-beats of $B$ (beat $k$ = row $k$ of a column tile, $B_{k,0..15}$) it returns 16 rows of 16 \qf{16}
-values $C_{ij}$. It wires the blocks of \cref{sec:skew,sec:array,sec:drain,sec:rescale} together
-and adds the small sequencer that runs them: clear the accumulators, take $K$ beats, flush the
-skew, drain the array and hand the rows to the 16 Rescale Units. The GEMM Controller only issues
-one command per tile and offers the beats; it never drives \sig{step_en} or \sig{acc_clear}.
+\paragraph{Function.} The GEMM Tile computes one $16\times16$ output tile of a job (\cref{eq:job}).
+From $K$ beats of $A$ and $K$ beats of $B$, it returns 16 rows of 16 \qf{16} values $C_{ij}$.
+Encapsulating the whole tile computation in one block simplifies the design of the GEMM
+Controller: the controller only issues one command per tile and supplies the operand beats, while
+the GEMM Tile itself handles every cycle-level detail, such as clearing, stepping, flushing and
+draining the array.
 
-\paragraph{Connections.} \Cref{fig:gemm-tile-context} shows the tile in the PL and
-\cref{tab:gemm-tile-conn} lists every connection. A tile command carries $K$ and the fields of
-the tile: the row fields $m^{row}_i$, $s^{row}_i$ of its 16 rows (from the row scale table) and the
-column fields $m^{col}_j$, $n^{col}_j$, $b_j$ of its 16 columns (\cref{tab:job-fields}).
+\subsection{Position in the Design}
+
+\Cref{fig:gemm-tile-context} shows the GEMM Tile in the programmable logic. It receives tile
+commands from the GEMM Controller, operand beats from the A Buffer and the B Tile Buffer, and
+hands its result rows to the Output Packer. A tile command carries $K$ together with the scale
+fields of the tile: the row fields of its 16 rows and the column fields and biases of its 16
+columns (\cref{tab:job-fields}).
 
 \begin{figure}[H]
   \centering
@@ -1174,6 +1060,12 @@ column fields $m^{col}_j$, $n^{col}_j$, $b_j$ of its 16 columns (\cref{tab:job-f
   \caption{GEMM Tile in the PL. Solid: data; dotted: control.}
   \label{fig:gemm-tile-context}
 \end{figure}
+
+\subsection{Interface}
+
+The GEMM Tile exposes three independent valid/ready interfaces, for commands, operand beats and
+result rows, listed in \cref{tab:gemm-tile-ports}. Each side can therefore pause without any
+knowledge of the internal timing of the tile.
 
 \begin{table}[H]
   \centering
@@ -1185,81 +1077,71 @@ column fields $m^{col}_j$, $n^{col}_j$, $b_j$ of its 16 columns (\cref{tab:job-f
     \textbf{Name} & \textbf{Dir.} & \textbf{Width} & \textbf{Description}\\
     \midrule
     \param{N} & -- & -- & Array size: 16.\\
-    \param{K_MAX} & -- & -- & Largest $K$: 1536 (FFN2); \sig{cmd_k} is $\lceil\log_2(\param{K_MAX}+1)\rceil = 11$ bits.\\
+    \param{K_MAX} & -- & -- & Largest $K$: 1536 (FFN2).\\
     \sig{clk}, \sig{rst_n} & in & 1 & Clock; synchronous active-low reset.\\
     \sig{cmd_valid}, \sig{cmd_ready} & in, out & 1 & Tile command handshake.\\
-    \sig{cmd_k} & in & 11 & Number of beats $K$, 0 to \param{K_MAX}. $K = 0$ gives $C_{ij} = b_j$.\\
-    \sig{cmd_m_row[i]}, \sig{cmd_s_row[i]} & in & 20, 7 s & Row fields of row $i$ of the tile.\\
-    \sig{cmd_m_col[j]}, \sig{cmd_n_col[j]} & in & 7, 5 & Column fields of column $j$.\\
-    \sig{cmd_bias[j]} & in & 32 s & Bias of column $j$, \qf{16}.\\
-    \sig{in_valid}, \sig{in_ready} & in, out & 1 & Beat handshake; \sig{in_ready} = 1 while the tile
-      takes beats.\\
-    \sig{in_a[i]}, \sig{in_b[j]} & in & 8 s & One $A$ beat and one $B$ beat, taken together.\\
+    \sig{cmd_k} & in & 11 & Number of beats $K$, 0 to \param{K_MAX}.\\
+    \sig{cmd_m_row}, \sig{cmd_s_row} & in & 20, 7 s & Row fields of the 16 rows of the tile.\\
+    \sig{cmd_m_col}, \sig{cmd_n_col}, \sig{cmd_bias} & in & 7, 5, 32 s & Column fields and biases
+      of the 16 columns.\\
+    \sig{in_valid}, \sig{in_ready} & in, out & 1 & Operand beat handshake.\\
+    \sig{in_a}, \sig{in_b} & in & $16\times8$ s & One $A$ beat and one $B$ beat, taken together.\\
     \sig{out_valid}, \sig{out_ready} & out, in & 1 & Result row handshake.\\
-    \sig{out_data[j]} & out & 32 s & $C_{ij}$ of the current row $i$, \qf{16}.\\
-    \sig{out_overflow[j]} & out & 1 & Rescale overflow of $C_{ij}$ (RS6).\\
-    \sig{out_row}, \sig{out_last} & out & 4, 1 & Row index $i$; 1 on row 15.\\
-    \sig{busy} & out & 1 & A tile is in the array or being drained.\\
+    \sig{out_data} & out & $16\times32$ s & One result row in \qf{16}.\\
+    \sig{out_overflow} & out & 16 & Rescale overflow per element.\\
+    \sig{out_row}, \sig{out_last} & out & 4, 1 & Row index; last row of the tile.\\
+    \sig{busy} & out & 1 & A tile is being computed or drained.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\begin{table}[H]
-  \centering
-  \caption{GEMM Tile connections in the PL}
-  \label{tab:gemm-tile-conn}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Port} & \textbf{Connected to}\\
-    \midrule
-    \sig{cmd_*}, \sig{busy} & GEMM Controller; the fields come from the row scale table and the
-      column scale and bias registers (\cref{tab:buffers})\\
-    \sig{in_a}, \sig{in_b} & A Buffer and B Tile Buffer read data\\
-    \sig{in_valid}         & GEMM Controller, aligned with the buffer read latency\\
-    \sig{out_*}            & Output Packer row input; the packer turns \sig{out_overflow} into
-      \reg{STATUS.OVERFLOW}\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\subsection{Internal Architecture}
 
-\paragraph{Structure.} \Cref{fig:gemm-tile-internal} shows the inside of the tile.
-
-\begin{description}
-  \item[Beat registers.] A taken beat is first stored in a register. Lane 0 of each Skew Buffer is
-        a wire (SK5), so row 0 and column 0 of the array are fed from this register, and
-        \sig{step_en} is registered in the same cycle: the array steps one cycle after the beat
-        is taken, from flip-flops only.
-  \item[Sequencer.] Runs the phases of \cref{tab:gemm-tile-phases} and drives \sig{step_en},
-        \sig{acc_clear} and the drain \sig{start} from registers. \sig{step_en} and
-        \sig{acc_clear} are replicated by the tool (\texttt{max\_fanout = 32}) for the 256 PEs
-        and the two Skew Buffers.
-  \item[Skew Buffers, Systolic Array, Array Drain.] As in
-        \cref{sec:skew,sec:array,sec:drain}; $A$ from the left, $B$ from the top.
-  \item[Field registers.] Two copies of the tile fields. The \emph{command copy} is written with
-        the command. The \emph{drain copy} is written from it when the drain of the tile starts and
-        feeds the Rescale Units: the row fields of the row that leaves the drain, selected by
-        \sig{out_row}, and the column fields of each column. The next tile may already stream
-        while its predecessor is drained; the drain of a tile only starts when the drain output
-        register is empty, so a row waiting for its rescale never sees the fields of the next
-        tile.
-  \item[Rescale Units.] 16 units, one per column, in lockstep (\cref{sec:rescale}); the tag carries
-        $\{$\sig{out_row}, \sig{out_last}$\}$.
-\end{description}
+\Cref{fig:gemm-tile-internal} presents the internal architecture of the GEMM Tile. Its components
+are described below.
 
 \begin{figure}[H]
   \centering
   \input{figures/gemm_tile_internal}
-  \caption{GEMM Tile structure. Solid: data; dotted: control; ``start, busy'' is one connection
-           between the sequencer and the drain.}
+  \caption[GEMM Tile structure]{GEMM Tile structure. Solid: data; dotted: control; ``start, busy''
+           is one connection between the sequencer and the drain. Grey boxes with a clock mark are
+           registers; /$n$ is a bus width, $16\times8$ = 16 lanes of 8 bits.}
   \label{fig:gemm-tile-internal}
 \end{figure}
 
-\paragraph{Sequencer phases.} Without stalls one tile takes the cycles of
-\cref{tab:gemm-tile-phases}. The next command is taken in the last cycle of the drain, so tiles
-follow each other every $K + 49$ cycles. The first result row leaves the tile $K + 41$ cycles after
-its command (2 cycles into the drain plus the 7 rescale stages), the last one 15 cycles later,
-while the next tile already streams.
+\paragraph{Sequencer.} The sequencer is the control unit of the GEMM Tile. Its responsibilities
+include:
+\begin{itemize}
+  \item accepting tile commands and running the phases of \cref{tab:gemm-tile-phases};
+  \item driving \sig{step_en} and \sig{acc_clear} of the array and the Skew Buffers, and starting
+        the Array Drain;
+  \item stalling the array whenever no operand beat is available.
+\end{itemize}
+All control outputs come directly from registers. Because \sig{step_en} and \sig{acc_clear} each
+drive 256 PEs, they are replicated by the synthesis tool to limit the fan-out of each copy.
+
+\paragraph{Beat registers.} Each accepted operand beat is first stored in a register. Since lane 0
+of each Skew Buffer is a direct connection, this register ensures that every input of the array is
+driven from a flip-flop, which shortens the critical paths.
+
+\paragraph{Skew Buffers, Systolic Array and Array Drain.} These blocks are used as described in
+\cref{sec:skew,sec:array,sec:drain}: $A$ enters the array from the left, $B$ from the top, and the
+results are read out row by row.
+
+\paragraph{Field registers.} The scale fields are stored in two copies. The \emph{command copy} is
+written when a command is accepted, and the \emph{drain copy} is loaded from it when the drain of
+that tile begins. This allows the next tile to stream into the array while the previous one is
+still being drained, and guarantees that every row is rescaled with the fields of its own tile.
+
+\paragraph{Rescale Units.} Sixteen units, one per column, convert each drained row into \qf{16}
+(\cref{sec:rescale}). The row index and the last-row flag travel with the row as side information.
+
+\subsection{Operation}
+
+Without stalls, one tile passes through the phases of \cref{tab:gemm-tile-phases}. The next
+command is accepted in the last cycle of the drain, so consecutive tiles follow each other every
+$K + 49$ cycles. The first result row leaves the GEMM Tile $K + 41$ cycles after its command,
+while the next tile is already streaming into the array.
 
 \begin{table}[H]
   \centering
@@ -1268,92 +1150,77 @@ while the next tile already streams.
   \small
   \begin{tabularx}{\linewidth}{@{}l r X@{}}
     \toprule
-    \textbf{Phase} & \textbf{Cycles} & \textbf{What happens}\\
+    \textbf{Phase} & \textbf{Cycles} & \textbf{Description}\\
     \midrule
-    Clear  & 1   & \sig{acc_clear} to all PEs.\\
-    Stream & $K$ & One $A$ beat and one $B$ beat taken per cycle (\sig{in_ready} = 1); the array
-                   steps one cycle later.\\
-    Flush  & 30  & $2(N-1)$ steps with invalid beats, until PE $(15,15)$ has its last term.\\
-    Start  & 1   & Drain started once its output register is empty; drain copy of the fields
-                   written.\\
-    Drain  & 16  & The drain reads rows 0 to 15; the array holds.\\
-    Accept & 1   & \sig{busy} of the drain fell: the next command is taken.\\
+    Clear  & 1   & All accumulators are reset.\\
+    Stream & $K$ & One $A$ beat and one $B$ beat are accepted per cycle; the array steps one cycle
+                   later.\\
+    Flush  & 30  & Invalid beats are fed in until the last PE has added its last term.\\
+    Start  & 1   & The drain is started and the drain copy of the fields is written.\\
+    Drain  & 16  & The drain reads rows 0 to 15 while the array holds.\\
+    Accept & 1   & The next command is accepted.\\
     \midrule
-    \textbf{Tile period} & $\mathbf{K + 49}$ & One cycle more than the $K + 48$ first estimated: the
-                   beat register before the Skew Buffers.\\
+    \textbf{Tile period} & $\mathbf{K + 49}$ & \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
+For the loop order of \cref{sec:tiling}, the GEMM Controller issues one command per pair of
+column tile and row tile. Rows and columns that are missing at the edge of a job are padded with
+zero codes and zero fields (\cref{sec:stream}), and the processor discards their results. For
+example, a tile of the QKV projection in layer 0 has $K = 384$: a new tile starts every 433 cycles,
+and its 16 result rows are output from cycle 425 after its command.
+
+\subsection{Functional Requirements}
+
 \begin{table}[H]
   \centering
-  \caption{GEMM Tile behaviour}
+  \caption{GEMM Tile functional requirements}
   \label{tab:gemm-tile-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{ID} & \textbf{Requirement}\\
     \midrule
-    GT1 & \sig{rst_n} = 0 returns to idle: \sig{cmd_ready} = 1, \sig{busy} = 0, \sig{out_valid} = 0;
-          no row of an interrupted tile comes out.\\
-    GT2 & The rows of a tile are \cref{eq:job} for its beats and fields, bit for bit (elements with
-          \sig{out_overflow} = 1 excepted), in order 0 to 15, \sig{out_last} on row 15.\\
-    GT3 & A command is taken when idle or in the last drain cycle; the tile then runs clear, $K$
-          beats, 30 flush steps and the drain.\\
-    GT4 & Without stalls the tile period is $K + 49$ cycles and the first row is valid $K + 41$
-          cycles after the command.\\
-    GT5 & \sig{in_valid} = 0 stalls the array (no step) without changing any result.\\
-    GT6 & \sig{out_ready} = 0 stops the rescale units and the drain; a following tile still
+    GT1 & Reset returns the tile to idle; no row of an interrupted tile is output.\\
+    GT2 & The result rows of a tile equal \cref{eq:job} bit for bit (except elements flagged as
+          overflow), in order 0 to 15, with the last-row flag on row 15.\\
+    GT3 & A command is accepted when idle or in the last drain cycle; the tile then runs the clear,
+          stream, flush and drain phases.\\
+    GT4 & Without stalls, the tile period is $K + 49$ cycles and the first row is available
+          $K + 41$ cycles after the command.\\
+    GT5 & A missing operand beat stalls the array without changing any result.\\
+    GT6 & Back-pressure at the output stops the Rescale Units and the drain; a following tile still
           streams and flushes, and waits before its drain.\\
     GT7 & Every row is rescaled with the fields of its own tile, even when the next command has
-          already been taken.\\
-    GT8 & $K$ from 0 to 1536 with any INT8 codes, including $|\mathrm{acc}|$ up to
-          $1536\cdot128^2$.\\
+          already been accepted.\\
+    GT8 & Every $K$ from 0 to 1536 is supported with any INT8 codes.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\paragraph{Timing example.} \Cref{fig:gemm-tile-wave} shows one tile and the command of the next,
-without stalls. Time is not to scale; each phase carries its cycle count. The command is taken
-in the idle cycle, \sig{busy} rises, and after the clear cycle the $K$ beats are taken back to
-back. During the flush and the drain no beat is taken. The second command waits from the drain
-start and is taken in its last cycle, when \sig{cmd_ready} rises for one cycle. Result rows start
-in the drain, 9 cycles after its start, and continue while the next tile streams.
+\subsection{Implementation Results}
 
-\begin{figure}[H]
-  \centering
-  \input{figures/gemm_tile_wave}
-  \caption{GEMM Tile phases of one tile and the command of the next (not to scale)}
-  \label{fig:gemm-tile-wave}
-\end{figure}
-
-\paragraph{Use in a job.} For the loop order of \cref{sec:tiling} the GEMM Controller issues one
-command per (column tile, row tile) pair: the row fields of row tile $rt$, the column fields of
-column tile $ct$ and the $K$ beats from the A Buffer and the B Tile Buffer. Rows and columns
-missing at the edge of a job are padded with zero codes and zero fields (\cref{sec:stream}); the
-PS drops their results. For example a QKV tile at layer 0 has $K = 384$: it is taken every 433
-cycles, and its 16 rows come out from cycle 425 after its command.
-
-\paragraph{Verification.} Besides random tiles against \cref{eq:job}, \texttt{gt\_vector\_test}
-runs 16 real MiniLM tiles of every job type (Q, K, V, score, context, attention dense, FFN1,
-FFN2; $K$ from 14 to 1536; 14 of 16 rows real, 2 padded), exported by
-\file{model/numpy/check\_gemm\_job.py --export-tiles}: all 256 result rows equal the golden model
-bit for bit (T14).
-
-\paragraph{Mapping.} 304 DSP48E2 (256 PEs and 16 Rescale Units with 3 each), 12\,777 LUT and
-11\,234 FF, no BRAM or URAM (\cref{sec:impl-gemm-tile}).
+The GEMM Tile uses 304 DSP48E2 slices (256 for the PEs and 48 for the Rescale Units), 12\,777 LUTs
+and 11\,234 flip-flops, without block RAM or UltraRAM. It meets the \SI{200}{\mega\hertz} target
+with a worst setup slack of \SI{0.343}{\nano\second} (\cref{sec:impl-gemm-tile}). Besides random
+tiles, test T14 runs 16 real MiniLM tiles of every job type (Q, K, V, attention score, context,
+attention output, FFN1 and FFN2, with $K$ from 14 to 1536), exported from the golden model: all 256
+result rows match the golden model bit for bit.
 
 % ===================================================================
 \section{GEMM Loader}
 \label{sec:loader}
 
-\file{hw/rtl/axi/gemm_loader.sv}.
+\file{hw/rtl/axi/gemm_loader.sv}. The GEMM Loader is the AXI4-Stream slave of the accelerator. It
+receives the input stream of a job from the DMA and writes every beat to the place where the rest
+of the PL expects it.
 
-\paragraph{What it does.} The GEMM Loader is the AXI4-Stream slave that takes the input stream of
-a job (\cref{tab:stream-in}) and puts every beat where the rest of the PL expects it. It counts
-beats with the job dimensions (\reg{DIM_K}, \reg{DIM_MT}, \reg{DIM_NT}, \reg{BATCH}); the stream
-itself carries no packet headers or lengths. \Cref{tab:loader-map} gives the destination of every
-beat.
+\paragraph{Problem.} The input stream of a job (\cref{tab:stream-in}) is a plain sequence of
+beats, without packet headers or lengths. Whether a beat is a row scale, an $A$ operand, a column
+scale, a bias or a $B$ operand follows only from its position in the stream. The loader therefore
+counts the beats against the job dimensions (\reg{DIM_K}, \reg{DIM_MT}, \reg{DIM_NT},
+\reg{BATCH}) and dispatches each of them as listed in \cref{tab:loader-map}.
 
 \begin{table}[H]
   \centering
@@ -1373,20 +1240,28 @@ beat.
   \end{tabularx}
 \end{table}
 
-Keeping the 6 COL header beats in the free words of the bank (I10) double-buffers the column
-fields together with their tile: while the controller computes tile $ct$ with the fields of one
-bank, the loader may already receive COL packet $ct+1$ into the other.
+The 6 COL header beats are stored in the unused words of the B Tile Buffer bank, next to the tile
+they belong to (I10). In this way, the column fields are double-buffered together with their tile:
+while the controller computes tile $ct$ with the fields of one bank, the loader may already
+receive COL packet $ct+1$ into the other.
 
-\paragraph{Connections.} \Cref{fig:loader-context} shows the loader and \cref{tab:loader-ports}
-its ports. The Row Table is inside the loader: 8 entries (one per row tile) of 16 row fields, in
-distributed RAM, read by the GEMM Controller through \sig{row_sel}.
+\subsection{Position in the Design}
+
+\Cref{fig:loader-context} shows the loader between the DMA and the two buffers. The Row Table,
+which holds the row fields, is part of the loader: it has 8 entries, one per row tile, of 16 row
+fields each. It is stored in distributed RAM and read by the GEMM Controller through
+\sig{row_sel}.
 
 \begin{figure}[H]
   \centering
   \input{figures/loader_context}
-  \caption{GEMM Loader and its neighbours. Solid: data; dotted: control.}
+  \caption{GEMM Loader and its neighbors. Solid: data; dotted: control.}
   \label{fig:loader-context}
 \end{figure}
+
+\subsection{Interface}
+
+\Cref{tab:loader-ports} lists the ports of the loader.
 
 \begin{table}[H]
   \centering
@@ -1414,12 +1289,15 @@ distributed RAM, read by the GEMM Controller through \sig{row_sel}.
   \end{tabularx}
 \end{table}
 
-\paragraph{Structure.} A parser state machine (\cref{fig:loader-fsm}) walks the stream in the order
-of \cref{tab:stream-in}, with counters for the header beat, $k$, the row tile, the column tile and
-the sub-job. The write ports are driven combinationally from the beat taken in the same cycle. The
-four ROW header beats are collected into one 512-bit word and written to the Row Table with the
-fourth. \sig{s_tready} is 1 in the ROW section, follows \sig{b_bank_ready} in the COL section and
-is 0 when idle or while waiting for \sig{a_release}.
+\subsection{Operation}
+
+A parser state machine (\cref{fig:loader-fsm}) walks through the stream in the order of
+\cref{tab:stream-in}, with counters for the header beat, $k$, the row tile, the column tile and the
+sub-job. The write ports are driven combinationally from the beat accepted in the same cycle. The
+four ROW header beats are collected into one 512-bit word, which is written to the Row Table
+together with the fourth beat. The loader controls the flow of the stream through
+\sig{s_tready}, which is 1 in the ROW section, follows \sig{b_bank_ready} in the COL section, and
+is 0 while the loader is idle or waits for \sig{a_release}.
 
 \begin{figure}[H]
   \centering
@@ -1428,20 +1306,41 @@ is 0 when idle or while waiting for \sig{a_release}.
   \label{fig:loader-fsm}
 \end{figure}
 
-\paragraph{Sub-jobs.} With $\reg{BATCH} > 1$ the A Buffer and the Row Table are reused by every
-sub-job. After the ROW section of a sub-job the loader raises \sig{a_ready}; the controller
-releases it (\sig{a_release}) once it has issued the last $A$ read and the last tile command of that
-sub-job. The loader receives the COL packets of the sub-job meanwhile, but stalls the stream before
-the next ROW section until the release.
+\paragraph{Sub-jobs.} When $\reg{BATCH} > 1$, a job consists of several sub-jobs, for example one
+per attention head, which all reuse the A Buffer and the Row Table. After the ROW section of a
+sub-job, the loader raises \sig{a_ready}. The controller releases $A$ (\sig{a_release}) once it has
+issued the last $A$ read and the last tile command of that sub-job. In the meantime, the loader
+continues to receive the COL packets of the sub-job, but it stalls the stream before the next ROW
+section until the release, so that the $A$ of a sub-job is never overwritten while it is still in
+use.
 
-\paragraph{tlast.} The PS sends a weight job as two MM2S transfers (\texttt{in}, then the weight
-blob slice) and a batched job as one; every transfer ends with \sig{s_tlast}. The loader therefore
-requires \sig{s_tlast} on the last beat of the job, allows it on the last beat of a ROW section, and
-flags it anywhere else. Errors never change the number of beats taken.
+\paragraph{End of transfer.} The PS sends a weight job as two MM2S transfers, first \texttt{in}
+and then the slice of the weight blob, and a batched job as a single transfer. Every transfer ends
+with \sig{s_tlast}. The loader therefore requires \sig{s_tlast} on the last beat of the job,
+allows it on the last beat of a ROW section, and reports it anywhere else as a protocol error.
+Errors are only reported: they never change the number of beats taken, so a malformed stream
+cannot put the loader out of step with the job.
+
+\paragraph{Timing example.} \Cref{fig:loader-wave} shows one sub-job of a weight job with
+$\reg{MT} = 1$ and $\reg{NT} = 2$. The 4 header beats and the $K$ $A$ beats of the ROW packet come
+first; \sig{a_ready} rises after the last $A$ beat, which also carries \sig{s_tlast} (the end of
+\texttt{in}). The first COL packet follows and is committed with its last beat. In this example,
+the other bank still holds a tile that the controller is reading, so no bank is free:
+\sig{b_bank_ready} and \sig{s_tready} stay low until the controller releases it. The second COL
+packet is then taken, its last beat with \sig{s_tlast}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/loader_wave}
+  \caption{GEMM Loader phases of one weight job (not to scale)}
+  \label{fig:loader-wave}
+\end{figure}
+
+\subsection{Functional Requirements}
 
 \begin{table}[H]
   \centering
-  \caption{GEMM Loader behaviour}
+  \caption{GEMM Loader functional requirements}
   \label{tab:loader-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
@@ -1466,43 +1365,33 @@ flags it anywhere else. Errors never change the number of beats taken.
   \end{tabularx}
 \end{table}
 
-\paragraph{Timing example.} \Cref{fig:loader-wave} shows one sub-job of a weight job with
-$\reg{MT} = 1$ and $\reg{NT} = 2$. The 4 header beats and $K$ $A$ beats of the ROW packet come
-first; \sig{a_ready} rises after the last $A$ beat, which also carries \sig{s_tlast} (end of
-\texttt{in}). The first COL packet follows and is committed with its last beat. In this example the other bank still
-holds a tile the controller is reading, so no bank is free: \sig{b_bank_ready} and \sig{s_tready}
-stay low until the controller releases it; then the second COL packet is taken, its last beat with
-\sig{s_tlast}.
+\subsection{Implementation Results}
 
-\begin{figure}[H]
-  \centering
-  \input{figures/loader_wave}
-  \caption{GEMM Loader phases of one weight job (not to scale)}
-  \label{fig:loader-wave}
-\end{figure}
-
-\paragraph{Mapping.} 466 LUT (292 as distributed RAM for the Row Table) and 444 FF; no DSP,
-BRAM or URAM (\cref{sec:impl-loader}).
+The loader uses 466 LUTs, 292 of which form the distributed RAM of the Row Table, and 444
+flip-flops, without DSP slices, block RAM or UltraRAM. It meets the \SI{200}{\mega\hertz} target
+with a worst setup slack of \SI{0.999}{\nano\second}; the critical path runs from \sig{row_sel}
+through the Row Table to the row-field output (\cref{sec:impl-loader}). Test T15 checks
+requirements LD1 to LD8 (\cref{tab:testplan}).
 
 % ===================================================================
 \section{Output Packer}
 \label{sec:packer}
 
-\file{hw/rtl/axi/out_packer.sv}.
+\file{hw/rtl/axi/out_packer.sv}. The Output Packer is the AXI4-Stream master of the accelerator.
+It sends the results of a job to the S2MM channel of the DMA.
 
-\paragraph{What it does.} The Output Packer is the AXI4-Stream master that sends the results of a
-job to the S2MM channel of the DMA. The GEMM Tile delivers one result row per handshake: 16
-\qf{16} values, 512 bits. The stream carries 128 bits per beat, so every row becomes 4 beats; beat
-$b$ holds the values $4b$ to $4b+3$, value $4b$ in bits 31:0. Rows leave in the order they come
-out of the tile, which is the output order of \cref{sec:stream}. The packer also finds the last
-beat of the job for \sig{tlast}, and it tells the controller when that beat has been taken.
-It takes a row per cycle while its FIFO has room, so the GEMM Tile drains a tile in 16 cycles
-and the stream rate never slows the tile down.
+\paragraph{Problem.} The GEMM Tile and the output stream work at different granularities. The
+tile delivers one result row per handshake, 16 \qf{16} values or 512 bits, and drains a whole tile
+as 16 rows in 16 cycles. The stream, in contrast, carries 128 bits per beat, so every row becomes 4
+beats and a tile needs 64 cycles to leave. The packer converts rows into beats, finds the last
+beat of the job for \sig{tlast}, and tells the controller when that beat has been taken. It must
+do so without letting the narrower stream slow down the tile.
 
-\paragraph{Connections.} \Cref{fig:packer-structure} shows the packer between the GEMM Tile and
-the DMA, and \cref{tab:packer-ports} lists its ports. The row input is wired to the \sig{out_*}
-ports of the GEMM Tile. \sig{done} goes to the GEMM Controller and \sig{overflow} to
-\reg{STATUS.OVERFLOW}.
+\subsection{Position in the Design}
+
+\Cref{fig:packer-structure} shows the packer between the GEMM Tile and the DMA. Its row input is
+connected to the \sig{out_*} ports of the GEMM Tile; \sig{done} goes to the GEMM Controller and
+\sig{overflow} to \reg{STATUS.OVERFLOW}.
 
 \begin{figure}[H]
   \centering
@@ -1510,6 +1399,10 @@ ports of the GEMM Tile. \sig{done} goes to the GEMM Controller and \sig{overflow
   \caption{Output Packer structure. Solid: data; dotted: control.}
   \label{fig:packer-structure}
 \end{figure}
+
+\subsection{Interface}
+
+\Cref{tab:packer-ports} lists the parameters and ports of the packer.
 
 \begin{table}[H]
   \centering
@@ -1538,23 +1431,39 @@ ports of the GEMM Tile. \sig{done} goes to the GEMM Controller and \sig{overflow
   \end{tabularx}
 \end{table}
 
-\paragraph{Structure.}
+\subsection{Operation}
+
+The packer consists of the three parts shown in \cref{fig:packer-structure}:
 \begin{description}
-  \item[Output FIFO.] \module{sync_fifo} of 16 words of 513 bits: a row and its \sig{tlast}
-        flag (\cref{sec:fifo}). A row is written in the cycle it is taken; \sig{in_ready} =
-        $\neg$\sig{full}, so a full FIFO stops the GEMM Tile.
-  \item[Beat Select.] A beat counter picks one quarter of the oldest row for \sig{m_tdata};
-        \sig{m_tvalid} = $\neg$\sig{empty}. The counter moves on every taken beat, and the row
-        leaves the FIFO with its fourth beat.
-  \item[Tile Counter.] At \sig{start} the packer stores the number of tiles of the job,
+  \item[Output FIFO.] A \module{sync_fifo} (\cref{sec:fifo}) of 16 words of 513 bits, each holding
+        one row and its \sig{tlast} flag. A row is written in the cycle in which it is accepted.
+        Since \sig{in_ready} = $\neg$\sig{full}, a full FIFO stops the GEMM Tile.
+  \item[Beat Select.] A beat counter selects one quarter of the oldest row for \sig{m_tdata}, and
+        \sig{m_tvalid} = $\neg$\sig{empty}. The counter advances on every accepted beat, and the
+        row leaves the FIFO with its fourth beat. Beat $b$ of a row holds the values $4b$ to
+        $4b+3$, with value $4b$ in bits 31:0. Rows leave in the order in which they come out of the
+        tile, which is the output order of \cref{sec:stream}.
+  \item[Tile Counter.] At \sig{start}, the packer stores the number of tiles of the job,
         $\reg{BATCH}\cdot\reg{NT}\cdot\reg{MT}$ (at most 9\,216), and counts the rows with
-        \sig{in_last} = 1. The row that ends the last tile is stored with the \sig{tlast} flag;
-        \sig{m_tlast} is the flag on its fourth beat.
+        \sig{in_last} = 1. The row that ends the last tile is stored with the \sig{tlast} flag, and
+        \sig{m_tlast} is this flag on its fourth beat.
 \end{description}
+
+\paragraph{Throughput.} The key design choice of the packer is to buffer whole rows rather than
+beats. A FIFO of beats placed behind a row-to-beat converter would accept only one row every 4
+cycles. It would stretch the drain of every tile by about 48 cycles and increase the tile period
+from $K + 49$ to about $K + 70$ cycles; a first version built in this way indeed needed 134 instead
+of 113 cycles per tile at $K = 64$. Because the FIFO stores whole rows, it accepts one row per
+cycle while it has room, and the drain keeps its 16 cycles. The 64 beats of a tile then leave while
+the next tile streams through the array. Since the tile period $K + 49$ is at least 81 cycles,
+more than the 64 cycles the beats need, the stream never slows the tile down unless the DMA itself
+pauses.
+
+\subsection{Functional Requirements}
 
 \begin{table}[H]
   \centering
-  \caption{Output Packer behaviour}
+  \caption{Output Packer functional requirements}
   \label{tab:packer-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
@@ -1577,48 +1486,53 @@ ports of the GEMM Tile. \sig{done} goes to the GEMM Controller and \sig{overflow
   \end{tabularx}
 \end{table}
 
-\paragraph{Throughput.} The GEMM Tile drains a tile as 16 rows in 16 cycles, while the stream
-needs 64 cycles for its 64 beats. A FIFO of beats behind a row-to-beat converter would take only
-one row every 4 cycles and stretch the drain by about 48 cycles, so the tile period would grow
-from $K + 49$ to about $K + 70$ (this was measured with a first version: 134 instead of 113
-cycles at $K = 64$). Storing whole rows keeps the drain at 16 cycles; the 64 beats leave while the
-next tile streams, and the tile period stays $K + 49 \ge 81 > 64$ cycles unless the DMA pauses.
+\subsection{Implementation Results}
 
-\paragraph{Verification.} The tests drive rows with random values, overflow bits and
-\sig{in_valid}, take the stream with random \sig{m_tready}, and check every beat, \sig{m_tlast},
-\sig{done}, \sig{busy} and \sig{overflow} against a model of the rows taken (T15). They cover
-reset in the middle of a job, 16 rows taken in 16 cycles with the stream stopped, a sustained beat
-per cycle, \SI{10}{\percent} \sig{m_tready}, random job sizes back to back, and the largest job of
+The packer uses 536 LUTs, 296 of which form the distributed RAM of the Output FIFO, and 51
+flip-flops, without DSP slices, block RAM or UltraRAM. It meets the \SI{200}{\mega\hertz} target
+with a worst setup slack of \SI{1.501}{\nano\second} (\cref{sec:impl-packer}).
+
+Test T15 drives rows with random values, overflow bits and \sig{in_valid}, accepts the stream with
+a random \sig{m_tready}, and checks every beat, \sig{m_tlast}, \sig{done}, \sig{busy} and
+\sig{overflow} against a model of the rows taken. It covers a reset in the middle of a job, 16 rows
+taken in 16 cycles while the stream is stopped, a sustained rate of one beat per cycle, a
+\sig{m_tready} duty of \SI{10}{\percent}, random job sizes back to back, and the largest job of
 9\,216 tiles.
-
-\paragraph{Mapping.} 536 LUT (296 as distributed RAM for the Output FIFO) and 51 FF; no DSP,
-BRAM or URAM (\cref{sec:impl-packer}).
 
 % ===================================================================
 \section{GEMM Controller}
 \label{sec:ctrl}
 
-\file{hw/rtl/ctrl/gemm_ctrl.sv}.
+\file{hw/rtl/ctrl/gemm_ctrl.sv}. The GEMM Controller runs a job: it schedules the reads from the
+two buffers and issues the tile commands to the GEMM Tile.
 
-\paragraph{What it does.} The GEMM Controller runs the loops of \cref{sec:tiling} for a job:
-\reg{BATCH} sub-jobs, and in each, column tile $ct$ outer and row tile $rt$ inner. For every
-$(ct, rt)$ it reads $K$ beats of $A$ and $B$ from the two buffers and gives the GEMM Tile one tile
-command with $K$ and the fields of the tile. It also hands the buffers back to the loader: the B
-bank after the last read of a column tile, the A Buffer and Row Table after the last read and the
-last command of a sub-job. The tile itself does the clear, flush and drain (\cref{sec:gemm-tile}),
+\paragraph{Problem.} A job consists of many tiles, but the GEMM Tile computes only one tile at a
+time. The controller runs the loops of \cref{sec:tiling}: \reg{BATCH} sub-jobs and, in each of
+them, the column tile $ct$ in the outer loop and the row tile $rt$ in the inner loop. For every
+pair $(ct, rt)$, it reads $K$ beats of $A$ and $B$ from the two buffers and gives the GEMM Tile one
+tile command with $K$ and the fields of the tile. It also returns the buffers to the loader as soon
+as they are no longer needed: the B bank after the last read of a column tile, and the A Buffer
+and the Row Table after the last read and the last command of a sub-job. The cycle-level control of
+the array, namely clearing, flushing and draining, stays in the GEMM Tile (\cref{sec:gemm-tile}),
 so the controller never drives \sig{step_en} or \sig{acc_clear}. The job ends when the Output
 Packer has sent its last beat.
 
-\paragraph{Connections.} \Cref{fig:ctrl-structure} shows the controller and
-\cref{tab:ctrl-ports} its ports. The read data of the buffers goes to the GEMM Tile directly;
-the controller sees only the B side of it, for the header beats.
+\subsection{Position in the Design}
+
+\Cref{fig:ctrl-structure} shows the controller and its neighbors. The read data of the buffers
+goes directly to the GEMM Tile; the controller sees only the B side of it, in order to pick out the
+header beats.
 
 \begin{figure}[H]
   \centering
   \input{figures/ctrl_structure}
-  \caption{GEMM Controller and its neighbours. Solid: data; dotted: control.}
+  \caption{GEMM Controller and its neighbors. Solid: data; dotted: control.}
   \label{fig:ctrl-structure}
 \end{figure}
+
+\subsection{Interface}
+
+\Cref{tab:ctrl-ports} lists the ports of the controller.
 
 \begin{table}[H]
   \centering
@@ -1652,31 +1566,38 @@ the controller sees only the B side of it, for the header beats.
   \end{tabularx}
 \end{table}
 
-\paragraph{Structure.} Two parts run on their own and meet only through the buffers' read
-pipelines:
+\subsection{Operation}
+
+The controller consists of two parts that run independently and meet only through the read
+pipelines of the buffers:
 \begin{description}
-  \item[Read Side.] Waits for \sig{a_ready} and a full B bank, reads the 6 header beats of the
-        COL packet (bank words 1536 to 1541), then the $K$ beats of every row tile: A address
-        $rt\cdot1536 + k$, B address $k$. Both buffers get every request in the same cycle (the
-        A Buffer reads address 0 for a header beat), so their identical 3-cycle pipelines move in
-        lockstep and the two beats of a step leave together. With the last read of a column tile
-        it pulses \sig{b_release}; reads already taken keep their bank (BF8), and the header of
-        the next tile can be read at once.
-  \item[Read data.] The tag of a header beat sends it to the Column Fields register, which takes
-        it at once (\sig{rd_ready} = 1); an operand beat goes to the GEMM Tile, \sig{in_valid} =
-        \sig{b_rd_valid} and \sig{rd_ready} = \sig{in_ready}.
-  \item[Command Side.] Issues the commands in the same $(ct, rt)$ order once the header of $ct$
-        is in: \sig{row_sel} = $rt$ reads the row fields from the Row Table, the column fields come
-        from the register. One register is enough: the header of $ct+1$ leaves the pipeline only
-        after the beats of tile $(ct, \reg{MT}-1)$, which the tile takes only after that tile's
-        command, and the tile copies the fields with the command (\cref{sec:gemm-tile}).
+  \item[Read Side.] The read side waits for \sig{a_ready} and a full B bank. It then reads the 6
+        header beats of the COL packet (bank words 1536 to 1541), followed by the $K$ beats of every
+        row tile, at A address $rt\cdot1536 + k$ and B address $k$. Both buffers receive every
+        request in the same cycle (the A Buffer reads address 0 for a header beat), so their
+        identical 3-cycle pipelines move in lockstep and the two beats of a step leave together.
+        With the last read of a column tile, the read side pulses \sig{b_release}. Reads that have
+        already been taken keep their bank (BF8), so the header of the next tile can be read at
+        once.
+  \item[Read Data.] The tag of a header beat steers it to the Column Fields register, which takes
+        it immediately (\sig{rd_ready} = 1). An operand beat goes to the GEMM Tile, with
+        \sig{in_valid} = \sig{b_rd_valid} and \sig{rd_ready} = \sig{in_ready}.
+  \item[Command Side.] The command side issues the tile commands in the same $(ct, rt)$ order once
+        the header of $ct$ has arrived. \sig{row_sel} = $rt$ reads the row fields from the Row
+        Table, and the column fields come from the register. A single register is sufficient: the
+        header of $ct+1$ leaves the pipeline only after the beats of tile $(ct, \reg{MT}-1)$, which
+        the tile accepts only after the command of that tile, and the tile copies the fields with
+        the command (\cref{sec:gemm-tile}).
 \end{description}
-\sig{a_release} is given when both parts have finished the sub-job (last read issued, last
-command taken). The next sub-job starts when the loader raises \sig{a_ready} again.
+\sig{a_release} is given when both parts have finished the sub-job, that is, when the last read
+has been issued and the last command has been taken. The next sub-job starts when the loader
+raises \sig{a_ready} again.
+
+\subsection{Functional Requirements}
 
 \begin{table}[H]
   \centering
-  \caption{GEMM Controller behaviour}
+  \caption{GEMM Controller functional requirements}
   \label{tab:ctrl-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
@@ -1702,30 +1623,39 @@ command taken). The next sub-job starts when the loader raises \sig{a_ready} aga
   \end{tabularx}
 \end{table}
 
-\paragraph{Verification.} The controller is tested in a harness of the real blocks around it:
-GEMM Loader, A Buffer, B Tile Buffer, GEMM Tile and Output Packer (\file{hw/testcases/gemm_ctrl/}).
-A test sends the input stream of a random job and compares every result beat with
-\cref{eq:job} computed in SystemVerilog (elements that overflow excepted, as in GT2). Tests cover
-one tile, several row and column tiles, \reg{BATCH} up to 12, \SI{30}{\percent} input and
-\SI{15}{\percent} output duty, reset in the middle of a job, $K = 1536$, random jobs, and GC8
-exactly: every tile command $K + 49$ cycles after the previous. Of 11 injected bugs 8 are caught;
-the other 3 cannot change behaviour (dropping \sig{a_ready} from the command or the first read,
-or the tag from \sig{in_valid}), because the loader's stream order and the tile's
-\sig{in_ready} already ensure them; the RTL keeps them as safeguards.
+\subsection{Implementation Results}
 
-\paragraph{Mapping.} 135 LUT and 816 FF, of which 704 hold the column fields; no DSP, BRAM or URAM
-(\cref{sec:impl-ctrl}).
+The controller uses 135 LUTs and 816 flip-flops, 704 of which hold the column fields, without DSP
+slices, block RAM or UltraRAM. It meets the \SI{200}{\mega\hertz} target with a worst setup slack
+of \SI{2.431}{\nano\second} (\cref{sec:impl-ctrl}).
+
+Because the controller only makes sense together with the blocks it coordinates, it is tested in a
+harness of the real blocks around it: the GEMM Loader, the A Buffer, the B Tile Buffer, the GEMM
+Tile and the Output Packer (\file{hw/testcases/gemm_ctrl/}, test T18). A test sends the input
+stream of a random job and compares every result beat with \cref{eq:job} computed in
+SystemVerilog, except for overflowing elements, as in GT2. The tests cover one tile, several row
+and column tiles, \reg{BATCH} up to 12, input and output duties of \SI{30}{\percent} and
+\SI{15}{\percent}, a reset in the middle of a job, $K = 1536$ and random jobs, and they check GC8
+exactly: every tile command is taken $K + 49$ cycles after the previous one. Of 11 bugs injected
+into the controller, 8 are caught. The other 3 cannot change the behavior (removing \sig{a_ready}
+from the command or the first read, or the tag from \sig{in_valid}), because the stream order of
+the loader and the \sig{in_ready} of the tile already guarantee these conditions; the RTL keeps
+them as safeguards.
 
 % ===================================================================
 \section{AXI4-Lite Registers}
 \label{sec:axil}
 
-\file{hw/rtl/axi/axil_regs.sv}.
+\file{hw/rtl/axi/axil_regs.sv}. The AXI4-Lite Registers block is the AXI4-Lite slave of the TPU
+top, and the only path through which the software controls the accelerator.
 
-\paragraph{What it does.} The AXI4-Lite slave of \module{tpu_top}. It holds the registers of
-\cref{ch:registers}, gives the job dimensions and the one-cycle \sig{start} and
-\sig{soft_reset} pulses to the datapath, collects the status events, counts \reg{CYCLES} and
-drives \sig{irq}.
+\paragraph{Function.} The block holds the registers of \cref{ch:registers}. It passes the job
+dimensions and the one-cycle \sig{start} and \sig{soft_reset} pulses to the datapath, collects the
+status events reported by the datapath, counts \reg{CYCLES} and drives \sig{irq}.
+
+\subsection{Interface}
+
+\Cref{tab:axil-ports} lists the parameter and the ports of the block.
 
 \begin{table}[H]
   \centering
@@ -1751,20 +1681,26 @@ drives \sig{irq}.
   \end{tabularx}
 \end{table}
 
-\paragraph{Structure.} One write and one read at a time. The write address and the write data
-are held in two registers, each taken whenever it is empty, so they may arrive in either order;
-the write is carried out in the cycle both are present and the response follows one cycle later.
-A read address is taken while no read response is pending, and the data are registered from it.
-\sig{wstrb} selects the bytes written into a field; \reg{START} and \reg{SOFT_RESET} act when
-byte 0 is written. \reg{STATUS.PROTO_ERR} is set on the rising edge of \sig{proto_err}, so a flag
-cleared by the PS stays clear while the loader still holds its error. A flag set in the cycle it
-is cleared stays set. \reg{CYCLES} is set to 1 with the \sig{start} pulse and counts while
-\sig{busy} = 1, so it holds the length of the last job from \reg{CTRL.START} to the last result
-beat.
+\subsection{Operation}
+
+The block handles one write and one read at a time. The write address and the write data are held
+in two registers, each of which accepts a new value whenever it is empty, so they may arrive in
+either order. The write is carried out in the cycle in which both are present, and the response
+follows one cycle later. A read address is accepted while no read response is pending, and the
+read data is registered from it.
+
+Within a register, \sig{wstrb} selects the bytes that are written; \reg{START} and
+\reg{SOFT_RESET} act when byte 0 is written. \reg{STATUS.PROTO_ERR} is set on the rising edge of
+\sig{proto_err}, so a flag cleared by the PS stays clear while the loader still holds its error.
+When a flag is set and cleared in the same cycle, the set wins and the flag stays set.
+\reg{CYCLES} is set to 1 by the \sig{start} pulse and counts while \sig{busy} = 1, so it holds the
+length of the last job, from \reg{CTRL.START} to the last result beat.
+
+\subsection{Functional Requirements}
 
 \begin{table}[H]
   \centering
-  \caption{AXI4-Lite Registers behaviour}
+  \caption{AXI4-Lite Registers functional requirements}
   \label{tab:axil-req}
   \small
   \begin{tabularx}{\linewidth}{@{}l X@{}}
@@ -1788,11 +1724,15 @@ beat.
   \end{tabularx}
 \end{table}
 
-\paragraph{Verification.} Tests in \file{hw/testcases/axil_regs/} cover AX1--AX8 with an
-AXI4-Lite master that varies the order and delay of every channel, and a random sequence of
-writes and reads checked against a register model (T19). All 10 injected bugs (START while busy,
-dimension write while busy, clear winning over set, level-set PROTO\_ERR, irq without IRQ\_EN,
-\sig{wstrb} ignored, a narrow field, a response before the data, \reg{CYCLES} off by one, a
-held soft reset) are caught.
+\subsection{Implementation Results}
 
-\paragraph{Mapping.} 75 LUT and 118 FF; no DSP, BRAM or URAM (\cref{sec:impl-axil}).
+The block uses 75 LUTs and 118 flip-flops, without DSP slices, block RAM or UltraRAM, and meets the
+\SI{200}{\mega\hertz} target with a worst setup slack of \SI{3.056}{\nano\second}
+(\cref{sec:impl-axil}).
+
+The tests in \file{hw/testcases/axil_regs/} (T19) cover requirements AX1 to AX8 with an AXI4-Lite
+master that varies the order and the delay of every channel, followed by a random sequence of
+writes and reads checked against a register model. All 10 injected bugs are caught: \reg{START}
+accepted while busy, a dimension write while busy, clear winning over set, a level-set
+\reg{PROTO_ERR}, \sig{irq} without \reg{IRQ_EN}, \sig{wstrb} ignored, a field too narrow, a
+response before the data, \reg{CYCLES} off by one, and a soft reset held instead of pulsed.

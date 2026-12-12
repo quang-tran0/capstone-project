@@ -1,32 +1,46 @@
 \chapter{Introduction}
 \label{ch:intro}
 
+This chapter introduces the MiniLM Accelerator. It first describes the application and the
+partition of the work between the processor and the programmable logic, then states the
+requirements that the design must meet and summarizes the model that it executes. The chapter
+closes with the main features of the accelerator, the notation used throughout the document and
+an outline of the remaining chapters.
+
 \section{Overview}
 \label{sec:overview}
 
-The MiniLM Accelerator computes sentence embeddings for a retrieval-augmented generation (RAG)
-system on the AMD Kria KV260 board. Every sentence is mapped to a 384-dimensional vector by the
-transformer model \texttt{paraphrase-multilingual-MiniLM-L12-v2}; the cosine between two vectors
-measures how close two sentences are in meaning. Document passages are embedded once, and every
-user question is embedded at run time and compared against them.
+A retrieval-augmented generation (RAG) system~\cite{lewis2020rag} answers a question by first
+retrieving the document passages that are closest to it in meaning. To make this possible, every sentence is mapped to a
+vector, its \term{sentence embedding}~\cite{reimers2019sbert}, and the closeness of two sentences is measured by the cosine
+between their vectors. The MiniLM Accelerator computes these embeddings on the AMD Kria KV260
+board~\cite{amd_ds986} with the transformer model
+\texttt{paraphrase-multilingual-MiniLM-L12-v2}~\cite{hf2021minilmmodel}, which maps every
+sentence to a 384-dimensional vector. Document passages are embedded once, offline; every user
+question is embedded at run time and compared against them, so the latency of this step is
+directly visible to the user.
 
-The accelerator executes an \emph{integer-only} version of the model. Every run-time operation is an
-integer add, multiply, shift, compare or table lookup; floating point, division, square root,
-$\exp$ and $\mathrm{erf}$ only appear in offline preparation (weight quantization, constants and
-lookup tables). A NumPy model in \file{model/numpy/} performs exactly these integer operations and
-is the \emph{golden model}: the RTL must match it bit for bit.
+The accelerator executes an \emph{integer-only} version of the model, in the sense of
+\cite{jacob2018quantization,kim2021ibert}. Every run-time operation is
+an integer addition, multiplication, shift, comparison or table lookup. Floating point, division,
+square root, $\exp$ and $\mathrm{erf}$ appear only in the offline preparation of the weights,
+constants and lookup tables. A NumPy model in \file{model/numpy/} performs exactly these integer
+operations and serves as the \emph{golden model} of the project: the RTL must reproduce its results
+bit for bit.
 
-\Cref{fig:system} shows the partition between the processing system (PS, quad-core Arm
-Cortex-A53 running Kria Ubuntu with PYNQ) and the programmable logic (PL). In the MVP the PL
-computes \emph{every matrix multiplication and its rescale to \qf{16}}; the PS runs the tokenizer,
-the embedding lookup with its LayerNorm, the nonlinear operators of every layer (activation
-quantization, softmax, LayerNorm, GELU, residual adds), mean pooling and cosine. The PS describes
-each job through AXI4-Lite registers of the TPU top (\module{tpu_top}) and is interrupted when it
-finishes. A Xilinx AXI DMA (\texttt{axi\_dma}, 128-bit) streams operands into the TPU top and
-results back over AXI4-Stream, and reaches DDR4 through the high-performance port
-\texttt{S\_AXI\_HP0\_FPD}. DDR4 holds, in CMA memory, the weight blob and the \texttt{in} /
-\texttt{out} job buffers (\cref{ch:programming}). The whole PL runs on one \SI{200}{\mega\hertz}
-clock. 
+\Cref{fig:system} shows how the work is divided between the processing system (PS), a quad-core
+Arm Cortex-A53 running Kria Ubuntu with PYNQ, and the programmable logic (PL). In the minimum
+viable product (MVP), the PL computes \emph{every matrix multiplication together with its rescale
+to \qf{16}}, since these products account for almost all of the arithmetic of the model
+(\cref{sec:model}). The PS runs the tokenizer, the embedding lookup with its LayerNorm, the
+nonlinear operators of every layer (activation quantization, softmax, LayerNorm, GELU and the
+residual additions), mean pooling and the final cosine. The PS describes each job through the
+AXI4-Lite registers of the TPU top (\module{tpu_top}) and is interrupted when the job is finished.
+Operands and results move through a Xilinx AXI DMA (\texttt{axi\_dma}~\cite{amd_pg021}, 128-bit), which streams
+them into and out of the TPU top over AXI4-Stream and reaches the DDR4 memory through the
+high-performance port \texttt{S\_AXI\_HP0\_FPD}. The DDR4 memory holds, in CMA memory, the weight
+blob and the \texttt{in} and \texttt{out} job buffers (\cref{ch:programming}). The whole PL runs on
+a single \SI{200}{\mega\hertz} clock.
 
 \begin{figure}[H]
   \centering
@@ -35,8 +49,9 @@ clock.
   \label{fig:system}
 \end{figure}
 
-\Cref{fig:pl-submodules} shows every submodule inside the TPU top. Blocks with a solid border
-already exist in RTL; dashed blocks are planned and are specified in \cref{ch:blocks}.
+Inside the TPU top, the work is shared among the submodules shown in \cref{fig:pl-submodules}.
+Blocks drawn with a solid border exist in RTL; dashed blocks are planned. Each block is described
+in detail in \cref{ch:blocks}; its role is summarized below.
 
 \begin{figure}[H]
   \centering
@@ -73,6 +88,12 @@ already exist in RTL; dashed blocks are planned and are specified in \cref{ch:bl
 \section{Requirements}
 \label{sec:requirements}
 
+\Cref{tab:requirements} lists the system-level requirements of the project. They fix the model and
+its input size (Q1, Q2), the target device and clock (Q3), the partition between the PS and the PL
+(Q4), the accuracy that the result must reach (Q5, Q6), the software platform (Q7), the latency
+targets (Q8) and the schedule (Q9). The identifiers Q1 to Q9 are referred to throughout the
+document, in particular by the verification plan of \cref{ch:verif}.
+
 \begin{table}[H]
   \centering
   \caption{System requirements}
@@ -101,6 +122,17 @@ already exist in RTL; dashed blocks are planned and are specified in \cref{ch:bl
 \section{Model Summary}
 \label{sec:model}
 
+The model \texttt{paraphrase-multilingual-MiniLM-L12-v2} is a BERT-style transformer
+encoder~\cite{vaswani2017attention,devlin2019bert}. It is a multilingual version of a MiniLM-based
+paraphrase model~\cite{wang2020minilm}, trained with the multilingual knowledge distillation of
+Reimers and Gurevych~\cite{reimers2020multilingual}. A
+sentence is first split into tokens, and each token is mapped to a vector of the hidden size by an
+embedding table. The vectors then pass through a stack of identical encoder layers, each made of a
+multi-head self-attention block and a feed-forward network (FFN) with the GELU
+activation~\cite{hendrycks2016gelu}, each followed by a residual addition and a layer
+normalization~\cite{ba2016layernorm}, and the final embedding is the
+mean of the token vectors of the last layer. \Cref{tab:model} gives the dimensions of the model.
+
 \begin{table}[H]
   \centering
   \caption{MiniLM model dimensions}
@@ -119,13 +151,20 @@ already exist in RTL; dashed blocks are planned and are specified in \cref{ch:bl
   \end{tabular}
 \end{table}
 
-Each encoder layer performs six matrix products per sentence: the Q, K, V and output projections
-($T\times384\times384$), the two feed-forward layers ($T\times384\times1536$ and
-$T\times1536\times384$), plus the per-head attention products $QK^\top$ and $PV$. At $T = 128$
-this is 239.08~M MAC per layer and 2.869~G MAC per sentence, almost all of the arithmetic.
+Each encoder layer performs six kinds of matrix product per sentence: the Q, K, V and output
+projections ($T\times384\times384$), the two feed-forward layers ($T\times384\times1536$ and
+$T\times1536\times384$), and the per-head attention products $QK^\top$ and $PV$. At $T = 128$ these
+products amount to 239.08~M multiply-accumulate operations (MAC) per layer and 2.869~G MAC per
+sentence, which is almost all of the arithmetic of the model. This observation motivates the
+partition of \cref{fig:system}: accelerating the matrix products in the PL removes the bulk of the
+work from the processor, while the remaining operators, which are cheap but varied, stay in
+software.
 
 \section{Features}
 \label{sec:features}
+
+The main features of the accelerator are summarized below, grouped by compute, number formats,
+system interface and implementation.
 
 \subsection*{Compute}
 \begin{itemize}
@@ -162,11 +201,96 @@ this is 239.08~M MAC per layer and 2.869~G MAC per sentence, almost all of the a
   \item Target device: Zynq UltraScale+ \texttt{xck26-sfvc784-2LV-c} (KV260).
 \end{itemize}
 
-\section{Conventions}
-\label{sec:conventions}
+\section{Related Work}
+\label{sec:related}
+
+This section places the accelerator among published work on integer-only inference, systolic
+arrays, transformer accelerators on FPGA and hardware for RAG. Only works whose content has been
+checked are cited.
+
+\paragraph{Integer-only inference.} Jacob et al.~\cite{jacob2018quantization} introduced
+inference in which every operation is integer arithmetic: a real multiplier is represented as a
+fixed-point mantissa times a power of two, which is the form $m\cdot2^{-n}$ of the scales in this
+document. I-BERT~\cite{kim2021ibert} extended integer-only inference to transformers, with integer
+approximations of GELU, softmax and LayerNorm based on low-order polynomials and an integer square
+root. The golden model of this project shares the goal of I-BERT but follows its own methods: GELU
+and the exponential of softmax use lookup tables computed offline, and the reciprocal of the softmax
+sum and the reciprocal square root of LayerNorm use a table lookup refined by one Newton step. The granularity of the scales, one per
+token for activations and one per channel for weights, both applied outside the INT8 product,
+corresponds to the vector-wise quantization of LLM.int8()~\cite{dettmers2022llmint8}. Unlike
+LLM.int8(), this design keeps every operand in INT8 and has no 16-bit path for outlier features;
+the per-token and per-channel scales are what keeps the cosine of the embeddings above 0.998.
+
+\paragraph{Systolic arrays.} Systolic arrays~\cite{kung1982systolic} pass operands between
+neighboring processing elements, so that every value read from memory is reused many times over
+short wires. Chen et al.~\cite{chen2016eyeriss} classify the dataflows of such arrays by the data
+that stays in place: weight stationary, output stationary and no local reuse. The Tensor
+Processing Unit~\cite{jouppi2017tpu} uses a weight-stationary array. This accelerator uses an
+output-stationary array (\cref{sec:dataflow}): each weight is used only once per job, since it is
+streamed from DDR, whereas each accumulator collects up to 1536 products, so keeping the
+accumulators in place avoids moving partial sums.
+
+\paragraph{Transformer accelerators on FPGA.} Running transformer encoders on FPGAs is well
+established. FTRANS~\cite{li2020ftrans} compresses the weights with block-circulant matrices to fit
+transformer models on an FPGA. Lu et al.~\cite{lu2020mhaffn} accelerate the multi-head attention
+and feed-forward blocks of the transformer with hardware shared between the two.
+FQ-BERT~\cite{liu2021fqbert} quantizes the whole of BERT, including softmax and LayerNorm, and
+runs it on ZCU102 and ZCU111 boards. Closest in platform, Li and Chen~\cite{li2025kv260} accelerate
+the Q, K and V projections of DistilBERT on the same KV260 board with PYNQ, and report a speedup of
+up to seven times for these layers but about two times end to end, which they attribute largely to
+data transfers. \Cref{tab:related} summarizes these works; a broader survey is given
+in~\cite{koilia2024survey}.
 
 \begin{table}[H]
   \centering
+  \caption{Comparison with related transformer accelerators on FPGA}
+  \label{tab:related}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X X@{}}
+    \toprule
+    \textbf{Work} & \textbf{Platform} & \textbf{Accelerated part} & \textbf{Arithmetic and
+      application}\\
+    \midrule
+    FTRANS~\cite{li2020ftrans} & FPGA & Whole transformer & Block-circulant compressed weights;
+      language models\\
+    Lu et al.~\cite{lu2020mhaffn} & Xilinx FPGA & Attention and FFN blocks & Shared datapath,
+      hand-written HDL\\
+    FQ-BERT~\cite{liu2021fqbert} & ZCU102, ZCU111 & Whole BERT encoder, with softmax and LayerNorm &
+      4-bit weights, 8-bit activations; classification\\
+    Li and Chen~\cite{li2025kv260} & KV260 & Q, K, V projections of DistilBERT & Quantized
+      tiled GEMM; classification\\
+    \textbf{This work} & KV260 & All six matrix products of every layer; other operators on the
+      PS & INT8 with per-token and per-channel scales, bit-exact with a golden model; multilingual
+      sentence embedding for RAG\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Hardware for RAG.} Chameleon~\cite{jiang2024chameleon} accelerates the vector search of
+a RAG system on FPGAs, while the language model runs on GPUs. It speeds up the \emph{search} for
+the nearest passages, whereas this accelerator speeds up the \emph{computation} of the embedding
+of the question; the two steps are complementary.
+
+\paragraph{Position of this work.} BERT-class models, INT8 matrix multiplication and even GEMM
+engines on the KV260 have all been demonstrated on FPGAs, and this project does not claim novelty
+for them. In a survey of the literature indexed by OpenAlex up to 2026-11-27
+(\file{docs/research/related-work.md}), the team found no FPGA accelerator for a sentence-embedding
+model used for retrieval, nor for a multilingual transformer model. The contributions of this
+project are therefore the acceleration of a multilingual sentence-embedding model for RAG on an
+edge FPGA, the methodology of a bit-exact integer golden model that checks the width of every
+register, and a single generic GEMM engine in hand-written RTL that executes all matrix products
+of the encoder.
+
+\section{Conventions}
+\label{sec:conventions}
+
+\Cref{tab:conventions} defines the notation used in the text, the tables and the figures of this
+document. The abbreviations are listed at the front of the document, after the list of tables.
+
+\begin{table}[H]
+  \centering
+  \caption{Notation}
+  \label{tab:conventions}
   \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
     \textbf{Notation} & \textbf{Meaning}\\
@@ -184,30 +308,26 @@ this is 239.08~M MAC per layer and 2.869~G MAC per sentence, almost all of the a
   \end{tabularx}
 \end{table}
 
-\section{Acronyms}
-\label{sec:acronyms}
+\section{Organization of the Document}
+\label{sec:organization}
 
-\begin{table}[H]
-  \centering
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Term} & \textbf{Description}\\
-    \midrule
-    AXI  & Advanced eXtensible Interface (AMBA)\\
-    AXIS & AXI4-Stream\\
-    CMA  & Contiguous memory allocator (Linux), used by \texttt{pynq.allocate}\\
-    BRAM / URAM & Block RAM / UltraRAM\\
-    DSP  & DSP48E2 slice (27 $\times$ 18 multiplier, 48-bit accumulator)\\
-    FFN  & Feed-forward network\\
-    GEMM & General matrix multiplication\\
-    MAC  & Multiply-accumulate\\
-    MVP  & Minimum viable product: GEMM in the PL, everything else on the PS\\
-    OOC  & Out-of-context synthesis\\
-    PE   & Processing element\\
-    PL / PS & Programmable logic / processing system\\
-    RAG  & Retrieval-augmented generation\\
-    WNS / TNS & Worst / total negative slack (setup)\\
-    WHS / THS & Worst / total hold slack\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+The rest of this document is organized as follows.
+\begin{itemize}
+  \item \Cref{sec:related}, above, compares the accelerator with related work.
+  \item \Cref{ch:interface} describes the interface of the TPU top: its parameters, its ports, its
+        integration in the Vivado block design and its internal wiring.
+  \item \Cref{ch:arch} presents the architecture shared by all blocks: clocking and reset, number
+        formats, the GEMM job, the stream format, the dataflow of the systolic array, the tiling
+        order and the performance budget.
+  \item \Cref{ch:blocks} describes every hardware block, from the processing element up to the
+        register file, with its interface, operation, functional requirements and implementation
+        results.
+  \item \Cref{ch:registers} defines the register map seen by the software.
+  \item \Cref{ch:programming} explains how the software on the PS prepares the weights and drives
+        the accelerator, job by job and sentence by sentence.
+  \item \Cref{ch:verif} presents the verification strategy, the test plan and the sign-off
+        criteria.
+  \item \Cref{ch:impl} reports the timing and the resource utilization of every block after place
+        and route, and the resource budget of the whole design.
+  \item \Cref{app:open} lists the open issues and the decisions taken so far.
+\end{itemize}

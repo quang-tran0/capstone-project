@@ -4,7 +4,10 @@
 %  The traditional HCMUT assignment cover: university, school and faculty in
 %  plain type, the logo, the course name, report type and title between two
 %  rules as wide as the title, a "Lecturer / Class / Group / Students" block
-%  and the city and date at the foot of the page.
+%  and the city and date at the foot of the page. With \committee set (a
+%  thesis or capstone report), "MAJOR: ..." and "COMMITTEE: ..." follow the
+%  title and the block reads "Supervisor / Committee Members / Reviewer /
+%  Authors" (\addcommitteemember, \addreviewer).
 %  Colours: covertitle, coverrule (both black by default).
 %
 %  Loaded by preamble/report.sty with  \usepackage[cover=classic]{preamble/report}
@@ -32,7 +35,27 @@
   \gdef\rpt@coverrows{}%
   \ifx\rpt@instructor\@empty\else
     \rpt@coverpart
-    \rpt@coverrow{\rpt@txt@lecturer:}{\rpt@instructor}{}\fi
+    \ifx\rpt@committee\@empty
+      \rpt@coverrow{\rpt@txt@lecturer:}{\rpt@instructor}{}%
+    \else
+      \rpt@coverrow{\rpt@txt@supervisor:}{\rpt@instructor}{}%
+    \fi\fi
+  \ifx\rpt@committeemembers\@empty\else
+    \rpt@coverpart
+    \def\rpt@label{\rpt@txt@committeemembers:}%
+    \def\rpt@committeemember##1##2{%
+      \expandafter\rpt@coverrow\expandafter{\rpt@label}{##2}{(##1)}%
+      \def\rpt@label{}}%
+    \rpt@committeemembers
+  \fi
+  \ifx\rpt@reviewers\@empty\else
+    \rpt@coverpart
+    \def\rpt@label{\rpt@txt@reviewer:}%
+    \def\rpt@reviewer##1{%
+      \expandafter\rpt@coverrow\expandafter{\rpt@label}{##1}{}%
+      \def\rpt@label{}}%
+    \rpt@reviewers
+  \fi
   \ifx\rpt@classcode\@empty\else
     \rpt@coverpart
     \rpt@coverrow{\rpt@txt@class:}{\rpt@classcode}{}\fi
@@ -41,6 +64,7 @@
     \rpt@coverrow{\rpt@txt@group:}{\rpt@group}{}\fi
   \rpt@coverpart
   \def\rpt@label{\rpt@txt@students:}%
+  \ifx\rpt@committee\@empty\else\def\rpt@label{\rpt@txt@authors:}\fi
   \def\rpt@member##1##2##3##4##5##6{%
     \expandafter\rpt@coverrow\expandafter{\rpt@label}{##1}{##2}%
     \def\rpt@label{}}%
@@ -86,6 +110,14 @@
     \end{tabular}
     \global\let\CT@arc@\rpt@classic@arc
   \end{center}
+  % Thesis cover: major and committee, centred under the title.
+  \ifx\rpt@major\@empty\else
+    \begin{center}
+      \textbf{\MakeUppercase{\rpt@txt@major: \rpt@major}}
+      \ifx\rpt@committee\@empty\else\\[0.3em]
+        \textbf{\MakeUppercase{\rpt@txt@committee: \rpt@committee}}\fi
+    \end{center}
+  \fi
   \vspace{1cm}
   \rpt@classic@info
   \vfill

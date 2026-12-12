@@ -9,9 +9,10 @@
 \newcommand{\hex}[1]{\texttt{0x#1}}         % hexadecimal value
 \newcommand{\qf}[1]{Q.#1}                   % fixed-point format, e.g. \qf{16}
 
-% Status markers. Search for \tbd and \planned when revising the spec.
-\newcommand{\tbd}[1][]{\textcolor{plannedred}{\textbf{[TBD}\ifx&#1&\else: #1\fi\textbf{]}}}
-\newcommand{\planned}{\textcolor{plannedred}{\textmd{\textsc{(planned)}}}}
+% Status markers. Search for \tbd and \planned when revising the spec. Robust, so that
+% the capitals of a chapter title (\MakeUppercase) leave their colour name alone.
+\DeclareRobustCommand{\tbd}[1][]{\textcolor{plannedred}{\textbf{[TBD}\ifx&#1&\else: #1\fi\textbf{]}}}
+\DeclareRobustCommand{\planned}{\textcolor{plannedred}{\textmd{\textsc{(planned)}}}}
 
 % Status symbols for module tables.
 \newcommand{\stdone}{\textbf{done}}

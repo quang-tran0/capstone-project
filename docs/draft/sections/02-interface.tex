@@ -1,11 +1,13 @@
 \chapter{Interface}
 \label{ch:interface}
 
-\file{hw/rtl/top/tpu_top.sv}.
-
-This chapter describes the top level \module{tpu_top} as it is integrated in the KV260 block
-design. The interfaces of the internal blocks are given with each
-block in \cref{ch:blocks}; how they are wired is described in \cref{sec:top-structure}.
+This chapter describes the TPU top, \module{tpu_top} (\file{hw/rtl/top/tpu_top.sv}), as it is
+seen from the rest of the system. The TPU top is the single module that the Vivado block design
+instantiates for the accelerator; everything that the PS and the DMA know about the accelerator
+passes through its ports. The chapter first lists the parameters fixed at build time and the
+ports of the module (\cref{fig:ports}), then shows how the module is integrated in the KV260 block
+design, and finally how it wires its internal blocks together. The interfaces of the internal
+blocks themselves are given with each block in \cref{ch:blocks}.
 
 \begin{figure}[H]
   \centering
@@ -17,7 +19,8 @@ block in \cref{ch:blocks}; how they are wired is described in \cref{sec:top-stru
 \section{Parameters}
 \label{sec:params}
 
-Parameters are fixed when the bitstream is built; software cannot change them.
+\Cref{tab:params} lists the design parameters. They are fixed when the bitstream is built, and
+the software cannot change them.
 
 \begin{table}[H]
   \centering
@@ -38,17 +41,19 @@ Parameters are fixed when the bitstream is built; software cannot change them.
   \end{tabularx}
 \end{table}
 
-$\param{ROWS} = \param{COLS} = 16$ is a system decision: one 128-bit stream beat carries exactly one
-edge vector of the array (16 INT8 codes). The underlying \module{pe} and \module{systolic_array}
-remain parameterized and are tested at other sizes. \param{ACC_WIDTH} = 32 covers every product in
-the model: with $K\le1536$ and codes in $[-127,127]$, $|\mathrm{acc}|\le1536\cdot127^2 =
-24\,774\,144 < 2^{25}$, i.e.\ 26 signed bits.
+The array size $\param{ROWS} = \param{COLS} = 16$ is a system-level decision rather than a limit of
+the RTL: with this size, one 128-bit stream beat carries exactly one edge vector of the array, that
+is, 16 INT8 codes. The underlying \module{pe} and \module{systolic_array} remain parameterized and
+are tested at other sizes. The accumulator width \param{ACC_WIDTH} = 32 is sufficient for every
+product of the model. With $K\le1536$ and codes in $[-127,127]$, the accumulator is bounded by
+$|\mathrm{acc}|\le1536\cdot127^2 = 24\,774\,144 < 2^{25}$, which requires 26 signed bits.
 
 \section{Signal Description}
 \label{sec:signals}
 
-All inputs are sampled and all outputs are driven on the rising edge of \sig{clk}. Only the AXI
-signals the design uses are listed.
+\Cref{tab:ports} lists the ports of the TPU top, grouped by interface. All inputs are sampled and
+all outputs are driven on the rising edge of \sig{clk}. Only the AXI signals that the design
+actually uses are listed.
 
 \begin{table}[H]
   \centering
@@ -84,6 +89,10 @@ signals the design uses are listed.
 \section{Block Design}
 \label{sec:block-design}
 
+The TPU top is integrated in a Vivado block design together with the Zynq UltraScale+ processing
+system, an AXI DMA and the SmartConnect interconnects. \Cref{tab:bd} summarizes how the control
+path, the data path and the interrupts are connected.
+
 \begin{table}[H]
   \centering
   \caption{Integration in the Vivado block design}
@@ -105,8 +114,9 @@ signals the design uses are listed.
 \section{Top-level Structure}
 \label{sec:top-structure}
 
-\module{tpu_top} instantiates the blocks of \cref{fig:pl-submodules} and wires them as in
-\cref{tab:top-wiring}. It adds no logic of its own except the datapath reset.
+The TPU top instantiates the blocks of \cref{fig:pl-submodules} and wires them together as listed
+in \cref{tab:top-wiring}. Apart from the datapath reset described below, it adds no logic of its
+own, so its behavior is entirely defined by the blocks of \cref{ch:blocks}.
 
 \begin{table}[H]
   \centering
@@ -135,22 +145,26 @@ signals the design uses are listed.
   \end{tabularx}
 \end{table}
 
-\paragraph{Reset.} \sig{rst_n} resets everything. \reg{CTRL.SOFT_RESET} resets only the datapath
-(loader, read pipelines and bank state of the buffers, controller, tile, packer): the registers,
-including the dimensions and \reg{IRQ_EN}, keep their values, and \reg{STATUS.BUSY} falls. The
-datapath reset is $\sig{rst_n} \wedge \neg\sig{soft_reset}$ through one register, so it reaches
-the datapath one cycle after either source and drives its large fan-out from a flip-flop.
+\paragraph{Reset.} The system reset \sig{rst_n} resets the whole module. The soft reset
+\reg{CTRL.SOFT_RESET}, in contrast, resets only the datapath: the loader, the read pipelines and
+bank state of the buffers, the controller, the tile and the packer. The registers, including the
+dimensions and \reg{IRQ_EN}, keep their values, and \reg{STATUS.BUSY} falls. This lets the software
+abort a job without reprogramming the accelerator. The datapath reset is formed as
+$\sig{rst_n} \wedge \neg\sig{soft_reset}$ and passes through one register, so it reaches the
+datapath one cycle after either source and drives its large fan-out from a flip-flop.
 
-\paragraph{Verification.} The tests in \file{hw/testcases/tpu_top/} drive \module{tpu_top} the
-way the PS does (\cref{sec:prog-job}): the job registers through AXI4-Lite, then the input
-stream, then \reg{STATUS} and \reg{CYCLES} after \sig{irq} (T16). They run random jobs of every
-shape, including a weight job sent as two transfers, batched heads with $\reg{BATCH} = 12$ and
-overflowing fields; the 16 real MiniLM tiles of \cref{sec:gemm-tile} as jobs, bit-exact against
-NumPy; \sig{tlast} errors (\reg{PROTO_ERR} set, results still complete); and a soft reset in the
-middle of a job. Wiring bugs injected into \module{tpu_top} (soft reset not connected,
-overflow or \sig{proto_err} left open, lanes reversed) are all caught.
+\paragraph{Verification.} The tests in \file{hw/testcases/tpu_top/} drive the TPU top in the same
+way as the PS does (\cref{sec:prog-job}): they write the job registers through AXI4-Lite, send the
+input stream, and read \reg{STATUS} and \reg{CYCLES} after \sig{irq} (T16). The tests cover random
+jobs of every shape, including a weight job sent as two transfers, batched heads with
+$\reg{BATCH} = 12$ and overflowing fields. They also run the 16 real MiniLM tiles of
+\cref{sec:gemm-tile} as complete jobs, bit-exact against NumPy, as well as \sig{tlast} errors
+(\reg{PROTO_ERR} is set while the results remain complete) and a soft reset in the middle of a job.
+To check that the tests are sensitive to wiring errors, bugs were injected into the TPU top (the
+soft reset left unconnected, the overflow or \sig{proto_err} signal left open, the lanes reversed);
+all of them are caught.
 
-\paragraph{Mapping.} The whole \module{tpu_top} placed and routed alone meets
-\SI{200}{\mega\hertz}: 14\,011 LUT, 13\,060 FF, 304 DSP, 8 URAM, no BRAM
-(\cref{sec:impl-top}).
+\paragraph{Implementation.} Placed and routed on its own, the whole TPU top meets the
+\SI{200}{\mega\hertz} target and uses 14\,011 LUTs, 13\,060 flip-flops, 304 DSP slices and 8 URAM
+blocks, with no block RAM (\cref{sec:impl-top}).
 

@@ -1,20 +1,24 @@
 \chapter{Verification}
 \label{ch:verif}
 
-Every block is verified in simulation before it is integrated, and every integrated level is
-checked bit for bit against the NumPy golden model. Simulation does not replace the test on the
-board; the final check is the comparison of embeddings computed on the KV260 with the NumPy and
-PyTorch outputs.
+This chapter describes how the accelerator is verified. Every block is verified in simulation
+before it is integrated, and every integrated level is checked bit for bit against the NumPy golden
+model. Simulation does not replace the test on the board: the final check is the comparison of the
+embeddings computed on the KV260 with the outputs of NumPy and PyTorch.
 
 \section{Strategy}
 \label{sec:verif-strategy}
+
+Verification is organized in four levels, from single blocks to whole sentences on the board. Each
+level relies on the one below it, so that an error is found at the smallest level at which it can
+appear.
 
 \begin{description}
   \item[Block level] Self-checking SystemVerilog tests in \file{hw/testcases/<block>/}, each with
         a reference model written in SystemVerilog, run on one common testbench
         \file{hw/tb/testbench.sv} that instantiates the blocks and selects the test with
-        \texttt{+TESTNAME}. Directed tests for every requirement ID, followed by long random runs
-        with random stalls, resets and clears, at several block sizes.
+        \texttt{+TESTNAME}. Directed tests cover every requirement ID; they are followed by long
+        random runs with random stalls, resets and clears, at several block sizes.
   \item[Reference level] \texttt{gemm\_job} in \file{model/numpy} computes \cref{eq:job} from
         exactly the job fields and reproduces every \texttt{Linear}, score and context output of
         the golden model bit for bit on real tensors (T09, \file{model/numpy/check\_gemm\_job.py}).
@@ -35,6 +39,9 @@ PyTorch outputs.
 
 \section{Simulators}
 \label{sec:sim}
+
+The tests run on QuestaSim through the Makefile in \file{hw/sim/}; Vivado xsim is used to inspect
+waveforms. \Cref{tab:sim} lists the available flows.
 
 \begin{table}[H]
   \centering
@@ -57,6 +64,10 @@ PyTorch outputs.
 
 \section{Test Plan}
 \label{sec:testplan}
+
+\Cref{tab:testplan} lists every test with the block it targets, the requirements it covers and its
+current status. All tests in simulation pass; the PE-level tests T01 to T05 are still being
+completed, and the board test T17 awaits the integration on the KV260.
 
 % longtable: the plan runs over more than one page.
 {\small
@@ -98,7 +109,7 @@ PyTorch outputs.
 \section{Sign-off Criteria}
 \label{sec:signoff}
 
-A block counts as done when:
+A block is considered complete when all of the following conditions hold:
 \begin{enumerate}
   \item all its tests in \cref{tab:testplan} pass with no mismatch;
   \item injected bugs (wrong sign extension, missing stall, swapped priority of reset and clear,

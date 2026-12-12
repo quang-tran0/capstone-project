@@ -1,13 +1,18 @@
 \chapter{Programming Guide}
 \label{ch:programming}
 
-This chapter describes how the PS software (Python with PYNQ on Kria Ubuntu) drives the
-accelerator in the MVP.
+This chapter describes how the software on the PS, written in Python with PYNQ on Kria Ubuntu,
+drives the accelerator in the MVP. The work falls into three phases: an offline preparation of the
+weights, done once on a PC; an initialization, done once when the application starts; and the
+execution of jobs, repeated for every sentence. The chapter ends with the complete flow of one
+sentence through the PS and the PL.
 
 \section{Offline Preparation}
 \label{sec:prog-offline}
 
-Done once on a PC from the golden model in \file{model/numpy/}:
+The offline preparation is done once, on a PC, with the golden model in \file{model/numpy/}. Its
+purpose is to put the weights in the exact form in which the PL consumes them, so that no
+reformatting is needed at run time:
 \begin{enumerate}
   \item Quantize every weight matrix per output channel (\texttt{quantize\_weight}).
   \item Build the \emph{weight blob}: for every layer, the COL packets of \cref{tab:stream-in}
@@ -34,10 +39,13 @@ Done once on a PC from the golden model in \file{model/numpy/}:
   \end{tabular}
 \end{table}
 
-1\,790\,208~B are used per layer, 21.48~MB in total; 24~MiB are reserved.
+\Cref{tab:blob} shows the layout of one layer in the weight blob. Each layer uses 1\,790\,208
+bytes, or 21.48~MB for the 12 layers; 24~MiB are reserved for the blob.
 
 \section{Initialization}
 \label{sec:prog-init}
+
+When the application starts, the software prepares the hardware and the memory buffers once:
 
 \begin{enumerate}
   \item Load the overlay; map \module{tpu_top} (\hex{A000_0000}) and \texttt{axi\_dma}
@@ -52,6 +60,9 @@ Done once on a PC from the golden model in \file{model/numpy/}:
 \section{Running One Job}
 \label{sec:prog-job}
 
+Every matrix product of the model is executed as one job (\cref{sec:job}). The software runs a job
+in five steps:
+
 \begin{enumerate}
   \item Quantize the \qf{16} input per token on the PS and write the ROW packets (row fields of
         \cref{tab:job-fields} and $A$ beats) into \texttt{in}. For batched score/context jobs, write
@@ -65,7 +76,8 @@ Done once on a PC from the golden model in \file{model/numpy/}:
         padded rows and columns.
 \end{enumerate}
 
-A layer is 6 jobs (QKV, score, context, attention dense, FFN1, FFN2), a sentence 72 jobs.
+An encoder layer consists of 6 jobs (QKV, score, context, attention dense, FFN1 and FFN2), so one
+sentence requires 72 jobs.
 
 \section{One Sentence End to End}
 \label{sec:prog-sentence}
@@ -77,13 +89,14 @@ A layer is 6 jobs (QKV, score, context, attention dense, FFN1, FFN2), a sentence
   \label{fig:sentence-flow}
 \end{figure}
 
-\Cref{fig:sentence-flow} shows one sentence; shaded boxes are PL jobs. Each encoder layer issues
-six jobs: QKV Projection (one job with $W_q$, $W_k$, $W_v$ concatenated, $N = 1152$), Attention
+\Cref{fig:sentence-flow} shows the processing of one sentence, with the PL jobs shaded. Each
+encoder layer issues six jobs: QKV Projection (one job with $W_q$, $W_k$, $W_v$ concatenated, $N = 1152$), Attention
 Scores and Attention Context (the 12 heads batched in one job each, $\reg{BATCH} = 12$), Attention
 Output, FFN~1 and FFN~2. Between jobs the PS quantizes the \qf{16} results to INT8 codes: the
 hidden state and the LayerNorm outputs per token, $Q$ and $K$ per token, $V$ per channel, the
 softmax probabilities $P$, the context and the GELU output. The embedding step includes the first LayerNorm.
 
-The PS operators (quantize, softmax, LayerNorm, GELU) dominate MVP latency; they are written in C
-and called from Python to meet the \SI{500}{\milli\second} target (\cref{sec:budget-perf}). The NumPy
-path remains the bit-exact reference.
+The operators on the PS (quantization, softmax, LayerNorm and GELU) dominate the latency of the
+MVP (\cref{sec:budget-perf}). To meet the end-to-end target of \SI{500}{\milli\second}, they are
+written in C and called from Python, while the NumPy implementation remains the bit-exact
+reference.

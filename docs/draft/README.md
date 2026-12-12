@@ -38,11 +38,11 @@ appendix/           open issues
 figures/            one TikZ file per figure, included with \input{figures/<name>}
 ```
 
-Layout: the spec uses the report template (`docs/report/preamble/report.sty`) with the options
-`style=classic, draft, lists`, so it shows how the final report will look. It keeps `\chapter`
-as its top level; `preamble/style.tex` numbers figures, tables and equations per chapter and
-gives chapter pages the template header. When the template changes in `docs/report/preamble/`,
-copy `report.sty`, `covers/` and `headers/` here again.
+Layout: the spec started from a copy of the report template (`docs/report/preamble/report.sty`)
+and uses the options `style=classic, lists, thumbs`. It keeps `\chapter` as its top level;
+`preamble/style.tex` numbers figures, tables and equations per chapter and gives chapter pages
+the template header. The spec and the report no longer have to stay in sync: each keeps its own
+copy of the template.
 
 Conventions:
 
