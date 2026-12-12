@@ -11,12 +11,12 @@ header). Mẫu tham khảo về bìa và hội đồng: các báo cáo Capstone 
 | Quyết định | Giá trị | Hiện thực ở |
 | --- | --- | --- |
 | Khổ giấy | A4 | `main.tex`: `\documentclass[a4paper,...]` |
-| In hai mặt kiểu sách | `twoside, openright`: chương mở ở trang phải (lẻ), chấp nhận trang trắng trước chương | `main.tex` |
+| Một mặt hay hai mặt | Hai bản từ cùng một nguồn. **Bản nộp** `report.pdf` (`latexmk`, `make report`): `oneside, openany`, không có trang trắng, vì nhóm nộp PDF (quyết định 2026-12-12). **Bản in** `report-print.pdf` (`make report-print`): `twoside, openright`, chương mở ở trang phải (lẻ), chấp nhận trang trắng trước chương, để in hai mặt. | `main.tex` chọn theo tên job; `latexmkrc` (`REPORT_PRINT=1`) |
 | Cỡ chữ thân bài | 12pt | `main.tex`: tùy chọn `12pt` |
 | Font | Computer Modern tiếng Việt của `vntex` (`vnr`, `vnss`, `vntt`), như mẫu `12202025_updated.pdf`. Không dùng Latin Modern, Times hay font khác. | `main.tex`: `font=cm`, xử lý ở `preamble/report.sty` mục 1 |
 | Giãn dòng | 1.5 (`\onehalfspacing`) trong thân bài. Footnote, float, caption giữ dòng đơn. | `main.tex`: `spacing=onehalf`, `report.sty` (gói `setspace`) |
 | Đoạn văn | Không thụt đầu dòng, cách nhau một khoảng trắng (`parskip`). Không kết thúc đoạn bằng `\\`. | `report.sty` mục 2 |
-| Cuối trang | `\raggedbottom`: trang dừng ở chỗ chữ hết, không giãn khoảng cách giữa các đoạn cho đầy trang (kiểu `twoside` mặc định `\flushbottom`, tạo khoảng trắng lớn khi hình `[H]` bị đẩy sang trang sau) | `preamble/packages.tex` |
+| Cuối trang | `\raggedbottom`: trang dừng ở chỗ chữ hết, không giãn khoảng cách giữa các đoạn cho đầy trang (bản in `twoside` mặc định `\flushbottom`, tạo khoảng trắng lớn khi hình `[H]` bị đẩy sang trang sau) | `preamble/packages.tex` |
 | Lề | Trái/phải 2.5 cm, trên 3.5 cm, dưới 2.5 cm | `report.sty` mục 2 (`geometry`) |
 | Tab chương | Ô đen ghi số chương ở mép ngoài trang (`thumbs`) | `main.tex`: tùy chọn `thumbs` |
 | Tiêu đề chương | Số chương to, căn phải; tên chương in hoa đậm, giãn chữ nhẹ | `report.sty` (`\titleformat{\chapter}`) |
@@ -57,20 +57,21 @@ tại CS1, 5 đề tài.
 
 Hiện thực ở `preamble/headers/classic.tex`.
 
-- Logo BK, rồi hai dòng `University of Technology, Ho Chi Minh City` và
-  `Faculty of Computer Science and Engineering`.
+- Logo BK cao 11 mm (phóng to từ 9 mm, 2026-12-12), rồi hai dòng
+  `University of Technology, Ho Chi Minh City` và `Faculty of Computer Science and Engineering`.
 - Chữ **đậm, font thường (roman)**, như mẫu `12202025_updated.pdf`. Không dùng font máy đánh chữ
   (`\ttfamily`).
 - Không ghi tên chương hay section trên header.
 - Một đường kẻ mảnh 0.3pt dưới header.
-- Trang chẵn đối xứng với trang lẻ: logo luôn nằm ở mép ngoài.
+- Bản nộp (một mặt): mọi trang như trang lẻ. Bản in (hai mặt): trang chẵn đối xứng với trang lẻ,
+  logo luôn nằm ở mép ngoài.
 - `headheight` tự tính theo cỡ chữ (3 × cỡ chữ) để không bị cảnh báo của fancyhdr.
 
 ## Footer
 
 Hiện thực ở `preamble/headers/classic.tex`, chữ ở `\footertext` trong `metadata.tex`.
 
-- Phía trong (bên trái trang lẻ, bên phải trang chẵn):
+- Phía trong (bên trái; ở bản in hai mặt thì bên phải trang chẵn):
   `Computer Engineering Project Report • Semester 1, 2026–2027`.
 - Phía ngoài: số trang. Front matter dùng `Page iii` (số La Mã, không có tổng), phần chính dùng
   `Page x/y` (y = tổng số trang).

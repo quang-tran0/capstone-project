@@ -19,6 +19,7 @@ build/
 *.toc
 *.xdv
 /report.pdf
+/report-print.pdf
 
 # Maintainer's scratch files: reference PDFs to compare with, temporary
 # test copies of main.tex (see .github/MAINTAINING.md)

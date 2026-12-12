@@ -64,7 +64,7 @@ SIM_GOALS := build run all regress list wave cov_merge lint-rtl \
              uvm-build uvm-run uvm-regress uvm-list
 
 .DEFAULT_GOAL := help
-.PHONY: help $(SIM_GOALS) check synth lint lint-verilator report docs \
+.PHONY: help $(SIM_GOALS) check synth lint lint-verilator report report-print docs \
         clean clean-sim clean-synth clean-py clean-docs clean-docs-all distclean
 
 ##@ Simulation (QuestaSim, hw/sim/Makefile)
@@ -106,8 +106,11 @@ lint-verilator: ## Verilator -Wall lint of the official RTL, top tpu_top (config
 	$(VERILATOR) --lint-only -Wall --top-module tpu_top config/verilator.vlt $(RTL_FILES)
 
 ##@ Documents (latexmk, settings in docs/report/latexmkrc)
-report: ## Build docs/report/report.pdf
+report: ## Build docs/report/report.pdf (one-sided, no blank pages: the PDF to submit)
 	cd docs/report && latexmk
+
+report-print: ## Build docs/report/report-print.pdf (two-sided, for printing on paper)
+	cd docs/report && REPORT_PRINT=1 latexmk
 
 docs: report ## Build the documents (only the report)
 
@@ -135,6 +138,7 @@ clean-docs: ## LaTeX auxiliary files of the report (keeps the PDF)
 
 clean-docs-all: clean-docs ## Same, and also the PDFs and SyncTeX files
 	rm -f docs/report/report.pdf docs/report/report.synctex.gz
+	rm -f docs/report/report-print.pdf docs/report/report-print.synctex.gz
 
 # Not removed: temp/ (scratch notes and code), .venv/, models/, model/weights/.
 distclean: clean clean-docs-all ## Everything that is built

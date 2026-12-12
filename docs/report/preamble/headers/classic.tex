@@ -7,7 +7,8 @@
 %  and "Page x/y" on the outer side ("Page iii" in the front matter, see
 %  \frontmatter in report.sty).
 %
-%  Two-sided documents mirror it on even pages ([LO,RE] / [RO,LE]): the page
+%  Two-sided documents mirror it on even pages (\rpt@inner / \rpt@outer are
+%  LO,RE / RO,LE, set in report.sty): the page
 %  number stays on the outer edge. One-sided documents use the odd-page layout.
 %
 %  Loaded by preamble/report.sty, after fancyhdr, with \pagestyle{fancy} and
@@ -26,20 +27,21 @@
        \textbf{\rpt@faculty}
      \end{tabular}}%
   \fi}
-\fancyhead[LO,RE]{%
+\expandafter\fancyhead\expandafter[\rpt@inner]{%
   \ifx\rpt@logo\@empty\else
-    % 9 mm: the logo file has ~7% blank margin.
+    % 11 mm (enlarged from 9 mm, 2026-12-12): the logo file has ~7% blank margin; it
+    % still fits the 3 x font-size head height (12.7 mm at 12pt).
     \raisebox{\dimexpr-0.5\height+0.5ex\relax}{%
-      \includegraphics[height=9mm]{\rpt@logo}}%
+      \includegraphics[height=11mm]{\rpt@logo}}%
     \hspace{1.5em}%
   \fi
   \rpt@classic@headerlines}
-\fancyfoot[LO,RE]{\footnotesize
+\expandafter\fancyfoot\expandafter[\rpt@inner]{\footnotesize
   \ifx\rpt@footertext\@empty
     \rpt@course\ \textbullet\ \rpt@txt@semester\ \rpt@semester
   \else
     \rpt@footertext
   \fi}
-\fancyfoot[RO,LE]{\footnotesize\rpt@pagenumber}
+\expandafter\fancyfoot\expandafter[\rpt@outer]{\footnotesize\rpt@pagenumber}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}

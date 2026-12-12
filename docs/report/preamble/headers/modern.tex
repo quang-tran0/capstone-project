@@ -4,14 +4,15 @@
 %  Header: logo and \headertext on the left, the current section on the
 %  right. Footer: "Course, Semester 251" and "Page x/y".
 %
-%  Two-sided documents mirror it on even pages ([LO,RE] / [RO,LE]): the page
+%  Two-sided documents mirror it on even pages (\rpt@inner / \rpt@outer are
+%  LO,RE / RO,LE, set in report.sty): the page
 %  number stays on the outer edge. One-sided documents use the odd-page layout.
 %
 %  Loaded by preamble/report.sty, after fancyhdr, with \pagestyle{fancy} and
 %  \fancyhf{} already set. See docs/en/10-customization.md.
 % =============================================================================
 
-\fancyhead[LO,RE]{%
+\expandafter\fancyhead\expandafter[\rpt@inner]{%
   \ifx\rpt@logo\@empty\else
     \raisebox{\dimexpr-0.5\height+0.5ex\relax}{%
       \includegraphics[height=8mm]{\rpt@logo}}%
@@ -26,7 +27,7 @@
   \newcommand*{\rpt@marktext}[1]{\ifnum\c@secnumdepth>\z@\thesection\quad\fi#1}
   \renewcommand{\sectionmark}[1]{%
     \markboth{\rpt@marktext{#1}}{\rpt@marktext{#1}}}
-  \fancyhead[RO,LE]{\footnotesize\ttfamily\nouppercase{\rightmark}}
+  \expandafter\fancyhead\expandafter[\rpt@outer]{\footnotesize\ttfamily\nouppercase{\rightmark}}
   % \section*{X} marks X. The marks that \tableofcontents, \listoffigures
   % ... put inside their own heading are ignored, so they are not doubled.
   \newcommand{\rpt@starsection}[1]{%
@@ -39,14 +40,14 @@
     \renewcommand{\section}{\@ifstar\rpt@starsection\rpt@origsection}}
 \else
   % Right header: number and title of the current section.
-  \fancyhead[RO,LE]{\footnotesize\ttfamily\nouppercase{\leftmark}}
+  \expandafter\fancyhead\expandafter[\rpt@outer]{\footnotesize\ttfamily\nouppercase{\leftmark}}
   \renewcommand{\sectionmark}[1]{%
     \markboth{\ifnum\c@secnumdepth>\z@\thesection\quad\fi#1}{}}
 \fi
 
-\fancyfoot[LO,RE]{\scriptsize\ttfamily
+\expandafter\fancyfoot\expandafter[\rpt@inner]{\scriptsize\ttfamily
   \rpt@course, \rpt@txt@semester\ \rpt@semester}
-\fancyfoot[RO,LE]{\scriptsize\ttfamily
+\expandafter\fancyfoot\expandafter[\rpt@outer]{\scriptsize\ttfamily
   \rpt@pagenumber}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}

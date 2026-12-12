@@ -642,6 +642,15 @@
 % fancyhdr takes the header width from \textwidth here; a \geometry{...}
 % in main.tex can still change the margins, so take it again at the start.
 \AtBeginDocument{\setlength{\headwidth}{\textwidth}}
+% Header fields of the inner and outer side: mirrored on even pages when
+% two-sided; one-sided documents have odd pages only (fancyhdr warns about an
+% E field without twoside). Header styles use them as
+% \expandafter\fancyhead\expandafter[\rpt@inner]{...}.
+\if@twoside
+  \def\rpt@inner{LO,RE}\def\rpt@outer{RO,LE}
+\else
+  \def\rpt@inner{L}\def\rpt@outer{R}
+\fi
 \input{preamble/headers/\rpt@opt@header}
 % \chapter switches its first page to the plain style; keep the header and
 % footer of the style on it, like on every other page.

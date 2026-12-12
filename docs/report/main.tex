@@ -13,8 +13,18 @@
 %    figures/                    report figures (\includegraphics{name} looks here),
 %                                school logo, cover background (template images)
 % =============================================================================
-\documentclass[a4paper,12pt,twoside,openright]{report}  % 12pt; report: \chapter on top (article: \section);
-                                                   % twoside, openright: both sides, chapters open on the right
+% Two builds of the same source (see guidelines/02-appearance.md):
+%   latexmk          report.pdf, the PDF that is submitted: one-sided, no blank pages
+%   make report-print (repo root) report-print.pdf, for printing on both sides: twoside,
+%                    chapters open on a right-hand page, blank left pages in front of them
+\edef\ReportJob{\jobname}
+\edef\ReportPrintJob{\detokenize{report-print}}
+\ifx\ReportJob\ReportPrintJob
+  \PassOptionsToClass{twoside,openright}{report}
+\else
+  \PassOptionsToClass{oneside,openany}{report}
+\fi
+\documentclass[a4paper,12pt]{report}  % 12pt; report: \chapter on top (article: \section)
 
 % Options (any combination, see README.md):
 %   english | vietnamese    language of headings, cover and tables

@@ -5,7 +5,7 @@
 Chạy trong `docs/report/`:
 
 ```bash
-latexmk                         # ra report.pdf, file phụ trong build/
+latexmk                         # ra report.pdf (bản nộp, một mặt), file phụ trong build/
 chktex -q -l .chktexrc main.tex # lint
 ```
 
@@ -20,6 +20,10 @@ grep -i 'warning' build/report.blg            # BibTeX không cảnh báo
 
 `latexmk` trả về 0 chưa đủ, phải xem log.
 
+Sửa bố cục, header, footer hay tab chương thì build cả bản in hai mặt (`REPORT_PRINT=1 latexmk`,
+hoặc `make report-print` ở gốc repo, ra `report-print.pdf`, log ở `build/print/report-print.log`)
+và kiểm tra log đó như trên.
+
 ## Xem bằng mắt
 
 Sửa bố cục, bìa, header, footer, font, hình hay bảng thì render trang liên quan ra PNG rồi xem:
@@ -29,7 +33,8 @@ pdftoppm -r 70 -png -f <trang> -l <trang> report.pdf <thư mục tạm>/page
 ```
 
 Kiểm tra: không tràn lề, header/footer đúng như `02-appearance.md`, số trang đúng (La Mã ở front
-matter, `Page x/y` ở phần chính), chương mở ở trang lẻ, mục lục đủ mục.
+matter, `Page x/y` ở phần chính), mục lục đủ mục. `report.pdf` không có trang trắng nào;
+`report-print.pdf` có chương mở ở trang lẻ.
 
 ## Checklist nội dung
 
