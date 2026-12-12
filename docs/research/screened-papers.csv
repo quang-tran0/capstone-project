@@ -1,0 +1,728 @@
+year,cites,title,venue,doi,tags
+2020,3936,Big Bird: Transformers for Longer Sequences,neural information processing systems,https://doi.org/10.48550/arxiv.2007.14062,bert
+2024,983,"A Survey on Deep Neural Network Pruning: Taxonomy, Comparison, Analysis, and Recommendations",IEEE Transactions on Pattern Analysis and Machine Intelligence,https://doi.org/10.1109/tpami.2024.3447085,vit;llm
+2020,278,FTRANS: energy-efficient acceleration of transformers using FPGA,International Symposium on Low Power Electronics and Design (ISLPED),https://doi.org/10.1145/3370748.3406567,edge
+2024,251,FlightLLM: Efficient Large Language Model Inference with a Complete Mapping Flow on FPGAs,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3626202.3637562,int;edge;llm
+2020,202,Hardware Accelerator for Multi-Head Attention and Position-Wise Feed-Forward in the Transformer,IEEE International System-on-Chip Conference (SOCC),https://doi.org/10.1109/socc49529.2020.9524802,nonlin;systolic
+2024,195,Towards sustainable AI: a comprehensive framework for Green AI,Discover Sustainability,https://doi.org/10.1007/s43621-024-00641-4,edge
+2022,180,M3ViT: Mixture-Of-Experts Vision Transformer for Efficient Multi-Task Learning with Model-Accelerator Co-Design,neural information processing systems,https://doi.org/10.52202/068431-2062,edge;vit
+2022,174,ViA: A Novel Vision-Transformer Accelerator Based on FPGA,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2022.3197489,edge;vit
+2023,174,HeatViT: Hardware-Efficient Adaptive Token Pruning for Vision Transformers,IEEE International Symposium on High-Performance Computer Architecture (HPCA),https://doi.org/10.1109/hpca56546.2023.10071047,int;nonlin;edge;vit
+2022,158,DFX: A Low-latency Multi-FPGA Appliance for Accelerating Transformer-based Text Generation,IEEE/ACM International Symposium on Microarchitecture (MICRO),https://doi.org/10.1109/micro56248.2022.00051,edge;llm
+2024,157,Large Language Model Inference Acceleration: A Comprehensive Hardware Perspective,arXiv,https://doi.org/10.48550/arxiv.2410.04466,bert;edge;llm
+2019,151,Synetgy: Algorithm-hardware Co-design for ConvNet Accelerators on Embedded FPGAs,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3289602.3293902,int;edge
+2024,138,Understanding the Potential of FPGA-based Spatial Acceleration for Large Language Model Inference,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3656177,bert;edge;llm
+2020,138,"Centaur: A Chiplet-based, Hybrid Sparse-Dense Accelerator for Personalized Recommendations",Proceedings - International Symposium on Computer Architecture/Proceedings,https://doi.org/10.1109/isca45697.2020.00083,edge
+2021,135,FPGA-Based High-Throughput CNN Hardware Accelerator With High Computing Resource Utilization Ratio,IEEE Transactions on Neural Networks and Learning Systems,https://doi.org/10.1109/tnnls.2021.3055814,
+2021,135,Accelerating Transformer-based Deep Learning Models on FPGAs using Column Balanced Block Pruning,International Symposium on Quality Electronic Design (ISQED),https://doi.org/10.1109/isqed51717.2021.9424344,
+2025,129,EdgeLLM: A Highly Efficient CPU-FPGA Heterogeneous Edge Accelerator for Large Language Models,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2025.3546256,edge;systolic;llm
+2022,122,Auto-ViT-Acc: An FPGA-Aware Automatic Acceleration Framework for Vision Transformer with Mixed-Scheme Quantization,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl57034.2022.00027,int;vit
+2022,117,An Algorithm–Hardware Co-Optimized Framework for Accelerating N:M Sparse Transformers,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2022.3197282,nonlin
+2022,116,NN-LUT: neural approximation of non-linear operations for efficient transformer inference,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3489517.3530505,bert;nonlin
+2025,109,A Survey on Hardware Accelerators for Large Language Models,Applied Sciences,https://doi.org/10.3390/app15020586,edge;llm
+2024,108,IANUS: Integrated Accelerator based on NPU-PIM Unified Memory System,International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS),https://doi.org/10.1145/3620666.3651324,llm
+2023,97,CHARM: C omposing H eterogeneous A ccele R ators for M atrix Multiply on Versal ACAP Architecture,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3543622.3573210,bert;vit
+2022,97,Adaptable Butterfly Accelerator for Attention-based NNs via Hardware and Algorithm Co-design,IEEE/ACM International Symposium on Microarchitecture (MICRO),https://doi.org/10.1109/micro56248.2022.00050,
+2023,92,An Integer-Only and Group-Vector Systolic Accelerator for Efficiently Mapping Vision Transformer on Edge,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2023.3312775,int;nonlin;edge;systolic;vit
+2023,91,Edge-MoE: Memory-Efficient Multi-Task Vision Transformer Architecture with Task-Level Sparsity via Mixture-of-Experts,,https://doi.org/10.1109/iccad57390.2023.10323651,nonlin;edge;vit
+2021,87,Hardware Acceleration of Fully Quantized BERT for Efficient Natural Language Processing,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date51398.2021.9474043,bert;int;nonlin;edge
+2022,87,"High-Level Synthesis Hardware Design for FPGA-Based Accelerators: Models, Methodologies, and Frameworks",IEEE Access,https://doi.org/10.1109/access.2022.3201107,
+2021,87,SPViT: Enabling Faster Vision Transformers via Soft Token Pruning,arXiv,https://doi.org/10.48550/arxiv.2112.13890,edge;vit
+2021,82,Accelerating Framework of Transformer by Hardware Design and Model Compression Co-Optimization,International Conference on Computer Aided Design,https://doi.org/10.1109/iccad51958.2021.9643586,bert;edge
+2020,81,Training Large Neural Networks with Constant Memory using a New Execution Algorithm,arXiv,https://doi.org/10.48550/arxiv.2002.05645,bert
+2022,79,VAQF: Fully Automatic Software-Hardware Co-Design Framework for Low-Bit Vision Transformer,arXiv,https://doi.org/10.48550/arxiv.2201.06618,int;edge;vit
+2022,72,A length adaptive algorithm-hardware co-design of transformer on FPGA through sparse attention and dynamic pipelining,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3489517.3530585,edge
+2024,66,Chameleon: A Heterogeneous and Disaggregated Accelerator System for Retrieval-Augmented Language Models,Proceedings of the VLDB Endowment,https://doi.org/10.14778/3696435.3696439,embed;llm
+2024,64,A survey of FPGA and ASIC designs for transformer inference acceleration and optimization,Journal of Systems Architecture,https://doi.org/10.1016/j.sysarc.2024.103247,
+2021,64,A Survey of System Architectures and Techniques for FPGA Virtualization,IEEE Transactions on Parallel and Distributed Systems,https://doi.org/10.1109/tpds.2021.3063670,edge
+2021,63,Algorithm-hardware Co-design of Attention Mechanism on FPGA Devices,ACM Transactions on Embedded Computing Systems,https://doi.org/10.1145/3477002,edge
+2024,61,SSR: Spatial Sequential Hybrid Architecture for Latency Throughput Tradeoff in Transformer Acceleration,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3626202.3637569,edge
+2023,60,The Power of Large Language Models for Wireless Communication System Development: A Case Study on FPGA Platforms,arXiv,https://doi.org/10.48550/arxiv.2307.07319,llm
+2023,59,Accelerating Attention Mechanism on FPGAs based on Efficient Reconfigurable Systolic Array,ACM Transactions on Embedded Computing Systems,https://doi.org/10.1145/3549937,nonlin;systolic
+2021,57,"Short-Circuited Turn Fault Diagnosis in Transformers by Using Vibration Signals, Statistical Time Features, and Support Vector Machines on FPGA",Sensors,https://doi.org/10.3390/s21113598,
+2022,56,An FPGA-Based Transformer Accelerator Using Output Block Stationary Dataflow for Object Recognition Applications,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2022.3196055,edge
+2021,56,Accommodating Transformer onto FPGA: Coupling the Balanced Model Compression and FPGA-Implementation Optimization,ACM Great Lakes Symposium on VLSI (GLSVLSI),https://doi.org/10.1145/3453688.3461739,edge
+2023,55,ME- ViT: A Single-Load Memory-Efficient FPGA Accelerator for Vision Transformers,"IEEE International Conference on High Performance Computing, Data, and Analytics",https://doi.org/10.1109/hipc58850.2023.00039,nonlin;edge;systolic;vit
+2020,55,Trust in FPGA-accelerated Cloud Computing,ACM Computing Surveys,https://doi.org/10.1145/3419100,edge
+2024,51,EQ-ViT: Algorithm-Hardware Co-Design for End-to-End Acceleration of Real-Time Vision Transformer Inference on Versal ACAP Architecture,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2024.3443692,int;nonlin;edge;vit
+2022,51,Weightless Neural Networks for Efficient Edge Inference,International Conference on Parallel Architectures and Compilation Techniques (PACT),https://doi.org/10.1145/3559009.3569680,int;nonlin;edge
+2023,49,An Empirical Evaluation of Enhanced Performance Softmax Function in Deep Learning,IEEE Access,https://doi.org/10.1109/access.2023.3265327,int;nonlin;edge
+2023,46,ViT4Mal: Lightweight Vision Transformer for Malware Detection on Edge Devices,ACM Transactions on Embedded Computing Systems,https://doi.org/10.1145/3609112,int;edge;vit
+2023,45,A Fast and Flexible FPGA-based Accelerator for Natural Language Processing Neural Networks,ACM Transactions on Architecture and Code Optimization,https://doi.org/10.1145/3564606,bert;llm
+2022,44,An Efficient YOLO Algorithm with an Attention Mechanism for Vision-Based Defect Inspection Deployed on FPGA,Micromachines,https://doi.org/10.3390/mi13071058,int
+2023,43,HPTA: A High Performance Transformer Accelerator Based on FPGA,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl60245.2023.00012,bert;edge;vit;llm
+2024,43,Designing Efficient LLM Accelerators for Edge Devices,arXiv,https://doi.org/10.48550/arxiv.2408.00462,int;edge;llm
+2019,43,From FPGA to Support Cloud to Cloud of FPGA: State of the Art,International Journal of Reconfigurable Computing,https://doi.org/10.1155/2019/8085461,edge
+2023,43,Hardware-efficient Softmax Approximation for Self-Attention Networks,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas46773.2023.10181465,nonlin
+2025,41,Pushing up to the Limit of Memory Bandwidth and Capacity Utilization for Efficient LLM Decoding on Embedded FPGA,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date64628.2025.10993087,int;edge;llm
+2023,41,A Survey on FPGA Cybersecurity Design Strategies,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3561515,
+2024,41,Tandem Processor: Grappling with Emerging Operators in Neural Networks,International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS),https://doi.org/10.1145/3620665.3640365,
+2024,39,CHARM 2.0: Composing Heterogeneous Accelerators for Deep Learning on Versal ACAP Architecture,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3686163,bert;int;vit
+2022,35,An Efficient Hardware Accelerator for Sparse Transformer Neural Networks,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas48785.2022.9937659,nonlin;edge
+2023,35,FPGA Implementation of Compact Hardware Accelerators for Ring-Binary-LWE-based Post-quantum Cryptography,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3569457,
+2024,35,Hardware Acceleration of LLMs: A comprehensive survey and comparison,arXiv,https://doi.org/10.48550/arxiv.2409.03384,edge;llm
+2024,34,HyQ: Hardware-Friendly Post-Training Quantization for CNN-Transformer Hybrid Networks,International Joint Conference on Artificial Intelligence,https://doi.org/10.24963/ijcai.2024/474,int;nonlin;edge
+2019,33,PUF-Based Anonymous Authentication Scheme for Hardware Devices and IPs in Edge Computing Environment,IEEE Access,https://doi.org/10.1109/access.2019.2925106,edge
+2022,33,"Accurate, Low-latency, Efficient SAR Automatic Target Recognition on FPGA",International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl57034.2022.00013,edge
+2025,33,LightMamba: Efficient Mamba Acceleration on FPGA with Quantization and Hardware Co-design,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date64628.2025.10993079,int;edge;llm
+2024,32,LlamaF: An Efficient Llama2 Architecture Accelerator on Embedded FPGAs,IEEE World Forum on Internet of Things (WF-IoT),https://doi.org/10.1109/wf-iot62078.2024.10811385,int;edge;llm
+2024,32,SWAT: An Efficient Swin Transformer Accelerator Based on FPGA,Asia and South Pacific Design Automation Conference (ASP-DAC),https://doi.org/10.1109/asp-dac58780.2024.10473931,int;nonlin;vit
+2023,32,Real-Time Multi-Task ADAS Implementation on Reconfigurable Heterogeneous MPSoC Architecture,IEEE Access,https://doi.org/10.1109/access.2023.3300379,int;edge
+2022,31,Model-Architecture Co-Design for High Performance Temporal GNN Inference on FPGA,IEEE International Parallel and Distributed Processing Symposium (IPDPS),https://doi.org/10.1109/ipdps53621.2022.00111,
+2024,31,HG-PIPE: Vision Transformer Acceleration with Hybrid-Grained Pipeline,,https://doi.org/10.1145/3676536.3676681,nonlin;vit
+2024,31,PEANO-ViT: Power-Efficient Approximations of Non-Linearities in Vision Transformers,International Symposium on Low Power Electronics and Design (ISLPED),https://doi.org/10.1145/3665314.3670843,nonlin;vit
+2022,30,SECDA-TFLite: A toolkit for efficient development of FPGA-based DNN accelerators for edge inference,Journal of Parallel and Distributed Computing,https://doi.org/10.1016/j.jpdc.2022.11.005,bert;edge
+2024,30,Discrete Two-Heterogeneous-Neuron HNN and Chaos-Based Hardware Poisson Encoder,IEEE Transactions on Industrial Informatics,https://doi.org/10.1109/tii.2024.3488800,int;nonlin
+2021,29,A Survey of Recent Attacks and Mitigation on FPGA Systems,IEEE Computer Society Annual Symposium on VLSI,https://doi.org/10.1109/isvlsi51109.2021.00059,edge
+2023,29,Quantization-Aware NN Layers with High-throughput FPGA Implementation for Edge AI,Sensors,https://doi.org/10.3390/s23104667,int;nonlin;edge
+2023,28,A high speed reconfigurable architecture for softmax and GELU in vision transformer,Electronics Letters,https://doi.org/10.1049/ell2.12751,int;nonlin;vit
+2025,28,TeLLMe: An Energy-Efficient Ternary LLM Accelerator for Prefilling and Decoding on Edge FPGAs,arXiv,https://doi.org/10.48550/arxiv.2504.16266,int;edge;llm
+2022,27,DFX: A Low-latency Multi-FPGA Appliance for Accelerating Transformer-based Text Generation,IEEE Hot Chips Symposium,https://doi.org/10.1109/hcs55958.2022.9895626,
+2024,27,Accelerating ViT Inference on FPGA through Static and Dynamic Pruning,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm60383.2024.00018,vit
+2020,27,Efficient Methods for Mapping Neural Machine Translator on FPGAs,IEEE Transactions on Parallel and Distributed Systems,https://doi.org/10.1109/tpds.2020.3047371,int
+2023,27,A Compact TRNG Design for FPGA Based on the Metastability of RO-driven Shift Registers,ACM Transactions on Design Automation of Electronic Systems,https://doi.org/10.1145/3610295,
+2024,26,SDA: Low-Bit Stable Diffusion Acceleration on Edge FPGAs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl64840.2024.00044,int;nonlin;edge;systolic
+2020,26,FPGAN: An FPGA Accelerator for Graph Attention Networks With Software and Hardware Co-Optimization,IEEE Access,https://doi.org/10.1109/access.2020.3023946,int;nonlin;edge
+2022,25,An Automatic and Efficient BERT Pruning for Edge AI Systems,International Symposium on Quality Electronic Design (ISQED),https://doi.org/10.1109/isqed54688.2022.9806197,bert;edge
+2024,25,SWAT: Scalable and Efficient Window Attention-based Transformers Acceleration on FPGAs,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3649329.3658488,edge
+2026,25,Vectorizing the Trie: Efficient Constrained Decoding for LLM-based Generative Retrieval on Accelerators,ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD),https://doi.org/10.1145/3770855.3818506,embed;llm
+2025,25,FlightVGM: Efficient Video Generation Model Inference with Online Sparsification and Hybrid Precision on FPGAs,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3706628.3708864,int;edge
+2023,24,Unified Accelerator for Attention and Convolution in Inference Based on FPGA,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas46773.2023.10182145,edge
+2024,24,Amoeba: An Efficient and Flexible FPGA-Based Accelerator for Arbitrary-Kernel CNNs,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2024.3383871,vit
+2023,24,FET-OPU: A Flexible and Efficient FPGA-Based Overlay Processor for Transformer Networks,,https://doi.org/10.1109/iccad57390.2023.10323752,nonlin
+2022,24,Accelerating Transformer Neural Networks on FPGAs for High Energy Physics Experiments,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt56656.2022.9974463,int;edge
+2023,24,CPSAA: Accelerating Sparse Attention Using Crossbar-Based Processing-In-Memory Architecture,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2023.3344524,
+2023,23,A Survey of FPGA Optimization Methods for Data Center Energy Efficiency,IEEE Transactions on Sustainable Computing,https://doi.org/10.1109/tsusc.2023.3273852,edge
+2022,23,EFA-Trans: An Efficient and Flexible Acceleration Architecture for Transformers,Electronics,https://doi.org/10.3390/electronics11213550,nonlin;edge
+2024,22,An FPGA-Based Reconfigurable Accelerator for Convolution-Transformer Hybrid EfficientViT,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas58744.2024.10557992,edge;vit
+2023,22,LTrans-OPU: A Low-Latency FPGA-Based Overlay Processor for Transformer Networks,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl60245.2023.00048,nonlin
+2025,22,Hummingbird: A Smaller and Faster Large Language Model Accelerator on Embedded FPGA,,https://doi.org/10.1109/iccad66269.2025.11241002,edge;llm
+2025,22,TerEffic: Highly Efficient Ternary LLM Inference on FPGA,arXiv,https://doi.org/10.48550/arxiv.2502.16473,int;edge;llm
+2024,21,A 109-GOPs/W FPGA-Based Vision Transformer Accelerator With Weight-Loop Dataflow Featuring Data Reusing and Resource Saving,IEEE Transactions on Circuits and Systems for Video Technology,https://doi.org/10.1109/tcsvt.2024.3439600,int;edge;vit
+2020,21,An FPGA Based Accelerator for Clustering Algorithms With Custom Instructions,IEEE Transactions on Computers,https://doi.org/10.1109/tc.2020.2995761,edge
+2024,21,FireFly-S: Exploiting Dual-Side Sparsity for Spiking Neural Networks Acceleration With Reconfigurable Spatial Architecture,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2024.3496554,int
+2024,21,HotaQ: Hardware Oriented Token Adaptive Quantization for Large Language Models,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2024.3487781,int;edge;systolic;llm
+2023,20,An Efficient FPGA-Based Accelerator for Swin Transformer,arXiv,https://doi.org/10.48550/arxiv.2308.13922,nonlin;edge;vit
+2023,20,High-Frequency Systolic Array-Based Transformer Accelerator on Field Programmable Gate Arrays,Electronics,https://doi.org/10.3390/electronics12040822,edge;systolic
+2023,20,"Binary Neural Networks in FPGAs: Architectures, Tool Flows and Hardware Comparisons",Sensors,https://doi.org/10.3390/s23229254,
+2021,20,RMSMP: A Novel Deep Neural Network Quantization Framework with Row-wise Mixed Schemes and Multiple Precisions,IEEE/CVF International Conference on Computer Vision (ICCV),https://doi.org/10.1109/iccv48922.2021.00520,bert;int
+2023,20,"Non-relational Databases on FPGAs: Survey, Design Decisions, Challenges",ACM Computing Surveys,https://doi.org/10.1145/3568990,
+2022,19,TRAC: Compilation-Based Design of Transformer Accelerators for FPGAs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl57034.2022.00015,bert;edge
+2024,19,Enhancing Long Sequence Input Processing in FPGA-Based Transformer Accelerators through Attention Fusion,ACM Great Lakes Symposium on VLSI (GLSVLSI),https://doi.org/10.1145/3649476.3658810,bert;nonlin;edge
+2025,19,Hardware Accelerator for Approximation-Based Softmax and Layer Normalization in Transformers,Electronics,https://doi.org/10.3390/electronics14122337,bert;nonlin;llm
+2024,19,BETA: Binarized Energy-Efficient Transformer Accelerator at the Edge,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas58744.2024.10558636,int;edge
+2023,19,Transformer-OPU: An FPGA-based Overlay Processor for Transformer Networks,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm57271.2023.00049,
+2023,19,Mobile Transformer Accelerator Exploiting Various Line Sparsity and Tile-Based Dynamic Quantization,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2023.3347291,int;edge;vit
+2025,19,An Efficient Window-Based Vision Transformer Accelerator via Mixed-Granularity Sparsity,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2025.3527541,edge;vit
+2024,19,A Cost-Efficient FPGA-Based CNN-Transformer Using Neural ODE,IEEE Access,https://doi.org/10.1109/access.2024.3480977,int;edge
+2025,19,QUARK: Quantization-Enabled Circuit Sharing for Transformer Acceleration by Exploiting Common Patterns in Nonlinear Operations,,https://doi.org/10.1109/iccad66269.2025.11240736,int;nonlin
+2025,19,eMamba: Efficient Acceleration Framework for Mamba Models in Edge Computing,ACM Transactions on Embedded Computing Systems,https://doi.org/10.1145/3762190,int;edge
+2022,19,A low-latency LSTM accelerator using balanced sparsity based on FPGA,Microprocessors and Microsystems,https://doi.org/10.1016/j.micpro.2021.104417,
+2025,18,"Optimizing Transformer Models for Low-Latency Inference: Techniques, Architectures, and Code Implementations",International Journal of Science and Research (IJSR),https://doi.org/10.21275/sr25409073105,bert;int;edge;vit;llm
+2024,18,Quasar-ViT: Hardware-Oriented Quantization-Aware Architecture Search for Vision Transformers,International Conference on Supercomputing,https://doi.org/10.1145/3650200.3656622,int;edge;vit
+2024,18,FPGA-based Lightweight QDS-CNN System for sEMG Gesture and Force Level Recognition,IEEE Transactions on Biomedical Circuits and Systems,https://doi.org/10.1109/tbcas.2024.3364235,int;edge
+2024,18,FNM-Trans: Efficient FPGA-based Transformer Architecture with Full N:M Sparsity,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3649329.3656497,nonlin
+2021,18,RISC-VTF: RISC-V Based Extended Instruction Set for Transformer,"Conference proceedings/Conference proceedings - IEEE International Conference on Systems, Man, and Cybernetics",https://doi.org/10.1109/smc52423.2021.9658643,nonlin;edge
+2023,18,PP-Transformer: Enable Efficient Deployment of Transformers Through Pattern Pruning,,https://doi.org/10.1109/iccad57390.2023.10323836,
+2024,17,ChatOPU: An FPGA-based Overlay Processor for Large Language Models with Unstructured Sparsity,,https://doi.org/10.1145/3676536.3676761,systolic;llm
+2024,17,High-throughput systolic array-based accelerator for hybrid transformer-CNN networks,Journal of King Saud University - Computer and Information Sciences,https://doi.org/10.1016/j.jksuci.2024.102194,nonlin;edge;systolic;vit
+2025,17,A High-Throughput FPGA Accelerator for Lightweight CNNs With Balanced Dataflow,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2025.3554635,
+2025,17,TATAA: Programmable Mixed-Precision Transformer Acceleration with a Transformable Arithmetic Architecture,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3714416,int;nonlin;systolic
+2025,17,TENET: An Efficient Sparsity-Aware LUT-Centric Architecture for Ternary LLM Inference On Edge,arXiv,https://doi.org/10.48550/arxiv.2509.13765,int;edge;llm
+2025,16,Unified Operator Fusion for Heterogeneous Hardware in ML Inference Frameworks,International Conference on Big Data & Artificial Intelligence & Software Engineering (ICBASE),https://doi.org/10.1109/icbase66587.2025.11181270,bert;edge
+2025,16,FastMamba: A High-Speed and Efficient Mamba Accelerator on FPGA with Accurate Quantization,IEEE Computer Society Annual Symposium on VLSI,https://doi.org/10.1109/isvlsi65124.2025.11130250,int;nonlin;edge
+2022,16,Hardware-friendly compression and hardware acceleration for transformer: A survey,Electronic Research Archive,https://doi.org/10.3934/era.2022192,edge
+2020,16,Compression of Convolutional Neural Network for Natural Language Processing,Computer Science,https://doi.org/10.7494/csci.2020.21.1.3375,int;edge
+2026,16,Hardware Acceleration for Neural Networks: A Comprehensive Survey,Transactions on machine learning research,https://doi.org/10.48550/arxiv.2512.23914,int;nonlin;edge;systolic;llm
+2025,15,UbiMoE: A Ubiquitous Mixture-of-Experts Vision Transformer Accelerator With Hybrid Computation Pattern on FPGA,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas56072.2025.11043956,edge;vit
+2024,15,Integer-only Quantized Transformers for Embedded FPGA-based Time-series Forecasting in AIoT,IEEE Annual Congress on Artificial Intelligence of Things (AIoT),https://doi.org/10.1109/aiot63253.2024.00017,int;edge
+2025,15,An Energy-Efficient FPGA Accelerator for Swin Transformer,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2025.3540844,edge;systolic;vit
+2024,15,Energy Efficient FPGA-Based Binary Transformer Accelerator for Edge Devices,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas58744.2024.10558631,nonlin;edge;llm
+2022,15,FPGA-aware automatic acceleration framework for vision transformer with mixed-scheme quantization: late breaking results,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3489517.3530618,int;vit
+2025,15,Low latency transformer inference on FPGAs for physics applications with hls4ml,Journal of Instrumentation,https://doi.org/10.1088/1748-0221/20/04/p04014,nonlin
+2023,15,FTW-GAT: An FPGA-Based Accelerator for Graph Attention Networks With Ternary Weights,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2023.3280180,int;edge
+2023,15,Calabash: Accelerating Attention Using a Systolic Array Chain on FPGAs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl60245.2023.00041,edge;systolic
+2026,15,TeLLMe: An Efficient End-to-End Ternary LLM Prefill and Decode Accelerator with Table-Lookup Matmul on Edge FPGAs,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3748173.3779191,int;edge;llm
+2024,15,A Mixed-Precision Transformer Accelerator With Vector Tiling Systolic Array for License Plate Recognition in Unconstrained Scenarios,IEEE Transactions on Intelligent Transportation Systems,https://doi.org/10.1109/tits.2024.3457815,int;nonlin;edge;systolic
+2022,15,Hardware Acceleration of Transformer Networks using FPGAs,Panhellenic Conference on Electronics & Telecommunications (PACET),https://doi.org/10.1109/pacet56979.2022.9976354,bert;llm
+2024,14,HLSTransform: Energy-Efficient Llama 2 Inference on FPGAs Via High Level Synthesis,arXiv,https://doi.org/10.48550/arxiv.2405.00738,edge;llm
+2024,14,Famous: Flexible Accelerator for the Attention Mechanism of Transformer on Ultrascale+ FPGAs,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt64416.2024.11113430,
+2024,14,1D-CNN-Transformer for Radar Emitter Identification and Implemented on FPGA,Remote Sensing,https://doi.org/10.3390/rs16162962,edge
+2026,14,CXL-SpecKV: A Disaggregated FPGA Speculative KV-Cache for Datacenter LLM Serving,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3748173.3779188,llm
+2025,14,On-Device Qwen2.5: Efficient LLM Inference with Model Compression and Hardware Acceleration,arXiv,https://doi.org/10.48550/arxiv.2504.17376,int;edge;llm
+2022,14,Streaming Overlay Architecture for Lightweight LSTM Computation on FPGA SoCs,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3543069,edge
+2025,13,COBRA: Algorithm-Architecture Co-optimized Binary Transformer Accelerator for Edge Inference,,https://doi.org/10.1109/iccad66269.2025.11240633,edge
+2025,13,Ultra Memory-Efficient On-FPGA Training of Transformers via Tensor-Compressed Optimization,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2025.3597244,edge
+2025,13,DRViT: A dynamic redundancy-aware vision transformer accelerator via algorithm and architecture co-design on FPGA,Journal of Parallel and Distributed Computing,https://doi.org/10.1016/j.jpdc.2025.105042,vit
+2024,13,TransFRU: Efficient Deployment of Transformers on FPGA with Full Resource Utilization,Asia and South Pacific Design Automation Conference (ASP-DAC),https://doi.org/10.1109/asp-dac58780.2024.10473976,int;edge
+2022,13,Hardware Accelerators And Accelerators For Machine Learning,International Conference on IT and Industrial Technologies (ICIT),https://doi.org/10.1109/icit56493.2022.9989124,
+2020,13,Fast Monocular Depth Estimation on an FPGA,"IEEE International Symposium on Parallel & Distributed Processing, Workshops and Phd Forum",https://doi.org/10.1109/ipdpsw50202.2020.00032,edge
+2024,13,FPGA‐Based Implementation of Real‐Time Cardiologist‐Level Arrhythmia Detection and Classification in Electrocardiograms Using Novel Deep Learning,International Journal of Circuit Theory and Applications,https://doi.org/10.1002/cta.4289,vit
+2024,13,Shedding the Bits: Pushing the Boundaries of Quantization with Minifloats on FPGAs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl64840.2024.00048,int;vit
+2025,13,Holistic Optimization Framework for FPGA Accelerators,ACM Transactions on Design Automation of Electronic Systems,https://doi.org/10.1145/3769307,nonlin;edge
+2019,13,A High Energy-Efficiency FPGA-Based LSTM Accelerator Architecture Design by Structured Pruning and Normalized Linear Quantization,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt47387.2019.00045,int;edge
+2025,13,ShiftQuant: Toward Accurate and Efficient Sub-8-bit Integer Training,IEEE Transactions on Circuits and Systems for Video Technology,https://doi.org/10.1109/tcsvt.2025.3570707,int
+2023,13,"Partitioning Large-Scale, Multi-FPGA Applications for the Data Center",International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl60245.2023.00043,
+2024,13,MR-Transformer: FPGA Accelerated Deep Learning Attention Model for Modulation Recognition,IEEE Transactions on Wireless Communications,https://doi.org/10.1109/twc.2024.3506743,edge
+2024,12,ProTEA: Programmable Transformer Encoder Acceleration on FPGA,"International Conference for High Performance Computing, Networking, Storage and Analysis (SC)",https://doi.org/10.1109/scw63240.2024.00074,nonlin
+2020,12,Characterizing Latency Overheads in the Deployment of FPGA Accelerators,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl50879.2020.00064,
+2024,12,Design of Low-power YOLO Accelerator Based on FPGA,International Conference on Advanced Algorithms and Control Engineering (ICAACE),https://doi.org/10.1109/icaace61206.2024.10548891,int;edge
+2023,12,Data Processing with FPGAs on Modern Architectures,ACM SIGMOD International Conference on Management of Data (SIGMOD),https://doi.org/10.1145/3555041.3589410,
+2025,12,LL-ViT: Edge Deployable Vision Transformers with Look Up Table Neurons,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt67023.2025.00013,int;edge;vit
+2025,12,TimelyHLS: LLM-Based Timing-Aware and Architecture-Specific FPGA HLS Optimization,IEEE International Conference on Omni-layer Intelligent Systems (COINS),https://doi.org/10.1109/coins65080.2025.11125726,embed;llm
+2025,12,Research on Low-Latency Inference and Training Efficiency Optimization for Graph Neural Network and Large Language Model-Based Recommendation Systems,"International Conference on Artificial Intelligence, Big Data and Algorithms (CAIBDA)",https://doi.org/10.1109/caibda65784.2025.11182947,int;edge;llm
+2023,12,FPGA-Based Smart Sensor to Detect Current Transformer Saturation during Inrush Current Measurement,Sensors,https://doi.org/10.3390/s23020744,
+2026,12,OScaR: The Occam's Razor for Extreme KV Cache Quantization in LLMs and Beyond,arXiv,https://doi.org/10.48550/arxiv.2605.19660,int;llm
+2022,12,Enabling fast uncertainty estimation: accelerating bayesian transformers via algorithmic and hardware optimizations,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3489517.3530451,
+2024,11,CAT: Customized Transformer Accelerator Framework on Versal ACAP,arXiv,https://doi.org/10.48550/arxiv.2409.09689,edge
+2024,11,Energy Efficient FPGA-Based Accelerator for Dynamic Sparse Transformer,"International Conference on Communications, Circuits and Systems",https://doi.org/10.1109/icccas62034.2024.10652850,nonlin;edge
+2024,11,VTR: an optimized vision transformer for SAR ATR acceleration on FPGA,"Image Sensing Technologies: Materials, Devices, Systems, and Applications",https://doi.org/10.1117/12.3013580,vit
+2025,11,HEAT: Efficient Vision Transformer Accelerator With Hybrid-Precision Quantization,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2025.3547340,int;edge;vit
+2024,11,Ultra Fast Transformers on FPGAs for Particle Physics Experiments,arXiv,https://doi.org/10.48550/arxiv.2402.01047,nonlin
+2026,11,LUT-LLM: Efficient Language Model Inference with Memory-based Computations on FPGAs,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00027,int;edge;llm
+2025,11,Hardware implementation of FPGA-based spiking attention neural network accelerator,PeerJ Computer Science,https://doi.org/10.7717/peerj-cs.3077,edge
+2020,11,A Reconfigurable DNN Training Accelerator on FPGA,SiPS ... design and implementation - IEEE Workshop on Signal Processing Systems,https://doi.org/10.1109/sips50750.2020.9195234,edge
+2024,11,DSE-Based Hardware Trojan Attack for Neural Network Accelerators on FPGAs,IEEE Transactions on Neural Networks and Learning Systems,https://doi.org/10.1109/tnnls.2024.3482364,edge
+2021,11,Recurrent neural network FPGA hardware accelerator for delay-tolerant indoor optical wireless communications,Optics Express,https://doi.org/10.1364/oe.427250,
+2025,11,MULSAM: Multidimensional Attention With Hardware Acceleration for Efficient Intrusion Detection on Vehicular CAN Bus,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2025.3541566,int;edge
+2025,11,LoopLynx: A Scalable Dataflow Architecture for Efficient LLM Inference,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date64628.2025.10993078,llm
+2025,10,Design and Implementation of an FPGA-Based Hardware Accelerator for Transformer,arXiv,https://doi.org/10.48550/arxiv.2503.16731,bert;edge;systolic;llm
+2025,10,ResBench: Benchmarking LLM-Generated FPGA Designs with Resource Awareness,arXiv,https://doi.org/10.48550/arxiv.2503.08823,llm
+2022,10,A Self-Attention Network for Deep JSCCM: The Design and FPGA Implementation,Globecom,https://doi.org/10.1109/globecom48099.2022.10001518,systolic;llm
+2024,10,FPGARLab: Leveraging FPGA Design and Verification Using Intelligent Cyber Physical System Based Collaborative Remote Laboratory,"International Congress on Human-Computer Interaction, Optimization and Robotic Applications (ICHORA)",https://doi.org/10.1109/hora61326.2024.10550487,
+2024,10,Stochastic Spiking Attention: Accelerating Attention with Stochastic Computing in Spiking Networks,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas59952.2024.10595893,
+2024,9,Energy efficient spike transformer accelerator at the edge,Intelligent Marine Technology and Systems,https://doi.org/10.1007/s44295-024-00040-5,edge;llm
+2024,9,An FPGA-Based Accelerator Enabling Efficient Support for CNNs with Arbitrary Kernel Sizes,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas58744.2024.10558221,vit
+2023,9,A Scalable GPT-2 Inference Hardware Architecture on FPGA,International Joint Conference on Neural Networks (IJCNN),https://doi.org/10.1109/ijcnn54540.2023.10191067,bert;edge;llm
+2021,9,An FPGA-Based Reconfigurable Accelerator for Low-Bit DNN Training,IEEE Computer Society Annual Symposium on VLSI,https://doi.org/10.1109/isvlsi51109.2021.00054,int;nonlin;edge
+2019,9,A Cloud Server Oriented FPGA Accelerator for LSTM Recurrent Neural Network,IEEE Access,https://doi.org/10.1109/access.2019.2938234,edge
+2025,9,Spiking neural networks for object detection and semantic segmentation across event-driven and frame-based modalities: a review,Intelligent Opto-Electronics,https://doi.org/10.67704/ioe.2025.250007,edge
+2026,9,Self‐Powered Bearing Sensing and Real‐Time Fault Diagnosis Enabled by Non‐Invasive Triboelectric Sensors and Edge AI Acceleration,Advanced Science,https://doi.org/10.1002/advs.75373,edge;vit
+2026,9,A Quantitative Evaluation of Approximate Softmax Functions for Deep Neural Networks,IEEE Latin American Symposium on Circuits and Systems (LASCAS),https://doi.org/10.1109/lascas67804.2026.11457137,nonlin;llm
+2025,9,Advancing Neuromorphic Architecture Toward Emerging Spiking Neural Network on FPGA,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2025.3547275,
+2024,9,PIVOT- Input-aware Path Selection for Energy-efficient ViT Inference,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3649329.3655679,edge;vit
+2022,8,Accelerating NLP Tasks on FPGA with Compressed BERT and a Hardware-Oriented Early Exit Method,IEEE Computer Society Annual Symposium on VLSI,https://doi.org/10.1109/isvlsi54635.2022.00092,bert;int;edge
+2025,8,A runtime-adaptive transformer neural network accelerator on FPGAs,Microprocessors and Microsystems,https://doi.org/10.1016/j.micpro.2025.105223,int;edge;llm
+2025,8,FPGA Acceleration With Hessian-Based Comprehensive Intra-Layer Mixed-Precision Quantization for Transformer Models,IEEE Access,https://doi.org/10.1109/access.2025.3563196,bert;int;edge;llm
+2024,8,CHOSEN: Compilation to Hardware Optimization Stack for Efficient Vision Transformer Inference,arXiv,https://doi.org/10.48550/arxiv.2407.12736,nonlin;vit
+2024,8,An FPGA Accelerator Design of Spiking Neural Network for Energy-Efficient Object Detection,IEEE Transactions on Consumer Electronics,https://doi.org/10.1109/tce.2024.3502112,int;edge;systolic
+2020,8,Raising the Abstraction Level of a Deep Learning Design on FPGAs,IEEE Access,https://doi.org/10.1109/access.2020.3036975,
+2020,8,A Survey about Intelligent Solutions for Autonomous Vehicles based on FPGA,Carpathian Journal of Electronic and Computer Engineering,https://doi.org/10.2478/cjece-2020-0007,edge
+2026,8,PD-Swap: Prefill-Decode Logic Swapping for End-to-End LLM Inference on Edge FPGAs via Dynamic Partial Reconfiguration,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3770743.3804245,int;edge;llm
+2026,8,"A Comprehensive Review of Tsetlin Machines: Concepts, Applications, Analysis, and the Future",IEEE Internet of Things Journal,https://doi.org/10.1109/jiot.2026.3665145,edge;llm
+2026,8,DeltaLLM: Delta-Key Sparse Attention for Edge LLMs,IEEE transactions on circuits and systems for artificial intelligence.,https://doi.org/10.1109/tcasai.2026.3743050,nonlin;edge;llm
+2021,8,Vis-TOP: Visual Transformer Overlay Processor,arXiv,https://doi.org/10.48550/arxiv.2110.10957,int;edge;vit
+2024,7,Hardware-friendly Hessian-driven Row-wise Quantization and FPGA Acceleration for Transformer-based Models,International Symposium on Low Power Electronics and Design (ISLPED),https://doi.org/10.1145/3665314.3670806,bert;int;edge
+2024,7,An FPGA-based Multi-Core Overlay Processor for Transformer-based Models,International Symposium of Electronics Design Automation (ISEDA),https://doi.org/10.1109/iseda62518.2024.10617729,bert;nonlin;vit;llm
+2025,7,Diff-DiT: Temporal Differential Accelerator for Low-bit Diffusion Transformers on FPGA,,https://doi.org/10.1109/iccad66269.2025.11240791,int;edge
+2024,7,FINN-T: Compiling Custom Dataflow Accelerators for Quantized Transformers,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt64416.2024.11113391,int;edge;llm
+2023,7,Hardware Accelerator for Transformer based End-to-End Automatic Speech Recognition System,"IEEE International Symposium on Parallel & Distributed Processing, Workshops and Phd Forum",https://doi.org/10.1109/ipdpsw59300.2023.00027,llm
+2025,7,MoE-Sched: Enabling Efficient FPGA Deployment of Mixture-of-Experts Vision Transformers via Coordinated Scheduling,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2025.3604705,int;vit
+2024,7,A Case for Low Bitwidth Floating Point Arithmetic on FPGA for Transformer Based DNN Inference,"IEEE International Symposium on Parallel & Distributed Processing, Workshops and Phd Forum",https://doi.org/10.1109/ipdpsw63119.2024.00045,int;nonlin;systolic
+2023,7,FPGA-tidbits: Rapid Prototyping of FPGA Accelerators in Chisel,Euromicro Conference on Digital System Design (DSD),https://doi.org/10.1109/dsd60849.2023.00031,
+2024,7,Towards Resource Efficient and Low Latency CNN Accelerator for FPGAs: Review and Evaluation,International Conference on Embedded Systems and Artificial Intelligence (ESAI),https://doi.org/10.1109/esai62891.2024.10913881,
+2023,7,Energy Efficient FPGA-Based Accelerator for Deep Spiking Neural Networks,International Conference on Computer Systems (ICCS),https://doi.org/10.1109/iccs59700.2023.10335532,edge
+2022,7,Enabling Energy-Efficient Inference for Self-Attention Mechanisms in Neural Networks,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas54282.2022.9869924,edge
+2025,7,Efficient FPGA Implementation of Multi-Channel Pipelined Large FFT Architectures Based on SA-MDF Algorithm,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2025.3547003,
+2025,7,Efficient License Plate Alignment and Recognition Using FPGA-Based Edge Computing,Electronics,https://doi.org/10.3390/electronics14122475,edge
+2026,7,Bench4HLS: End-to-End Evaluation of LLMs in High-Level Synthesis Code Generation,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date69613.2026.11539716,llm
+2024,7,An FPGA-Based Efficient Streaming Vector Processing Engine for Transformer-Based Models,International Symposium of Electronics Design Automation (ISEDA),https://doi.org/10.1109/iseda62518.2024.10617499,nonlin
+2025,7,High-Precision and Efficiency Hardware Implementation for GELU via Its Internal Symmetry,Electronics,https://doi.org/10.3390/electronics14091825,nonlin;vit
+2023,7,A Lightweight Transformer Model using Neural ODE for FPGAs,"IEEE International Symposium on Parallel & Distributed Processing, Workshops and Phd Forum",https://doi.org/10.1109/ipdpsw59300.2023.00029,edge
+2024,7,VisionAGILE: A Versatile Domain-Specific Accelerator for Computer Vision Tasks,IEEE Transactions on Parallel and Distributed Systems,https://doi.org/10.1109/tpds.2024.3466891,vit
+2025,6,MCoreOPU: An FPGA-based Multi-Core Overlay Processor for Transformer-based Models,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3742437,bert;int;nonlin;vit;llm
+2026,6,FlexLLM: Composable HLS Library for Flexible Hybrid LLM Accelerator Design,arXiv,https://doi.org/10.48550/arxiv.2601.15710,int;edge;llm
+2026,6,SkipOPU: An FPGA-based Overlay Processor for Large Language Models with Dynamically Allocated Computation,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3837086,nonlin;llm
+2024,6,CSTrans-OPU: An FPGA-based Overlay Processor with Full Compilation for Transformer Networks via Sparsity Exploration,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3649329.3657325,int;edge
+2024,6,Edge-BiT: Software-Hardware Co-design for Optimizing Binarized Transformer Networks Inference on Edge FPGA,,https://doi.org/10.1145/3676536.3676667,edge
+2024,6,An FPGA-Based Transformer Accelerator With Parallel Unstructured Sparsity Handling for Question-Answering Applications,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2024.3462560,edge
+2025,6,F3: An FPGA-Based Transformer Fine-Tuning Accelerator With Flexible Floating Point Format,IEEE Journal on Emerging and Selected Topics in Circuits and Systems,https://doi.org/10.1109/jetcas.2025.3555970,edge;systolic
+2025,6,Automating Versatile Time-Series Analysis with Tiny Transformers on Embedded FPGAs,IEEE Computer Society Annual Symposium on VLSI,https://doi.org/10.1109/isvlsi65124.2025.11130202,int;edge
+2024,6,Reinforcement Learning-Driven Bit-Width Optimization for the High-Level Synthesis of Transformer Designs on Field-Programmable Gate Arrays,Electronics,https://doi.org/10.3390/electronics13030552,edge
+2019,6,FPGA-based accelerator for convolution operations,"IEEE International Conference on Signal, Information and Data Processing (ICSIDP)",https://doi.org/10.1109/icsidp47821.2019.9172934,edge;systolic
+2024,6,Hardware accelerator for high accuracy sign language recognition with residual network based on FPGAs,IEICE Electronics Express,https://doi.org/10.1587/elex.21.20230579,int
+2024,6,FlexBCM: Hybrid Block-Circulant Neural Network and Accelerator Co-Search on FPGAs,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2024.3439488,int;edge
+2024,6,AEKA: FPGA Implementation of Area-Efficient Karatsuba Accelerator for Ring-Binary-LWE-Based Lightweight PQC,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3637215,
+2025,6,Hardware Accelerator Design by Using RT-Level Power Optimization Techniques on FPGA for Future AI Mobile Applications,Electronics,https://doi.org/10.3390/electronics14163317,int;edge
+2025,6,TeLLMe v2: An Efficient End-to-End Ternary LLM Prefill and Decode Accelerator with Table-Lookup Matmul on Edge FPGAs,arXiv,https://doi.org/10.48550/arxiv.2510.15926,int;edge;llm
+2023,6,Construction of an Online Cloud Platform for Zhuang Speech Recognition and Translation with Edge-Computing-Based Deep Learning Algorithm,Applied Sciences,https://doi.org/10.3390/app132212184,edge
+2023,6,Token Packing for Transformers with Variable-Length Inputs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl60245.2023.00015,systolic;llm
+2025,6,A Tensor-Train Decomposition based Compression of LLMs on Group Vector Systolic Accelerator,arXiv,https://doi.org/10.48550/arxiv.2501.19135,systolic;llm
+2025,6,Automated Energy-Aware Time-Series Model Deployment on Embedded FPGAs for Resilient Combined Sewer Overflow Management,IEEE International Smart Cities Conference (ISC2),https://doi.org/10.1109/isc266238.2025.11293267,int;edge
+2026,6,CD-LLM: A Heterogeneous Multi-FPGA System for Batched Decoding of 70B+ LLMs Using a Compute-Dedicated Architecture,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3771288,int;llm
+2025,6,Efficient Kernel Mapping and Comprehensive System Evaluation of LLM Acceleration on a CGLA,IEEE Access,https://doi.org/10.1109/access.2025.3636266,edge;llm
+2025,6,Quattro: Transformer-Accelerated Iterative Linear Quadratic Regulator Framework for Fast Trajectory Optimization,IEEE Conference on Decision and Control (CDC),https://doi.org/10.1109/cdc57313.2025.11312329,nonlin;edge
+2024,6,Hardware Accelerated Vision Transformer via Heterogeneous Architecture Design and Adaptive Dataflow Mapping,IEEE Transactions on Computers,https://doi.org/10.1109/tc.2024.3517751,vit
+2026,5,Reducing Energy Footprint of LLM Inference Through FPGA-Based Heterogeneous Computing Platforms,Electronics,https://doi.org/10.3390/electronics15051052,int;edge;llm
+2024,5,Efficient FPGA-Based Transformer Accelerator Using In-Block Balanced Pruning,"International Conference on Communications, Circuits and Systems",https://doi.org/10.1109/icccas62034.2024.10651591,edge
+2024,5,MTST: A Multi-Task Scheduling Transformer Accelerator for Edge Computing,IEEE Global Conference on Consumer Electronics (GCCE),https://doi.org/10.1109/gcce62371.2024.10760930,edge;systolic;llm
+2025,5,UltraFormer: An Efficient Transformer for FPGAs,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm62733.2025.00034,edge;llm
+2026,5,A Persistent-State Dataflow Accelerator for Memory-Bound Linear Attention Decode on FPGA,"IEEE International Symposium on Parallel & Distributed Processing, Workshops and Phd Forum",https://doi.org/10.1109/ipdpsw71298.2026.00064,edge;llm
+2024,5,Sparse Convolution FPGA Accelerator Based on Multi-Bank Hash Selection,Micromachines,https://doi.org/10.3390/mi16010022,edge
+2024,5,PEDSA: High-Throughput Pipeline-Based FPGA Accelerator for Convolutional Encoder–Decoder Segmentation Networks,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2024.3485571,edge;llm
+2026,5,Hardware-Oriented Approximations of Softmax and RMSNorm for Efficient Transformer Inference,Micromachines,https://doi.org/10.3390/mi17010084,nonlin;llm
+2026,5,FireFly-T: High-Throughput Sparsity Exploitation for Spiking Transformer Acceleration With Dual-Engine Overlay Architecture,IEEE Transactions on Computers,https://doi.org/10.1109/tc.2026.3672901,edge;llm
+2025,5,Real-world Edge Neural Network Implementations Leak Private Interactions Through Physical Side Channel,arXiv,https://doi.org/10.48550/arxiv.2501.14512,edge;llm
+2025,5,SwiftChannel: Algorithm-Hardware Co-Design for Deep Learning-Based 5G Channel Estimation,IEEE Transactions on Mobile Computing,https://doi.org/10.1109/tmc.2025.3647644,int;edge
+2025,5,FSSA: A Fully Serial and Mixed-Precision Systolic Array for Vision Transformer Acceleration on Edge,IEEE Access,https://doi.org/10.1109/access.2025.3584356,edge;systolic;vit
+2024,5,Fitop-Trans: Maximizing Transformer Pipeline Efficiency through Fixed-Length Token Pruning on FPGA,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl64840.2024.00041,systolic
+2024,5,FPGA Realization of a Fractional-Order Model of Universal Memory Elements,Fractal and Fractional,https://doi.org/10.3390/fractalfract8100605,edge
+2025,5,UEDA: A Universal And Efficient Deformable Attention Accelerator For Various Vision Tasks,Asia and South Pacific Design Automation Conference (ASP-DAC),https://doi.org/10.1145/3658617.3697695,edge;systolic
+2026,5,REATA: An Efficient Vision Transformer Accelerator Featuring a Resource-Optimized Attention Design on Versal ACAP,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3779444,int;edge;vit
+2022,5,SAUST: A Scheme for Acceleration of Unstructured Sparse Transformer,"IEEE International Conference on Integrated Circuits, Technologies and Applications (ICTA)",https://doi.org/10.1109/icta56932.2022.9963119,
+2025,5,A Reconfigurable Floating-Point Division and Square Root Architecture for High-Precision Softmax,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2024.3524307,nonlin
+2025,4,InTRRA: Inter-Task Resource-Repurposing Accelerator for Efficient Transformer Inference on FPGAs,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3706628.3708828,bert;edge;llm
+2025,4,SpeedLLM: An FPGA Co-design of Large Language Model Inference Accelerator,ACM International Symposium on High-Performance Parallel and Distributed Computing (HPDC),https://doi.org/10.1145/3731545.3735115,edge;llm
+2025,4,FPGA Overlay processor for AI computing,Scientia Sinica Informationis,https://doi.org/10.1360/ssi-2024-0351,
+2022,4,Evaluating a New Attention Framework Based on Matrix Blocking for Attention Models on FPGAs,IEEE International Conference on Tools with Artificial Intelligence (ICTAI),https://doi.org/10.1109/ictai56018.2022.00095,bert;nonlin;edge;systolic
+2024,4,The Feasibility of Implementing Large-Scale Transformers on Multi-FPGA Platforms,arXiv,https://doi.org/10.48550/arxiv.2404.16158,bert;llm
+2025,4,A Low-Complexity and Reconfigurable Design for Nonlinear Function Approximation in Transformers,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2025.3585109,bert;nonlin;llm
+2025,4,DiffAxE: Diffusion-driven Hardware Accelerator Generation and Design Space Exploration,TechRxiv,https://doi.org/10.36227/techrxiv.175416067.77325598/v1,llm
+2025,4,An FPGA-Based Frequency-Focused Vision Transformer Accelerator for Real-Time Inference on Edge Platforms,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2025.3606813,nonlin;edge;vit
+2025,4,RETA-AD: A Reconfigurable and Efficient Transformer Accelerator for Autonomous Driving,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2025.3559178,nonlin;edge;systolic
+2025,4,ATE-GCN: An FPGA-Based Graph Convolutional Network Accelerator with Asymmetrical Ternary Quantization,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date64628.2025.10993065,int
+2025,4,FPGA-Accelerated CNN-Transformer Hybrid Model for Real-Time Semantic Segmentation in Autonomous Driving,Lecture notes in computer science,https://doi.org/10.1007/978-3-032-10459-5_24,
+2023,4,g-BERT: Enabling Green BERT Deployment on FPGA via Hardware-Aware Hybrid Pruning,International Conference on Communications,https://doi.org/10.1109/icc45041.2023.10278567,bert
+2025,4,The Energy-Efficient Hierarchical Neural Network with Fast FPGA-Based Incremental Learning,International Joint Conference on Neural Networks (IJCNN),https://doi.org/10.1109/ijcnn64981.2025.11228495,edge;llm
+2025,4,Fpga-Based Accelerator for Convolutional Neural Networks,"International Conference on Digital Analysis and Processing, Intelligent Computation (DAPIC)",https://doi.org/10.1109/dapic66097.2025.00008,edge
+2023,4,FPGA Optimized Accelerator of DCNN with Fast Data Readout and Multiplier Sharing Strategy,"Computers, materials & continua/Computers, materials & continua (Print)",https://doi.org/10.32604/cmc.2023.045948,int;edge
+2021,4,AccelSDP: A Reconfigurable Accelerator for Software Data Plane Based on FPGA SmartNIC,Electronics,https://doi.org/10.3390/electronics10161927,
+2023,4,Design Techniques for Multi-Core Neural Network Accelerators on Radiation-Hardened FPGAs,International Symposium on Parallel and Distributed Computing,https://doi.org/10.1109/ispdc59212.2023.00023,
+2024,4,Hardware and Software Co-optimization of Convolutional and Self-attention Combined Model Based on FPGA,Lecture notes in computer science,https://doi.org/10.1007/978-981-97-2387-4_22,
+2026,4,HSCO-Bench: An Agent-Driven End-to-End Hardware-Software Co-design Benchmark for Systems-on-Chip,arXiv,https://doi.org/10.48550/arxiv.2605.19399,llm
+2022,4,Towards making the most of NLP-based device mapping optimization for OpenCL kernels,IEEE International Conference on Omni-layer Intelligent Systems (COINS),https://doi.org/10.1109/coins54846.2022.9855002,
+2024,4,Tiny- VBF: Resource-Efficient Vision Transformer based Lightweight Beamformer for Ultrasound Single-Angle Plane Wave Imaging,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date58400.2024.10546642,int;edge;vit
+2024,4,Developing a Self-Explanatory Transformer,IEEE/ACM Symposium on Edge Computing (SEC),https://doi.org/10.1109/sec62691.2024.00066,
+2023,4,Nacc-Guard: a lightweight DNN accelerator architecture for secure deep learning,The Journal of Supercomputing,https://doi.org/10.1007/s11227-023-05671-9,
+2024,4,Designing DNNs for a trade-off between robustness and processing performance in embedded devices*,Conference on Design of Circuits and Integrated Systems,https://doi.org/10.1109/dcis62603.2024.10769119,int;edge;llm
+2025,4,Hardware-Software Co-Design for Resource Efficient Gesture Classification System for FPGAs,"International Conference on Synthesis, Modeling, Analysis and Simulation Methods and Applications to Circuit Design",https://doi.org/10.1109/smacd65553.2025.11092143,edge
+2024,4,SegmentAI: A Neural Net Framework for Optimized Multiclass Image Segmentation via FPGA,IEEE Computer Society Annual Symposium on VLSI,https://doi.org/10.1109/isvlsi61997.2024.00082,vit
+2022,4,FPGA-based design and implementation of the location attention mechanism in neural networks,Journal of Intelligent & Fuzzy Systems,https://doi.org/10.3233/jifs-212273,int
+2024,4,Spiking-Transformer Optimization on FPGA for Image Classification and Captioning,IEEE SoutheastCon,https://doi.org/10.1109/southeastcon52093.2024.10500284,
+2025,4,DuoQ: A DSP Utilization-aware and Outlier-free Quantization for FPGA-based LLMs Acceleration,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1109/dac63849.2025.11132816,int;nonlin;edge;llm
+2026,4,HillInfer: Efficient Long-Context LLM Inference on the Edge with Hierarchical KV Eviction using SmartSSD,arXiv,https://doi.org/10.48550/arxiv.2602.18750,edge;llm
+2026,3,Recent developments in Transformer inference deployment on FPGA platforms: A survey,Journal of Systems Architecture,https://doi.org/10.1016/j.sysarc.2026.103841,edge
+2024,3,FAS-Trans: Fully Exploiting FFN and Attention Sparsity for Transformer on FPGA,,https://doi.org/10.1145/3676536.3676743,edge
+2025,3,FPGA-Based Acceleration of Deep Learning Networks: Techniques and Applications,International Conference on Computer Information and Big Data Applications (CIBDA),https://doi.org/10.1145/3746709.3746843,int;edge
+2025,3,An Energy-Efficient FPGA-Based Vision Transformer Accelerator via Software-Hardware Co-Design,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm62733.2025.00032,int;edge;vit
+2025,3,FaRAccel: FPGA-Accelerated Defense Architecture for Efficient Bit-Flip Attack Resilience in Transformer Models,IEEE International Conference on Computer Design: VLSI in Computers and Processors (ICCD),https://doi.org/10.1109/iccd65941.2025.00069,edge
+2025,3,BAQET: BRAM-aware Quantization for Efficient Transformer Inference via Stream-based Architecture on an FPGA,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3706628.3708849,int
+2025,3,FPGA-Based High-Throughput Accelerator for DETR Detection Algorithm,International Symposium on Computer Technology and Information Science (ISCTIS),https://doi.org/10.1109/isctis65944.2025.11065457,nonlin;edge;systolic
+2024,3,Flexible Yet Efficient Transformer Acceleration with Unified Sparse Attention Support on FPGA,IEEE International Conference on Solid-State and Integrated Circuit Technology,https://doi.org/10.1109/icsict62049.2024.10831534,
+2023,3,FPGA-based Garbling Accelerator with Parallel Pipeline Processing,IEICE Transactions on Information and Systems,https://doi.org/10.1587/transinf.2023pap0002,
+2020,3,Field Programmable Gate Array (FPGA) Accelerator Sharing,eScholarship (California Digital Library),,
+2024,3,An FPGA-Based High-Throughput Dataflow Accelerator for Lightweight Neural Network,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas58744.2024.10558315,
+2024,3,Fpga Based Hardware Entertained Light Weight Self Attention Deep Learning Framework for Better Classification of Ecg Signals,Research Square,https://doi.org/10.21203/rs.3.rs-3852956/v1,edge
+2024,3,SH-GAT: Software-hardware co-design for accelerating graph attention networks on FPGA,Electronic Research Archive,https://doi.org/10.3934/era.2024105,nonlin
+2026,3,FAST-Prefill: FPGA Accelerated Sparse Attention for Long Context LLM Prefill,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00067,edge;llm
+2022,3,FSHMEM: Supporting Partitioned Global Address Space on FPGAs for Large-Scale Hardware Acceleration Infrastructure,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl57034.2022.00042,
+2024,3,Torch2Chip: An End-to-end Customizable Deep Neural Network Compression and Deployment Toolkit for Prototype Hardware Accelerator Design,arXiv,https://doi.org/10.48550/arxiv.2405.01775,int;edge;vit
+2025,3,Hardware-Accelerated Transformer Framework for Real-Time Battery SoH Estimation,IEEE High Performance Extreme Computing Conference,https://doi.org/10.1109/hpec67600.2025.11196577,int;edge
+2025,3,Attention-Based Bimodal Neural Network Speech Recognition System on FPGA,Informatica,https://doi.org/10.31449/inf.v49i13.7154,edge
+2023,3,Security Attack on Remote Sensing Equipment: PoIs Recognition Based on HW with Bi-LSTM Attention,網際網路技術學刊,https://doi.org/10.53106/160792642023052403005,
+2026,3,LAAFD: LLM-BASED AGENTS FOR ACCELERATED FPGA DESIGN,Journal of Machine Learning for Modeling and Computing,https://doi.org/10.1615/jmachlearnmodelcomput.2026064494,edge;llm
+2024,3,Efficient Deep Learning Inference: A Digital Hardware Perspective - Evaluating and improving performance and efficiency of artificial and spiking neural networks hardware accelerators,PORTO@Iris,,edge;vit;llm
+2025,3,Hardware Acceleration for Detrs Using Systolic Array Architecture,"International Seminar on Artificial Intelligence, Networking and Information Technology (AINIT)",https://doi.org/10.1109/ainit65432.2025.11035038,nonlin;edge;systolic
+2025,3,MambaOPU: An FPGA Overlay Processor for State-space-duality-based Mamba Models,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1109/dac63849.2025.11132895,edge;systolic
+2026,3,Edge-Optimized Vision Transformers: A Co-Designed Hardware-Software Framework for Efficient Attention Mechanism,IEEE Transactions on Emerging Topics in Computing,https://doi.org/10.1109/tetc.2026.3655830,nonlin;edge;systolic;vit
+2025,3,ASTRA: Reconfigurable Training Architecture Design for Nonlinear Softmax and Activation Functions in Transformers,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2025.3561000,int;nonlin;edge
+2025,3,Refining Datapath for Microscaling ViTs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl68686.2025.00044,int;nonlin;vit
+2025,3,Pushing the Limits of BFP on Narrow Precision LLM Inference,Proceedings of the AAAI Conference on Artificial Intelligence,https://doi.org/10.1609/aaai.v39i20.35407,nonlin;llm
+2021,3,Text Classification for Embedded FPGA Devices using Character-Level CNN,International Conference on Advanced Computing and Communication Systems (ICACCS),https://doi.org/10.1109/icaccs51430.2021.9441994,int;edge
+2024,3,OTFC-LSTM: An Efficient Design of LSTM Accelerator based on On-The-Fly CORDIC,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas59952.2024.10595924,nonlin;edge
+2020,3,RISC-V Processor Core Customization and Verification for m-NLP Applications,NVA (Nasjonalt vitenarkiv),,
+2026,3,Hummingbird+: Advancing FPGA-based LLM Deployment from Research Prototype to Edge Product,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3748173.3779189,edge;llm
+2026,3,HMix : An Efficient Hardware Accelerator for Quantized MLP-Mixer Inference,ACM International Conference on Computing Frontiers (CF),https://doi.org/10.1145/3801487.3801834,int;edge;systolic;vit
+2023,3,A Highly Accurate and Parallel Vision MLP FPGA Accelerator based on FP7/8 SIMD Operations,IEEE International Symposium on Embedded Multicore/Many-core Systems-on-Chip (MCSoC),https://doi.org/10.1109/mcsoc60832.2023.00077,int;edge;vit
+2025,3,Terafly: A Multinode FPGA-Based Accelerator Design for Efficient Cooperative Inference in LLMs,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2025.3616078,edge;llm
+2025,3,LORA: A Latency-Oriented Recurrent Architecture for Large Language Model on Multi-FPGA Platform With Communication Optimization,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2025.3629537,int;llm
+2025,3,Robustness Against Faults in Configuration Memories of FPGA-Based LLMs,IEEE transactions on circuits and systems for artificial intelligence.,https://doi.org/10.1109/tcasai.2025.3552735,edge;llm
+2025,3,DATA: A Memory-Efficient Deformable Transformer Accelerator via Neural Architecture Search,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2025.3589359,
+2024,3,A Hardware Architecture for Shared Residuals and Simplified Symmetric-PWL-Based GELU,International Conference on Signal Processing,https://doi.org/10.1109/icsp62129.2024.10846666,nonlin;vit
+2024,3,LLM Acceleration on FPGAs: A Comparative Study of Layer and Spatial Accelerators,IEEE Central America and Panama Convention (CONCAPAN),https://doi.org/10.1109/concapan63470.2024.10933896,edge;llm
+2026,3,Enabling Efficient SpMM for Sparse Attention on GEMM-Optimized Hardware with Block Aggregation,ACM/SIGDA International Symposium on Field-Programmable Gate Arrays (FPGA),https://doi.org/10.1145/3748173.3779187,llm
+2024,3,An FPGA-Oriented Quantization Approach for Vision Transformer with LUT-Friendly Operations,International Symposium on Computing and Networking,https://doi.org/10.1109/candar64496.2024.00042,int;edge;vit
+2025,2,Fully Quantized Matrix Arithmetic-Only BERT Model and Its FPGA-Based Accelerator,IEEE Access,https://doi.org/10.1109/access.2025.3581957,bert;int;nonlin;edge
+2025,2,CoQMoE: Co-Designed Quantization and Computation Orchestration for Mixture-of-Experts Vision Transformer on FPGA,Lecture notes in computer science,https://doi.org/10.1007/978-3-031-99857-7_5,int;vit
+2025,2,Accelerating Transformer Models: FPGA-Based Hardware Optimization and Heterogeneous Computing Strategies,Applied and Computational Engineering,https://doi.org/10.54254/2755-2721/2025.21360,int;edge
+2025,2,Design and Implementation of a BRAM-Banked Double-Buffered Matrix Multiplication Accelerator for Transformer Models on Edge FPGAs,IEEE International Symposium on Embedded Multicore/Many-core Systems-on-Chip (MCSoC),https://doi.org/10.1109/mcsoc67473.2025.00096,edge
+2024,2,FPGA-Based Vit Inference Accelerator Optimization,Highlights in Science Engineering and Technology,https://doi.org/10.54097/ffw9q577,edge;vit
+2025,2,Microscaling Vision Transformers on FPGAs,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm62733.2025.00035,int;nonlin;vit
+2025,2,FPGA Implementation and Analysis on Parallel and Pipeline Approximate Softmax for Transformer,IEEE Asia Pacific Conference on Circuits and Systems (APCCAS),https://doi.org/10.1109/apccas67402.2025.11377242,nonlin
+2024,2,SALTS: An Efficient and Flexible Self-Attention Accelerator with Long Token Support on FPGA,IEEE International Conference on Solid-State and Integrated Circuit Technology,https://doi.org/10.1109/icsict62049.2024.10831003,int;edge
+2025,2,LUTAccel: Look-up-Table Based Vector Systolic Accelerator on FPGAs,International Symposium on Quality Electronic Design (ISQED),https://doi.org/10.1109/isqed65160.2025.11014348,int;edge;systolic
+2026,2,A Generalizable Low-Precision Softmax Approximation for Small-FPGA Deployment of Vision Transformers,Electronics,https://doi.org/10.3390/electronics15091774,nonlin;vit
+2025,2,Optimizing Transformer Neural Network for Real-Time Outlier Detection on FPGAs,The Journal of FinTech,https://doi.org/10.1142/s2705109925500014,bert
+2023,2,A Study of Quantisation-aware Training on Time Series Transformer Models for Resource-constrained FPGAs,arXiv,https://doi.org/10.48550/arxiv.2310.02654,
+2026,2,Resource-Aware Mixed-Precision Quantization for Enhancing Deployability of Transformers for Time-Series Forecasting on Embedded FPGAs,"Lecture notes of the Institute for Computer Sciences, Social Informatics and Telecommunications Engineering",https://doi.org/10.1007/978-3-032-10554-7_20,int;edge
+2026,2,"GateAttn-ViT: Entropy-gated, attention-guided token pruning for resource-efficient Vision Transformer acceleration on FPGAs",Journal of Systems Architecture,https://doi.org/10.1016/j.sysarc.2026.103836,vit
+2025,2,AI-Driven JTAG Log Monitoring for FPGA,Journal of Computer and Communications,https://doi.org/10.4236/jcc.2025.134004,
+2025,2,A Study on Transformer Optimization for Image Processing on Edge Devices,Applied and Computational Engineering,https://doi.org/10.54254/2755-2721/2025.ld25924,int;edge
+2026,2,APTQ+: Attention-FFN-aware Post-Training Quantization for a Layer-wise LLM Accelerator on FPGA,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2026.3697679,int;nonlin;edge;llm
+2025,2,Research of FPGA-based neural network accelerators,IET conference proceedings.,https://doi.org/10.1049/icp.2024.3970,edge
+2022,2,A High-performance FPGA-based Accelerator for Gradient Compression,DCC,https://doi.org/10.1109/dcc52660.2022.00051,
+2025,2,Design of an FPGA-Based High-Efficiency YOLO Accelerator,"International Conference on Electronics, Circuits and Information Engineering (ECIE)",https://doi.org/10.1109/ecie65947.2025.11086970,int;edge
+2023,2,An FPGA-based Mix-grained Sparse Training Accelerator,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt59805.2023.00043,edge
+2022,2,A High-Performance Hardware Accelerator for Sparse Convolutional Neural Network on FPGA,IEEE International Conference on Computer and Communications (ICCC),https://doi.org/10.1109/iccc56324.2022.10065907,int;edge
+2025,2,XShift: FPGA-efficient Binarized LLM with Joint Quantization and Sparsification,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1109/dac63849.2025.11133363,int;nonlin;edge;systolic;llm
+2024,2,Sparse Ternary Matrix Multiplication with Tensor Core for Transformer,International Symposium on Computing and Networking Workshops (CANDARW),https://doi.org/10.1109/candarw64572.2024.00031,bert;int
+2025,2,Real-Time Semantic Segmentation on FPGA for Autonomous Vehicles Using LMIINet with the CGRA4ML Framework,TechRxiv,https://doi.org/10.36227/techrxiv.176127467.72742224/v1,int;edge
+2025,2,Reconfigurable Acceleration of Deep Learning Workloads with FPGA-Based Architectures in Edge and Embedded Systems,Engineering Archive (engrXiv),https://doi.org/10.31224/4849,int;edge;systolic
+2026,2,A Reconfigurable CNN-2D Hardware Architecture for Real-Time Brain Cancer Multi-Classification on FPGA,Algorithms,https://doi.org/10.3390/a19020107,edge
+2025,2,On-Hardware Resilience Analysis of DPUAccelerated CNNs on FPGA-Based Systems,Euromicro Conference on Digital System Design (DSD),https://doi.org/10.1109/dsd67783.2025.00017,edge
+2026,2,Understand and Accelerate Memory Processing Pipeline for Large Language Model Inference,International Conference on Machine Learning,https://doi.org/10.48550/arxiv.2603.29002,embed;llm
+2026,2,A Unified FPGA/CGRA Acceleration Pipeline for Time-Critical Edge AI: Case Study on Autoencoder-Based Anomaly Detection in Smart Grids,Electronics,https://doi.org/10.3390/electronics15020414,int;edge
+2026,2,TriCCOT: Tri-part Convolutional Conformal Transformer for Onboard Space Object Detection,British Machine Vision Conference (BMVC),https://doi.org/10.5244/c.40.19,edge
+2026,2,Towards Autonomous Accelerator Design: FPGA Accelerator Generation with SECDA,arXiv,https://doi.org/10.48550/arxiv.2606.11117,embed;llm
+2026,2,LLM-Driven Design Space Exploration of FPGA-based Accelerators,arXiv,https://doi.org/10.48550/arxiv.2605.05920,embed;edge;llm
+2026,2,FPGAgent: An LLM-Assisted Framework for Autonomous HLS Code Generation and Verification in FPGA Environments,arXiv,https://doi.org/10.48550/arxiv.2608.23630,llm
+2026,2,ChipCraftBrain: Validation-First RTL Generation via Multi-Agent Orchestration,arXiv,https://doi.org/10.48550/arxiv.2604.19856,embed;llm
+2024,2,"Efficient Real time Zynq 7000 FPGA deployment of optimized YOLOv2 deep leaning model for target detection, based on HDL Coder Methodology",International Journal on Information Technologies and Security,https://doi.org/10.59035/zbte3810,edge
+2026,2,Design and Implementation of an Embedded AI-Driven Telemetry and Self-Reconfiguration Framework for High-Power Electrical Platform,Procedia Computer Science,https://doi.org/10.1016/j.procs.2026.06.213,edge
+2025,2,Low-Latency FPGA Control System for Real-Time Neural Network Processing in CCD-Based Trapped-Ion Qubit Measurement,arXiv,https://doi.org/10.48550/arxiv.2512.15838,vit
+2024,2,Hardware Integration of a Neural Network onto FPGA and its Application to Sound Source Localization,"IEEE International Conference on Electronics, Circuits and Systems (ICECS)",https://doi.org/10.1109/icecs61496.2024.10848970,edge
+2025,2,DPU-Aware Hardware-Software Co-Design for Real-Time Semantic Segmentation,IEEE International Conference on Consumer Electronics-Asia (ICCE-Asia),https://doi.org/10.1109/icce-asia67487.2025.11263642,edge
+2026,2,Energy Efficient Software Hardware CoDesign for Machine Learning: From TinyML to Large Language Models,arXiv,https://doi.org/10.48550/arxiv.2603.23668,int;edge;llm
+2025,2,Hardware-Software Co-Design for Efficient LLM Inference on PCIe-Based FPGAs Using Coarse-Grained Systolic Arrays,IEEE International System-on-Chip Conference (SOCC),https://doi.org/10.1109/socc66126.2025.11235351,int;systolic;llm
+2024,2,Multi-Head Attention Hardware Implementation and Side-Channel Security Analysis for Transformer,International Conference on Integrated Circuits and Microsystems (ICICM),https://doi.org/10.1109/icicm63644.2024.10814141,int;systolic
+2026,2,VLSI Design for AI Applications,Wiley eBooks,https://doi.org/10.1002/9781394336203.ch7,int;edge;systolic
+2025,2,An Efficient Training Architecture for Nonlinear Softmax Function in Transformers,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas56072.2025.11044130,int;nonlin;edge
+2025,2,AHCQ-SAM: Toward Accurate and Hardware-Compatible Post-Training Segment Anything Model Quantization,arXiv,https://doi.org/10.48550/arxiv.2503.03088,int;nonlin;edge
+2025,2,DA-VINCI: Dynamically-configurable Activation function for Versatile Neuron via CORDIC Implementation,TechRxiv,https://doi.org/10.36227/techrxiv.173603147.75828009/v1,nonlin
+2021,2,RESTful Web Services on Standalone Disaggregated FPGAs,TechRxiv,https://doi.org/10.36227/techrxiv.13560317.v1,edge
+2025,2,Lembda: Optimizing LLM Inference on Embedded Platforms via CPU/FPGA Co-processing,Lecture notes in computer science,https://doi.org/10.1007/978-981-95-1021-4_35,edge;llm
+2025,2,MoE-OPU: An FPGA Overlay Processor Leveraging Expert Parallelism for MoE-based Large Language Models,,https://doi.org/10.1109/iccad66269.2025.11240807,int;edge;systolic;llm
+2025,2,Improving Large Language Model Performance Through Compression and Optimization,TechRxiv,https://doi.org/10.36227/techrxiv.174285217.79890225/v1,int;edge;llm
+2024,2,TransLib: An Extensible Graph-Aware Library Framework for Automated Generation of Transformer Operators on FPGA,,https://doi.org/10.1145/3676536.3676749,
+2025,2,Zero-Shot Fused Attention-Based GPT-2 Accelerator for Resource-Constrained Embedded Platform,IEEE Embedded Systems Letters,https://doi.org/10.1109/les.2025.3583743,edge;llm
+2024,2,LORA: A Latency-Oriented Recurrent Architecture for GPT Model on Multi-FPGA Platform with Communication Optimization,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl64840.2024.00053,llm
+2023,2,Parallel Implementation of Vision Transformer on a Multi-FPGA Cluster,International Symposium on Computing and Networking,https://doi.org/10.1109/candar60563.2023.00020,int;nonlin;edge;vit
+2024,2,A Low-Latency and Scalable Vector Engine with Operation Fusion for Transformers,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas59952.2024.10595857,nonlin
+2022,2,Balance Multi-Head Attention based on Software and Hardware Co-design,IEEE International Conference on Cyber Security and Cloud Computing / IEEE International Conference on Edge Computing and Scalable Cloud (CSCloud/EdgeCom),https://doi.org/10.1109/cscloud-edgecom54986.2022.00018,
+2025,2,FlightOPU: An FPGA Overlay Processor for LLM with HBM-Aware Multi-Die Architecture,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt67023.2025.00048,nonlin;edge;llm
+2025,2,An Efficient Layer Normalization Training Module With Dynamic Quantization for Transformers,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2025.3591633,int;nonlin;edge
+2025,2,Beethoven: A Heterogeneous Multi-Core Accelerator System Composer,IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS),https://doi.org/10.1109/ispass64960.2025.00035,
+2025,1,rInfer: A Generic and High-Performance Framework for Remote Inference with Heterogeneous Accelerators,"IEEE/ACM International Symposium on Cluster, Cloud and Grid Computing (CCGrid)",https://doi.org/10.1109/ccgrid64434.2025.00052,bert
+2025,1,Hardware Accelerated Edge Inference of Small Language Models on FPGA,"Portuguese National Funding Agency for Science, Research and Technology (RCAAP Project by FCT)",,int;edge;llm
+2025,1,High-Performance FPGA Acceleration for Transformer-Based Models,Preprints.org,https://doi.org/10.20944/preprints202507.1187.v1,int;edge;systolic
+2025,1,Hardware Support for Intelligent Text Analysis using FPGA for accelerating random forest-based classification,International Journal of Computer Applications,https://doi.org/10.5120/ijca2025924782,int;edge
+2026,1,"TRINE: A Token-Aware, Runtime-Adaptive FPGA Inference Engine for Multimodal AI",ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3770743.3804010,int;edge;systolic;vit
+2025,1,Design of a High-Performance Transformer Accelerator Based on FPGA,International Conference on Digital Society and Intelligent Systems (DSInS),https://doi.org/10.1109/dsins68311.2025.11329897,nonlin;edge
+2025,1,An FPGA Accelerator for Vision Transformer with Quantization and LUT-Based Operations,IEICE Transactions on Information and Systems,https://doi.org/10.1587/transinf.2025pap0003,int;nonlin;edge;vit
+2025,1,EdgeCT: A CNN-Transformer Hybrid Accelerator for Edge Vision Tasks on FPGA,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt67023.2025.00039,edge
+2025,1,EQViTA: an End-To-End Quantized Vision Transformer Accelerator Implemented on Resource-Constrained FPGAs,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl68686.2025.00040,int;nonlin;edge;vit
+2021,1,Accelerating Transformer Deep Learning Models on FPGAs using High-Level Synthesis,,,
+2026,1,Implementation of an Adaptive Transformer Accelerator for Accurate Outdoor Localization with Massive MIMO,arXiv,https://doi.org/10.48550/arxiv.2605.13507,int;edge
+2024,1,Co-designing 2.5D Silicon Photonic Accelerators for Distributed Transformer at the Edge,,https://doi.org/10.1145/3676536.3697132,edge;vit;llm
+2026,1,T 3: Transformer Accelerator With Efficient Top- K Sorting and Dynamic Tanh Computation for Marine Edge Computing,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3673259,nonlin;edge
+2024,1,SpikeMotion: A Transformer Framework for High - Throughput Video Segmentation on FPGA,IEEE International Midwest Symposium on Circuits and Systems (MWSCAS),https://doi.org/10.1109/mwscas60917.2024.10658767,
+2025,1,SiST: Token Similarity and Sparsity Aware Optimization for Transformers on FPGA,,https://doi.org/10.1109/iccad66269.2025.11240983,edge
+2025,1,Robin: RWKV Accelerator using Block Circulant Matrices based on FPGA,,https://doi.org/10.1109/iccad66269.2025.11240845,edge
+2025,1,METAL: A Memory-Efficient Transformer Architecture for Long-Context Inference on FPGA,"IEEE International Conference on Application-specific Systems, Architectures and Processors (ASAP)",https://doi.org/10.1109/asap65064.2025.00023,nonlin
+2024,1,A 77.79 GOPs/W Retentive Network FPGA Inference Accelerator with Optimized Workload,Annual Conference of the IEEE Industrial Electronics Society (IECON),https://doi.org/10.1109/iecon55916.2024.10905965,int;edge
+2026,1,Efficient FPGA Accelerator for ECG Signal Classification Using dCViTrN and Optimized Booth Multiplier,Transactions on Emerging Telecommunications Technologies,https://doi.org/10.1002/ett.70410,nonlin;vit
+2025,1,Efficient Pruning and Acceleration of Encoder-Based LLM Transformers on eFPGAs,,https://doi.org/10.1109/icm66518.2025.11322486,bert;edge;systolic;llm
+2026,1,XtraMAC: An Efficient MAC Architecture for Mixed-Precision LLM Inference on FPGA,Proceedings - International Symposium on Computer Architecture/Proceedings,https://doi.org/10.1109/isca66397.2026.00177,int;edge;llm
+2026,1,LEAF: LUT-aware Efficient Attention on FPGAs,arXiv,https://doi.org/10.48550/arxiv.2610.27078,
+2025,1,Decision tree-based anomaly detection on FPGA,International Conference on High Energy Physics (ICHEP),https://doi.org/10.22323/1.476.1058,
+2026,1,Resource-Efficient FPGA Implementation of a Self-Attention Core for Edge AI,Journal of Electronics and Informatics,https://doi.org/10.36548/jei.2026.2.005,edge
+2025,1,DSPlacer: DSP Placement for FPGA-based CNN Accelerator,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1109/dac63849.2025.11132920,
+2021,1,An FPGA-Based Resource-Saving Hardware Accelerator for Deep Neural Network,International Journal of Intelligence Science,https://doi.org/10.4236/ijis.2021.112005,
+2024,1,High Throughput Datapath Design for Vision Permutator FPGA Accelerator,International Conference on Consumer Electronics,https://doi.org/10.1109/icce59016.2024.10444339,
+2025,1,Logic Locking for Random Forests: Securing HDL Design and FPGA Accelerator Implementation,International Conference on Information Systems Security and Privacy (ICISSP),https://doi.org/10.5220/0013108000003899,
+2023,1,Efficient Implementation of Ring-Binary-LWE-based Lightweight PQC Accelerator on the FPGA Platform,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm57271.2023.00021,edge
+2025,1,AttentionLib: A Scalable Optimization Framework for Automated Attention Acceleration on FPGA,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date64628.2025.10992963,llm
+2025,1,CHIRP: Compact and High-Performance FPGA Implementation of Unified Hardware Accelerators for Ring-Binary-LWE-based PQC,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3715153,
+2025,1,FPGA‐Based Self‐Calibrating Attention Algorithm for Low‐Light Enhancement and Implementation,Concurrency and Computation Practice and Experience,https://doi.org/10.1002/cpe.70255,edge
+2025,1,Research on FPGA Acceleration of Transformer Model for Modulation Recognition,International Conference on Information Communication and Software Engineering (ICICSE),https://doi.org/10.1109/icicse66971.2025.11430095,nonlin;edge;systolic
+2026,1,"No Attention, No Problem: DPU-Aware Attention Approximation in Modern YOLO on FPGA",Euromicro Conference on Digital System Design (DSD),https://doi.org/10.23919/dsdcps00089.2026.00025,int;edge
+2024,1,BTPA: Hardware-Software Co-Design for Bitwise Based Transformer with Parallelized Accelerator,"IEEE International Conference on Big Data Security on Cloud, IEEE International Conference on High Performance and Smart Computing, and IEEE International Conference on Intelligent Data and Security (BigDataSecurity/HPSC/IDS)",https://doi.org/10.1109/hpsc62738.2024.00025,edge
+2020,1,FPGA implementation of a network coding capable switch,SUNScholar (Stellenbosch University),,llm
+2026,1,An improved Portia spider optimized SpikeApneaNet for ECG-based sleep apnea detection with FPGA implementation,Scientific Reports,https://doi.org/10.1038/s41598-026-65099-y,int;edge
+2025,1,Systolic Array-based Architecture for Low-Bit Integerized Vision Transformers,arXiv,https://doi.org/10.48550/arxiv.2508.20334,systolic;vit
+2026,1,FLASH: Energy-Efficient FPGA Acceleration via Linear Approximation and Streamlined Two-Stage Pipeline Architectures for Quantized CNN--Transformer Hybrid Networks,IEEE Transactions on Neural Networks and Learning Systems,https://doi.org/10.1109/tnnls.2026.3677427,int;nonlin;edge;vit
+2025,1,Reduced Domain Multiplication for Deep Neural Network Acceleration,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas56072.2025.11043175,bert;int
+2025,1,Topology analysis and evolution trend prediction of secure propagation networks for short videos based on digital twin model,Discover Computing,https://doi.org/10.1007/s10791-025-09757-1,bert;edge
+2026,1,Reconfigurable Computing Challenge: Transformer for Jet Tagging on Versal AI Engines,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00078,int
+2026,1,EcoRL-Sched: Energy-Aware Heterogeneous GPU–FPGA Task Scheduling for Sustainable RLHF Training Pipelines,Preprints.org,https://doi.org/10.20944/preprints202602.1854.v1,llm
+2026,1,Taming the Exponential: A Fast Softmax Surrogate for Integer-Native Edge Inference,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.23919/fplcps00026.2026.00023,int;nonlin;edge
+2026,1,VTR-LLM: Multi-Agent LLM Framework for Automated Debugging of FPGA CAD Flows,ACM Transactions on Reconfigurable Technology and Systems,https://doi.org/10.1145/3829373,embed;llm
+2019,1,Towards Smart FPGA Placement Using Machine Learning,The Atrium (University of Guelph),,llm
+2022,1,Deep Convolutional Neural Network Based Object Detection Inference Acceleration Using FPGA,theses.fr (ABES),https://doi.org/10.70675/4a3f6c51z0434z4b5az92fdz56300190f00b,
+2026,1,VERIFICATION OF VHDL CODE USING LARGE LANGUAGE MODELS: COMPARATIVE ANALYSIS AND SOFTWARE IMPLEMENTATION,Scientific papers of Donetsk National Technical University Series Informatics Cybernetics and Computer Science,https://doi.org/10.31474/1996-1588-2026-1-42-65-72,embed;llm
+2026,1,A Case Study on Energy-Efficient Edge AI Crack Segmentation,International Conference on Smart and Sustainable Technologies (SpliTech),https://doi.org/10.23919/splitech70133.2026.11685503,edge
+2026,1,FPGA‐Based Dual Path ConvNeXt‐Tiny–ViT With Effective Feature Refinement for Skin Cancer Classification,IET Computers & Digital Techniques,https://doi.org/10.1049/cdt2/9183110,edge;vit
+2025,1,Balancing Robustness and Efficiency in Embedded DNNs Through Activation Function Selection,Electronics Letters,https://doi.org/10.1049/ell2.70210,edge;llm
+2025,1,ToMamba: Towards Token-Efficient Mamba Architecture on FPGA,,https://doi.org/10.1109/iccad66269.2025.11240811,int;nonlin;edge;systolic
+2026,1,GraphLeap: Decoupling Graph Construction and Convolution for Vision GNN Acceleration on FPGA,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00019,edge;vit
+2025,1,Accuracy-preserving Layer Normalization Approximations for Efficient Transformer Hardware Accelerators,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas56072.2025.11044257,nonlin
+2026,1,AI Hardware Accelerators for Large Language Models: Architectures and the Memory Wall,arXiv,https://doi.org/10.48550/arxiv.2608.28048,edge;llm
+2026,1,ReCoVLM: A Reconfigurable FPGA–GPU Co-Design for Edge Vision-Language Inference,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00026,edge;llm
+2024,1,"Enabling On-Device Inference of Large Language Models : Challenges, Techniques, and Applications",International Journal of Scientific Research in Computer Science Engineering and Information Technology,https://doi.org/10.32628/cseit241061100,int;edge;llm
+2026,1,Analysis of Research Progress on Deployment Methods for Deep Learning Models on FPGAs,Electronics,https://doi.org/10.3390/electronics15163536,edge;vit;llm
+2025,1,LLM on FPGA: Squeezing Language Models by Quantization and Multi-Query Attention and its Efficient Hardware Architecture,International SoC Design Conference,https://doi.org/10.1109/isocc66390.2025.11329964,int;nonlin;edge;llm
+2026,1,Area- and Utilization-Efficient LLM Accelerator With Fused Speculative Decoding for Edge-Side Inference,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3659893,edge;llm
+2023,1,SparseOptimizer: Sparsify Language Models through Moreau-Yosida Regularization and Accelerate via Compiler Co-design,arXiv,https://doi.org/10.48550/arxiv.2306.15656,bert;edge;llm
+2023,1,On-Device AI: Quantization-Aware Training of Transformers in Time-Series,IEEE International Conference on Pervasive Computing and Communications Workshops (PerCom Workshops),https://doi.org/10.1109/percomworkshops56833.2023.10150339,int;edge
+2024,1,Implementation of deep learning models in FPGA development board for recognition accuracy enhancement,Bulletin of Electrical Engineering and Informatics,https://doi.org/10.11591/eei.v13i6.7683,edge
+2021,1,Fast Energy-Optimal Multikernel DNN-Like Application Allocation on Multi-FPGA Platforms,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2021.3076958,nonlin
+2025,1,Enhancing AI Efficiency: The Synergy of Transformer Models and FPGA Technology,"Smart innovation, systems and technologies",https://doi.org/10.1007/978-981-96-0096-0_4,
+2025,1,FPGA Implementation of Tiny Transformer Using High-Level-Synthesis for Biomedical Applications,IEEE International Symposium on Embedded Multicore/Many-core Systems-on-Chip (MCSoC),https://doi.org/10.1109/mcsoc67473.2025.00114,edge
+2025,1,From Errors to Solutions: LLM-Powered Command Scripting for FPGA Cad Tools,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl68686.2025.00022,llm
+2025,1,Revisiting Reconfigurable Acceleration of Vision Transformer with Patch Pruning,International Symposium on Low Power Electronics and Design (ISLPED),https://doi.org/10.1109/islped65674.2025.11261783,edge;vit
+2025,1,An Integrated Sensing-Computing Processor for Spectral-Based Chinese Herbal Medicine Classification With Algorithm-FPGA Co-Design,IEEE Transactions on Industrial Electronics,https://doi.org/10.1109/tie.2025.3639807,int;edge;vit
+2026,1,"The Immutable Tensor Architecture: A Pure Dataflow Approach for Secure, Energy-Efficient AI Inference",EAI Endorsed Transactions on Internet of Things,https://doi.org/10.4108/eetiot.14884,edge;llm
+2025,1,A Memory-Efficient Framework for Deformable Transformer with Neural Architecture Search,IEEE Asia Pacific Conference on Circuits and Systems (APCCAS),https://doi.org/10.1109/apccas67402.2025.11377021,edge
+2026,1,NVLLM: A 3D NAND-Centric Architecture Enabling Edge on-Device LLM Inference,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3770743.3804190,edge;llm
+2026,0,BERT-Inspired HT Localization on FPGA AI Accelerators,Lecture notes in computer science,https://doi.org/10.1007/978-3-032-23871-9_13,bert
+2025,0,Automated FPGA Accelerator Generation Framework for Transformers with Dataflow Optimization,Proceedings of the International Conference on Parallel Processing,https://doi.org/10.1145/3754598.3754656,bert;edge;vit
+2026,0,An energy-efficient FPGA accelerator for transformer inference using layer-wise precision optimization,Results in Engineering,https://doi.org/10.1016/j.rineng.2026.112807,bert;int;edge
+2025,0,An Efficient FPGA Accelerator with Spatiotemporal Tubelet Merging for Video Transformers,IEEE Asian Solid-State Circuits Conference (A-SSCC),https://doi.org/10.1109/a-sscc67472.2025.11349545,bert;edge;vit
+2026,0,An FPGA-based high-energy-efficiency hardware accelerator for spiking transformer,Acta Physica Sinica,https://doi.org/10.7498/aps.75.20260085,edge
+2025,0,Acceleration of Integer Transformer Models Via Structured Resource Management Using FPGAs,UWSpace (University of Waterloo),,bert;int;edge;llm
+2025,0,"HeteroGEMM: Searching for Faster, Heterogeneous GEMM Accelerators for DNNs",TechRxiv,https://doi.org/10.36227/techrxiv.174837483.35027154/v1,bert;systolic;vit
+2025,0,Language Model Inference on FPGA with Integer-only Operations,UWSpace (University of Waterloo),,bert;int;nonlin;edge;llm
+2024,0,Optimized Deep learning for Energy Efficient Low-powered FPGAs,Advances in Nonlinear Variational Inequalities,https://doi.org/10.52783/anvi.v28.2442,bert;edge
+2026,0,SoftApprox: A Hardware-Efficient SoftMax Approximation for FPGA-Based Transformer Inference,"International Symposium on VLSI Technology, Systems and Applications (VLSI-TSA)",https://doi.org/10.1109/vlsitsa69131.2026.11527850,bert;nonlin;edge
+2026,0,Co-optimized Quantization and Attention Fusion for Energy-Efficient FPGA Acceleration of Long-Input Transformer Encoders,IEEE Transactions on Computers,https://doi.org/10.1109/tc.2026.3740849,bert;int;nonlin;edge;vit
+2026,0,A Custom Hardware Accelerator for Softmax Function With Parallel Online Normalization,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3706101,bert;int;nonlin;edge;llm
+2026,0,An Efficient HLS-Based Hardware Accelerator with Resource Optimization for Transformer Models,International Conference on Multimedia Analysis and Pattern Recognition (MAPR),https://doi.org/10.1109/mapr72750.2026.11685735,bert;int;llm
+2026,0,FPGA-Based Deep Learning Acceleration: Analysis of Dataflow and Tiling Strategies,Academic Journal of Science and Technology,https://doi.org/10.54097/41gx1442,edge;llm
+2026,0,Design and Implementation of an Embedded Architecture for GEMM Applied to BETO/BERT on the KV260 SoM,Repositorio Universidad Distrital,,bert;edge
+2026,0,An optimization and deployment framework for efficient BERT-based paraphrase detection,Array,https://doi.org/10.1016/j.array.2026.101288,bert;int;edge
+2026,0,ELiTeFormer: An Efficient Transformer for FPGAs,arXiv,https://doi.org/10.48550/arxiv.2607.03652,int;edge;llm
+2025,0,Exact Nearest-Neighbor Search on Energy-Efficient FPGA Devices,arXiv,https://doi.org/10.48550/arxiv.2510.16736,edge
+2026,0,Enabling AWS Cloud FPGA Development Using High-Level Vitis HLS,arXiv,https://doi.org/10.48550/arxiv.2611.06829,bert;int
+2026,0,Quantum Software Engineering in Practice: FPGA and AI Integration for Quantum Certification,arXiv,https://doi.org/10.48550/arxiv.2607.07597,llm
+2026,0,LUMAX: A LUT-Based Mixed-Precision Accelerator for LLM Inference on the Edge,DSpace - NTUA (National Technical University of Athens),https://doi.org/10.26240/heal.ntua.31580,int;edge;llm
+2026,0,FINN-ViT: End-to-End Compilation of Vision Transformers to Streaming Dataflow FPGAs,IEEE Sensors Applications Symposium (SAS),https://doi.org/10.1109/sas70013.2026.11744172,int;edge;vit
+2026,0,Design and FPGA Implementation of GELU Activation Function Using Verilog HDL,International Journal Of Scientific Research In Engineering & Technology,https://doi.org/10.59256/ijsreat.20260604001,int;nonlin;edge
+2023,0,Accelerating sparse matrix operations on FPGAs with on/off-chip memories,DR-NTU (Nanyang Technological University),https://doi.org/10.32657/10356/172513,edge
+2026,0,Approximate Attention Weighting for Sustainable FPGA-Based Vision Transformer Inference,arXiv,https://doi.org/10.48550/arxiv.2607.01798,nonlin;edge;vit
+2026,0,balmame7-mld/fpga-transformer-ccontrol-flow: Release — FPGA Transformer accelerator artifact,Zenodo (CERN European Organization for Nuclear Research),https://doi.org/10.5281/zenodo.21869283,edge
+2026,0,FPGA-based Transformer Accelerator Framework for ECG Arrhythmia Classification,SSRN Electronic Journal,https://doi.org/10.2139/ssrn.6778218,
+2026,0,Exploring the Application of AWQ in Vision Transformers on FPGA Accelerators,"IEEE International Conference on Information Technology, Big Data and Artificial Intelligence (ICIBA)",https://doi.org/10.1109/iciba68339.2026.11651876,int;vit
+2026,0,FlexViT: A Flexible FPGA-Based Accelerator for Edge Vision Transformers,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.23919/fplcps00026.2026.00026,int;edge;vit
+2025,0,An FPGA-based hardware accelerator design for quantitative transformer,DR-NTU (Nanyang Technological University),,int;systolic;vit
+2026,0,Design of an FPGA-Based High-Throughput Matrix Multiplication Accelerator for Transformers,International Conference on Intelligent Computing and Signal Processing (ICSP),https://doi.org/10.1109/icsp69961.2026.11540876,edge;llm
+2026,0,FPGA-Based Hybrid GCN–Transformer Accelerator for 3D Pose Estimation,Lecture notes in computer science,https://doi.org/10.1007/978-981-95-8411-6_2,
+2026,0,A Dynamically Manageable FPGA Accelerator with Stable Performance Profile for Vision Transformers,SSRN Electronic Journal,https://doi.org/10.2139/ssrn.7150953,vit
+2026,0,TRIDENT: A Memory- and Compute-Optimized Diffusion Transformer Inference Accelerator on FPGAs,SSRN Electronic Journal,https://doi.org/10.2139/ssrn.7589319,
+2026,0,An Energy-Efficient FPGA-Based Transformer Accelerator for AIoT Consumer Electronics Using Dual-Side Diagonal Sparsity,IEEE Transactions on Consumer Electronics,https://doi.org/10.1109/tce.2026.3688916,edge
+2026,0,MDS-ViT: A multi-data stream FPGA-based vision transformer accelerator,Journal of Systems Architecture,https://doi.org/10.1016/j.sysarc.2026.103898,vit
+2026,0,Development of An Efficient Vision Transformer Accelerator Using FPGA-Oriented Quantization Approach,Institutional Repositories DataBase (IRDB),https://doi.org/10.34413/dr.02231,int;vit
+2026,0,Helios: Scalable Multi-accelerator FPGA Architecture for Efficient Inference of Transformer-Based Models,Lecture notes in computer science,https://doi.org/10.1007/978-981-92-4805-6_23,
+2025,0,DSPViT: An FPGA-based Vision Transformer Accelerator with Dynamic Semantic-aware Pruning,IEEE Smart World Congress (SWC),https://doi.org/10.1109/swc65939.2025.00098,edge;vit
+2026,0,VLA-Traj: An Analytically Bounded FPGA Accelerator for Deterministic Transformer–GRU Trajectory Planning,Lecture notes in computer science,https://doi.org/10.1007/978-981-92-6513-8_38,
+2026,0,Towards Energy-Efficient Underwater Visual Perception via an FPGA Accelerator of Vision Transformers,MTS/IEEE OCEANS Conference (OCEANS),https://doi.org/10.1109/oceans66983.2026.11617118,int;edge;systolic;vit
+2025,0,FPGA-Optimized Transformer Network Accelerator With Efficient Softmax and Sparsity-Aware Gating,IEEE Embedded Systems Letters,https://doi.org/10.1109/les.2025.3640022,nonlin;edge
+2026,0,XOR-Spikformer: A Resource-Efficient FPGA Accelerator for Spiking Transformers With XOR Residuals and Overlap Regularization,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2026.3732716,edge
+2026,0,Energy-Efficient FPGA Accelerator for Vision Transformers via Integer Streaming Attention and Asymmetric Mixed Precision,"International Conference on Communications, Circuits and Systems",https://doi.org/10.1109/icccas70754.2026.11672637,nonlin;edge;vit
+2026,0,Prototyping JSCC on FPGA: A Swin Transformer Accelerator Toward High-Effciency Semantic Communications,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3683054,vit
+2026,0,123Ve/Fused-and-Folded-Vision-Transformer: Fused and Folded Vision Transformer: A Memory-Efficient and Low-Power FPGA Accelerator for Edge IoT Visual Inference,Zenodo (CERN European Organization for Nuclear Research),https://doi.org/10.5281/zenodo.20593695,nonlin;edge;vit
+2026,0,TiMM-ViT: Token-Importance-Aware Token Merging with Multi-Exit Training and an FPGA-based Vision Transformer Accelerator for Image Classification,International Symposium on Low Power Electronics and Design (ISLPED),https://doi.org/10.1145/3816440.3818568,edge;vit
+2025,0,A 1.784 TOPS Multi-Data-Type Multi-Data-Flow Transformer Accelerator for Object Recognition,"IEEE International Conference on Integrated Circuits, Technologies and Applications (ICTA)",https://doi.org/10.1109/icta68203.2025.11329765,int;edge
+2026,0,Transformer Encoder Architecture for Edge FPGAs,"International Symposium on VLSI Technology, Systems and Applications (VLSI-TSA)",https://doi.org/10.1109/vlsitsa69131.2026.11527973,int;edge
+2026,0,From Algorithms to Bitstreams: A Survey of FPGA-Based Acceleration for Transformer Inference,Preprints.org,https://doi.org/10.20944/preprints202610.2564.v1,int
+2026,0,Survey of FPGA-based accelerators for large language models,Journal of Parallel and Distributed Computing,https://doi.org/10.1016/j.jpdc.2026.105349,llm
+2026,0,Compiler-based Design of FPGA-based Hardware Accelerators for Machine Learning Tasks,"OPUS FAU (Kooperativer Bibliotheksverbund Berlin-Brandenburg (KOBV), on behalf of the Universitätsbibliothek Erlangen-Nürnberg)",https://doi.org/10.25593/open-fau-3643,nonlin;edge
+2026,0,A Hardware accelerator for transformer neural network inference with a variable-grain computational pipeline,Automation Modern Techologies,https://doi.org/10.36652/0869-4931-2026-80-1-35-42,nonlin
+2026,0,Vector-Level Pipelined Attention Accelerator for Low-End FPGAs,IEEE Internet of Things Journal,https://doi.org/10.1109/jiot.2026.3748879,bert;nonlin;edge;vit
+2026,0,LightningRMS: A High-Throughput Mixed-Precision RMSNorm Accelerator for Transformer Inference,ACM Great Lakes Symposium on VLSI (GLSVLSI),https://doi.org/10.1145/3787109.3815212,int;nonlin;llm
+2026,0,A Fully Sparse Transformer Accelerator With Hybrid-Grained Pipeline for 3-D Object Detection,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3718513,edge
+2026,0,ARES: Dataflow Co-Design for Embedded Swin Transformer Acceleration on SoC-FPGAs,International Symposium on Highly Efficient Accelerators and Reconfigurable Technologies (HEART),https://doi.org/10.1145/3814576.3814594,edge;vit
+2026,0,Hardware accelerator for vision transformer inference on programmable logic using microscaling integer format,Neurocomputers,https://doi.org/10.18127/j19998554-202602-01,int;nonlin;vit
+2026,0,Hardware-Friendly Full-Integer Quantization and FPGA Acceleration for Vision Transformers,IEEE International Conference on Electron Devices and Solid-State Circuits (EDSSC),https://doi.org/10.1109/edssc70455.2026.11736388,int;edge;vit
+2026,0,Quantization-Aware Training Effects on Latency-Throughput Trade-offs in FPGA-Deployed Transformers,Zenodo (CERN European Organization for Nuclear Research),https://doi.org/10.5281/zenodo.20603594,int
+2026,0,Manhattan Flash Attention: An Energy-Efficient Accelerator for Sustainable Transformers,IEEE International System-on-Chip Conference (SOCC),https://doi.org/10.1109/socc71045.2026.11773819,int;edge
+2024,0,Efficient Feature Extraction For Vision Transformer Model Using a Custom CNN Accelerator,"IEEE International Conference on High Performance Computing, Data and Analytics Workshop (HiPCW)",https://doi.org/10.1109/hipcw63042.2024.00016,systolic;vit
+2026,0,A Heterogeneous Hybrid CNN‐Transformer Accelerator With Multi‐Level Strassen MatMul,Electronics Letters,https://doi.org/10.1049/ell2.70767,nonlin;edge;systolic
+2026,0,Scaling Spatial Dataflow Neural Network Accelerators on FPGAs with Multi-Layer Offload,NVA (Nasjonalt vitenarkiv),,
+2026,0,UniVLM: Unified ViT–LLM Accelerator for Efficient End-to-End VLM Inference on FPGA,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas69579.2026.11762174,edge;vit;llm
+2026,0,Hardware-Friendly Fully Quantized Mamba-2 Model and Its FPGA-Based Accelerator,IEEE Access,https://doi.org/10.1109/access.2026.3696226,int;nonlin;edge;llm
+2025,0,Toward Fast Deployment and Resource Efficient AI on FPGAs,eCommons (Cornell University),https://doi.org/10.7298/rhaq-d255,int;vit
+2026,0,EdgeViT-MX: Systolic-Array Co-Design for Vision Transformer Inference on Edge FPGAs,International Conference on Communication and Electronics Systems (ICCES),https://doi.org/10.1109/icces70397.2026.11762746,int;nonlin;edge;systolic;vit
+2025,0,Implementation and Analysis of Thermometer Encoding in DWN FPGA Accelerators,"Asilomar Conference on Signals, Systems and Computers (ACSSC)",https://doi.org/10.1109/ieeeconf67917.2025.11443855,
+2026,0,FPGA-Based Deep Learning Processor: A Review,ARID ZONE JOURNAL OF ENGINEERING TECHNOLOGY AND ENVIRONMENT,https://doi.org/10.63958/azojete/2026/22/02/023,edge
+2025,0,Hybrid MEMS-FPGA Architectures with Transformer Models for Real-Time Speech and Language Processing,International Conference on Electronic Circuits and Signaling Technologies (ICECST),https://doi.org/10.1109/icecst66106.2025.11307658,edge;llm
+2026,0,Software Repository for FAT Transformer Accelerator Toolchain,Zenodo (CERN European Organization for Nuclear Research),https://doi.org/10.5281/zenodo.19543646,
+2026,0,An FPGA-based MAC Acceleration Architecture with Coarse-Grained Encoding for Bit-Level Sparsity,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2026.3727379,int;edge
+2026,0,"Deploying time-series transformers on embedded FPGAs: feasibility, hardware-aware optimization, and comparative evaluation","Universitätsbibliographie, Universität Duisburg-Essen",https://doi.org/10.17185/duepublico/85397,int;edge
+2026,0,Reconfigurable Intelligence Architecture for Ultra-Low-Latency LLMs on FPGAs,Communications in computer and information science,https://doi.org/10.1007/978-981-92-1546-1_36,llm
+2026,0,NIFA: Nonlinear IMC Enhanced FPGA for Efficient ML Inference,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.23919/fplcps00026.2026.00035,nonlin;edge
+2026,0,FPGA-Accelerated Context-Aware Intrusion Detection System Using Decision Transformer and LightGBM for Automotive CAN Networks,Journal of Circuits Systems and Computers,https://doi.org/10.1142/s0218126626501707,edge
+2026,0,Resource-Adaptive FPGA-Based Kernels for Accelerating Self-attention in Transformers,Lecture notes in electrical engineering,https://doi.org/10.1007/978-3-032-17174-0_46,
+2027,0,Hardware-Efficient Vision Transformer Inference via Feed-Forward Network Redesign and Normalization,"Computers, materials & continua/Computers, materials & continua (Print)",https://doi.org/10.32604/cmc.2026.088556,int;nonlin;edge;vit
+2026,0,ESL-former: Event Sparse Linear Transformer for FPGA-Accelerated Malware Detection,arXiv,https://doi.org/10.48550/arxiv.2610.19665,edge
+2026,0,A Framework for Accelerating Transformer Inference on RISC-V for Edge AI,arXiv,https://doi.org/10.48550/arxiv.2610.08688,bert;edge
+2026,0,Spiking Neural Network Based Vision Encoder for Dual-Efficient Co-Inference in Large VLMs,IEEE Transactions on Circuits and Systems for Video Technology,https://doi.org/10.1109/tcsvt.2026.3743658,int;edge;systolic;vit;llm
+2026,0,PENSA: A Spatial Accelerator for BitNet b1.58 Inference on an HBM-equipped AMD Alveo FPGA,arXiv,https://doi.org/10.48550/arxiv.2611.10648,llm
+2024,0,HPCNeuroNet: A Neuromorphic Approach Merging SNN Temporal Dynamics with Transformer Attention for FPGA-based Particle Physics,arXiv,https://doi.org/10.48550/arxiv.2412.17571,
+2026,0,ViM-Q: Scalable Algorithm-Hardware Co-Design for Vision Mamba Model Inference on FPGA,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00025,int;edge
+2026,0,Cruella: A Unified Microscaling and Floating-Point Dot-Product Unit for LLM Inference on FPGAs,arXiv,https://doi.org/10.48550/arxiv.2611.27323,llm
+2026,0,HyCoInfer: Cloud-Edge Collaborative Inference for Large Language Models on Heterogeneous GPU-FPGA Architectures,arXiv,https://doi.org/10.48550/arxiv.2611.22086,int;edge;llm
+2026,0,Routability prediction for FPGA integrated circuits using deep learning,International Journal of Information and Communication Technology,https://doi.org/10.1504/ijict.2026.155477,
+2021,0,Performance and Power Optimization of Multi-kernel Applications on Multi-FPGA Platforms,PORTO@Iris,,nonlin;edge
+2026,0,An FPGA-based resource efficient Multi head self attention Accelerator for Brain Tumor Classification,"IEEE International Conference on Recent Advances in Electronics, Communication, Computing, Automation and Power (RECCAP)",https://doi.org/10.1109/reccap69368.2026.11723429,edge;vit
+2026,0,An FPGA accelerator for lightweight dual-path spatial attention network targeting real-time cuffless blood pressure estimation,Microelectronics Journal,https://doi.org/10.1016/j.mejo.2026.107294,
+2025,0,Gluttonous Snake: A FPGA-Based Fully Unified Accelerator for Nonlinear Functions in LLMs,International Conference on Field-Programmable Technology (FPT),https://doi.org/10.1109/icfpt67023.2025.00058,nonlin;llm
+2019,0,Impact of CNNs Pooling Layer Implementation on FPGAs Accelerator Design,International Conference on Distributed Smart Cameras,https://doi.org/10.1145/3349801.3357130,edge
+2025,0,Research and Implementation of Fully Homomorphic Cryptography Accelerator Based on FPGA,International Conference on Electronic Information Technology (EIT),https://doi.org/10.1109/eit67313.2025.11232329,
+2026,0,FPGA Implementation of Efficient NTT Hardware Accelerator for Fully Homomorphic Encryption,IEEE Dallas Circuits and Systems Conference (DCAS),https://doi.org/10.1109/dcas69364.2026.11544204,
+2023,0,Design of fast and sparse accelerator for deep learning model based on FPGA,"International Symposium on Advances in Electrical, Electronics and Computer Engineering (ISAEECE)",https://doi.org/10.1117/12.2680554,edge
+2019,0,Performance Evaluation of Compiler Optimizations in FPGA Accelerators,Simpósio em Sistemas Computacionais de Alto Desempenho (SSCAD),https://doi.org/10.5753/wscad.2019.8681,
+2026,0,FPGA-Based Hardware-Software Co-Design for Real-Time Robotic Perception Using Deep Learning Accelerators,International Conference on Intelligent and Sustainable Electronics & Computing Technologies (INSECT),https://doi.org/10.1109/insect68872.2026.11663822,edge
+2023,0,Sparse-HeteroCL: From Sparse Tensor Algebra to Highly Customized Accelerators on FPGAs,"IEEE International Symposium on Cluster, Cloud and Internet Computing Workshops (CCGridW)",https://doi.org/10.1109/ccgridw59191.2023.00061,
+2024,0,FBCA: FPGA-Based Balanced Convolutional Attention Module,Lecture notes in computer science,https://doi.org/10.1007/978-981-97-2387-4_23,
+2025,0,EViL: An Efficient Vision-LSTM Accelerator Based on FPGA,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl68686.2025.00029,int;edge
+2025,0,Resource-Efficient Convolutional Tsetlin Machine Accelerator for Real-Time Image Classification on FPGAs,,https://doi.org/10.1109/icm66518.2025.11322478,edge
+2026,0,FPGA-Based Implementation of an Edge Accelerator for Efficient Spanl Super-Resolution Network,"IEEE International Conference on Artificial Intelligence, Computer Science and Information Processing (AICSIP)",https://doi.org/10.1109/aicsip69702.2026.11743998,int;nonlin;edge
+2026,0,Chimera: A Configurable LLM Decode Accelerator Architecture with Compute-Memory-Floorplan Co-Design for HBM-Equipped Multi-Die FPGAs,arXiv,https://doi.org/10.48550/arxiv.2611.21677,edge;llm
+2025,0,An Agile Systolic Array-Based Hardware Accelerator for Scalable Multi-Head Self-Attention,IEEE Embedded Systems Letters,https://doi.org/10.1109/les.2025.3595586,nonlin;systolic
+2023,0,Implementation of hyperspectral inversion algorithms on FPGA: Hardware comparison using High Level Synthesis,arXiv,https://doi.org/10.48550/arxiv.2310.01906,
+2026,0,Discrete Asymmetric Hopfield Neural Network And FPGA-Based Hardware PRNGs With Low Fixed-Point Precision,IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems,https://doi.org/10.1109/tcad.2026.3731796,int
+2025,0,Design and FPGA Implementation of a Light-Weight Gait Decoding Algorithm,IEEE Biomedical Circuits and Systems Conference (BioCAS),https://doi.org/10.1109/biocas67066.2025.00129,vit
+2023,0,METICULOUS: An FPGA-based Main Memory Emulator for System Software Studies,arXiv,https://doi.org/10.48550/arxiv.2309.06565,
+2026,0,Area–accuracy evaluation of a quantized attention head on a resource-constrained FPGA,Microprocessors and Microsystems,https://doi.org/10.1016/j.micpro.2026.105348,int;nonlin
+2025,0,Hardware-Efficient VLSI Implementation of Self-Attention Transformers for Natural Language Processing,Devices for Integrated Circuit (DevIC),https://doi.org/10.1109/devic63749.2025.11012407,nonlin
+2026,0,A Pipelined FPGA Architecture for Banded Sparse Matrix Dense Matrix Multiplication in Longformer,arXiv,https://doi.org/10.48550/arxiv.2610.07301,
+2026,0,Cross-Abstraction Equality Saturation for Idiom Recognition and Hardware Sharing,,https://doi.org/10.82308/55853,
+2021,0,Real-time image super-resolution reconstruction for system on chip FPGA,Chula Digiverse,https://doi.org/10.58837/chula.the.2021.138,int
+2025,0,Enhancing Transformer Inference Efficiency on FPGA Through Fully Fusion and Integer-Only Quantization Techniques,IEEE International Conference on Computer Design: VLSI in Computers and Processors (ICCD),https://doi.org/10.1109/iccd65941.2025.00020,bert;int;nonlin;edge
+2026,0,STORM: Hardware-Aware Tiny Transformer Co-Design for Low-Power Inertial Human Activity Recognition,Electronics,https://doi.org/10.3390/electronics15091924,int;nonlin;edge
+2019,0,"Heterogeneous Computing: Integrating CPUs, GPUs, TPUs, and FPGAs for High-Performance AI Processing",International Journal For Multidisciplinary Research,https://doi.org/10.36948/ijfmr.2019.v01i03.48991,
+2024,0,SALTM: Accelerating Large Transformers in Multi-Device System With 2-D Model Partitioning Method,Integrated Circuits and Systems,https://doi.org/10.23919/ics.2024.3458897,bert;int;llm
+2025,0,Computationally Efficient FPGA-based Large Language Model Inference for Real-Time Decision-Making in Robotic Systems,IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS),https://doi.org/10.1109/iros60139.2025.11247019,edge;llm
+2025,0,LLM エッジ推論のFPGA実装及び最適化に関する研究 [課題研究報告書],JAIST Repository,,edge;llm
+2026,0,A Decoder-Centric Co-Design for Edge Deployment of Transformer-Based Neural TSP Solvers on FPGAs,International Conference on Information Science and Technology,https://doi.org/10.1109/icist71072.2026.11727846,int;nonlin;edge;llm
+2026,0,Live Demonstration: Transformer-Based Visual Object Detection and Tracking on MPSoC,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas66217.2026.11562030,int
+2026,0,ATLAS: Automated HLS for DL-Optimized FPGAs,arXiv,https://doi.org/10.48550/arxiv.2607.07643,
+2026,0,Privacy-Preserving Embedded Systems on Kria KV260 FPGA for Image-Based Brain Tumor Disease Detection in Smart Healthcare,International Conference on Intelligent Systems and Computational Networks (ICISCN),https://doi.org/10.1109/iciscn67954.2026.11566298,int;edge;vit
+2026,0,Review of FPGA Hardware Acceleration and Co-optimisation of Hardware and Software for Artificial Intelligence,Applied and Computational Engineering,https://doi.org/10.54254/2755-2721/2026.gu33833,int;edge;llm
+2025,0,Diseño de un modelo de inferencia energéticamente eficiente de un vision transformer implementado en FPGA para su aplicación en sistemas embebidos,TEC repository (Technological Institute of Costa Rica),,vit
+2023,0,Collective Communication Enabled Transformer Acceleration on Heterogeneous Clusters,TSpace (University of Toronto),,
+2025,0,"A Survey on Architectural Evolution, Cross-Stack Optimization, and System-Level Challenges in Accelerating Convolutional Neural Networks with FPGAs",Journal of Cloud Computing and Data Analytics,,int;vit
+2026,0,VQ-LIC: Shared Vector-Quantized Learned Image Compression on a Resource-Constrained FPGA,arXiv,https://doi.org/10.48550/arxiv.2609.29727,int;edge;llm
+2026,0,EdgeDAE: Acceleration of Diffusion Action Experts for Real-Time Physical AI with Tiny VLAs on Edge FPGA-GPU Systems,arXiv,https://doi.org/10.48550/arxiv.2610.00311,int;edge;llm
+2026,0,Edge-Efficient Transformer for End-to-End RF Spectrum Monitoring,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2026.3709389,nonlin;edge
+2026,0,Quantization Methods for Transformer-Based Models on Edge Devices,Advances in engineering research/Advances in Engineering Research,https://doi.org/10.2991/978-94-6463-986-5_70,int;edge;llm
+2026,0,Fpga-accelerated IoT Deployment of a Causal- Attention Multi-modal Deep Learning Network for Precision Crop Disease Monitoring,Research Square,https://doi.org/10.21203/rs.3.rs-10226878/v1,int;edge
+2026,0,Hardware-software co-design for large language model,DR-NTU (Nanyang Technological University),,int;edge;llm
+2026,0,Hardware implementation of AI-based fuzzy logic for real-time sign language interpreter robotic control using FPGA,Journal of Electrical Engineering,https://doi.org/10.2478/jee-2026-0049,edge
+2021,0,FPGA実装のため効率的なハードウェア指向ドロップアウトアルゴリズムの研究開発,Institutional Repositories DataBase (IRDB),https://doi.org/10.18997/00008355,edge
+2026,0,An empirical benchmark of supervised fine-tuned models for natural-language-to-VHDL generation of embedded system components,Journal of Systems Architecture,https://doi.org/10.1016/j.sysarc.2026.104049,edge;llm
+2025,0,Implementation of a Stable Diffusion Variational Autoencoder on a Field Programmable Gate Array,NVA (Nasjonalt vitenarkiv),,
+2024,0,Enabling Versal AI Engines in the Galapagos Platform,TSpace (University of Toronto),,bert
+2025,0,CPAR-ECG: A COGNITIVE POWER-AWARE RECONFIGURABLE ARCHITECTURE FOR LOW-LATENCY WEARABLE CARDIAC ANALYTICS,Lex localis - Journal of Local Self-Government,https://doi.org/10.52152/f57rby98,int;edge
+2025,0,A High-Throughput FPGA-Based Softmax Design with Reconfigurable Max-Adder Trees,IEEE International Conference on Consumer Electronics-Asia (ICCE-Asia),https://doi.org/10.1109/icce-asia67487.2025.11263685,bert;int;nonlin
+2026,0,SymbolicLight V2: Hybrid Neuromorphic Architecture and Sparse Execution for Low-Energy Language Inference,arXiv,https://doi.org/10.48550/arxiv.2609.09772,int;nonlin
+2026,0,Efficient Language Translation on the Edge,NVA (Nasjonalt vitenarkiv),,int;edge
+2022,0,Efficient AI hardware acceleration,Illinois Digital Environment for Access to Learning and Scholarship (University of Illinois at Urbana-Champaign),,edge
+2026,0,Fuzzing FPGA Synthesis and Simulation Tools via LLM-Generated Syntax-Valid HDL Codes,Proceedings of the ACM on software engineering.,https://doi.org/10.1145/3832160,llm
+2026,0,Feature-aware attention convolutional neural network for efficient pulmonary fibrosis classification from chest CT images with FPGA deployment,Frontiers in Medicine,https://doi.org/10.3389/fmed.2026.1964909,edge
+2026,0,"A PRISMA-Guided Critical Review of CNN, Transformer, and Hybrid Object Detection Architectures for Autonomous Driving",Research Square,https://doi.org/10.21203/rs.3.rs-10381781/v1,edge
+2026,0,HBTXR: A Runtime-Aware Hybrid Event–Frame Eye Tracking System via Algorithm–Hardware Co-Design for On-Device Extended Reality,IEEE Journal on Emerging and Selected Topics in Circuits and Systems,https://doi.org/10.1109/jetcas.2026.3749373,int;nonlin;edge;vit
+2026,0,HPR-Net: A High-Precision Pipeline with Oriented Detection and Transformer-Based Recognition for Robust License Plate Recognition,Journal of Intelligent Learning Systems and Applications,https://doi.org/10.4236/jilsa.2026.184017,edge
+2026,0,Automating FPGA Accelerator Design using Large Language Models,Enlighten: Publications (University of Glasgow),,embed;llm
+2026,0,Automating FPGA Accelerator Design using Large Language Models,Enlighten: Publications (University of Glasgow),,embed;llm
+2026,0,Enhancing High-Level Synthesis Debugging with Large Language Models through Retrieval-Augmented Generation and Parameter-Efficient Fine-Tuning,ResearchSpace (University of Auckland),,embed;edge;llm
+2026,0,Explainable Predictive Maintenance for Smart Factories Using FPGA-GPU Edge–Cloud Hybrid Computing,International Journal on Advanced Science Engineering and Information Technology,https://doi.org/10.18517/ijaseit.16.4.22215,embed;edge;llm
+2026,0,From FIPS to FPGA with LLM Agents: Measuring What Tests and Reviews Miss in Post-Quantum Cryptographic Hardware,arXiv,https://doi.org/10.48550/arxiv.2611.25339,edge;llm
+2026,0,Chameleon+: A Heterogeneous and Disaggregated Accelerator System for Efficient RAG Serving,Repository for Publications and Research Data (ETH Zurich),https://doi.org/10.3929/ethz-c-000808648,embed;llm
+2026,0,Gen-TAS: A Generative AI-Aided Hardware-Software Task Allocation Framework for FPGA-GPP Heterogeneous Systems,arXiv,https://doi.org/10.48550/arxiv.2608.28160,embed;edge;llm
+2025,0,Vector Similarity Search Acceleration using DRAM-based Processing-In-Memory (PIM),"International Conference on Electronics, Information, and Communication (ICEIC)",https://doi.org/10.1109/iceic64972.2025.10879680,embed;llm
+2026,0,GTC: Architecture exploration for generation-in-time computing paradigm,AI Plus,https://doi.org/10.59717/ipj.aiplus.2026.100007,edge;llm
+2026,0,Transient Modeling and Anomaly Prediction for Molten-Salt Breeder Reactor Based on a Real-Time Digital-Twin,ERA: Education and Research Archive (University of Alberta),https://doi.org/10.7939/86238,embed;nonlin
+2026,0,Compute Engine Architectures for Large Language Models,International Research Journal of Modernization in Engineering Technology and Science,https://doi.org/10.56726/irjmets80881,edge;llm
+2025,0,MSE-Softmax: a zero-DSP FP8 accelerator for efficient transformer inference,DR-NTU (Nanyang Technological University),,nonlin;edge;llm
+2026,0,Distributed VLM and CNN Co-Processing for Edge AI over Non-Equalized RFSoC DAC-to-ADC Raw Channels,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas69579.2026.11761709,int;edge
+2026,0,Profiling-guided FPGA acceleration of retinal vessel segmentation: HLS-based selective offloading and input-channel tiling on Zynq SoC platforms,High-Confidence Computing,https://doi.org/10.1016/j.hcc.2026.100448,int;edge;llm
+2026,0,LazyWeights: Decode-on-Demand Edge LLMs,arXiv,https://doi.org/10.48550/arxiv.2611.17108,edge;llm
+2026,0,Interflow: Breaking the Offline-Online Barrier for Private AI at the Edge,arXiv,https://doi.org/10.48550/arxiv.2610.27431,bert;nonlin;edge
+2024,0,A Low-Power FPGA-Based Edge Computing Architecture for Real-Time Smart Traffic Monitoring and Vehicle Classification,International Journal of Engineering Research and Science & Technology,,edge
+2026,0,Detection of Ultrasonic Non-Destructive Testing Signals: A Study of Hilbert Transformers with Integer Coefficients,Elektronne modelûvannâ,https://doi.org/10.15407/elmodel.48.03.079,edge
+2026,0,Efficient and Real-Time Surrogate Framework for Sparse Antenna Array Design Using a Transformer-Based Radiation Model Integrated with Multi-Task Vision Transformer Techniques,Radioelectronics Nanosystems Information Technologies,https://doi.org/10.17725/j.rensit.2026.18.285,edge;vit
+2026,0,A Zynq-Based Triaxial Vibration Sensing Station with GPS-Disciplined Timing,Sensors,https://doi.org/10.3390/s26165089,edge
+2026,0,NeuronFabric: A Software Reference Architecture for On-Chip Transformer Training with Local Adam,arXiv,https://doi.org/10.48550/arxiv.2606.16440,edge
+2025,0,UniFormer: Unified and Efficient Transformer for Reasoning Across General and Custom Computing,arXiv,https://doi.org/10.48550/arxiv.2511.08135,edge
+2026,0,Hardware-Aware Learned Representation Compression for Distributed In-Sensor Vision,arXiv,https://doi.org/10.48550/arxiv.2609.13947,int;edge;vit;llm
+2026,0,FastOmniTMAE: Parallel Clause Learning for Scalable and Hardware-Efficient Tsetlin Embeddings,arXiv,https://doi.org/10.48550/arxiv.2605.06982,bert
+2026,0,TRDAN: lightweight dual-stream attention network with FPGA acceleration for industrial gas leak detection,Journal of Ambient Intelligence and Humanized Computing,https://doi.org/10.1007/s12652-026-05041-2,edge
+2026,0,Deep Defence on Wheels: A Dual Intrusion Detection System Architecture for Comprehensive In-Vehicle Network Security,ACM Transactions on Embedded Computing Systems,https://doi.org/10.1145/3858340,int;edge
+2026,0,A Robust and Efficient Method for Predicting Reliability of Electronic Silicon MOSFET Power Converters Based on Physics-Informed Deep Learning,Radioelectronics Nanosystems Information Technologies,https://doi.org/10.17725/j.rensit.2026.18.527,edge
+2025,0,Fast-SEnSeI: Lightweight Sensor-Independent Cloud Masking for On-board Multispectral Sensors,arXiv,https://doi.org/10.48550/arxiv.2509.20991,int;edge
+2025,0,Design and Implementation of an Inline Array Architecture for Variational Autoencoders Accelerator,International Symposium on Intelligent Signal Processing and Communication Systems (ISPACS),https://doi.org/10.1109/ispacs68724.2025.11382748,int;edge
+2026,0,A Novel Projection-Wise Quantization Method and A Custom Accelerator Design for Efficient Sub-4-Bit Large Language Model Inference,eScholarship (California Digital Library),,int;llm
+2026,0,Onboard CAE-Based Image Compression: Inference Benchmarking on VPU and FPGA,IEEE International Geoscience and Remote Sensing Symposium (IGARSS),https://doi.org/10.1109/igarss60577.2026.11731332,int;edge
+2026,0,FPGA implementation of high-performance Huffman encoder for image processing applications,International Journal of Reconfigurable and Embedded Systems (IJRES),https://doi.org/10.11591/ijres.v15.i1.pp68-77,edge
+2026,0,Real-Time Edge Semantics for Drone Swarms via FPGA Perception and On-Device LLMs,International Symposium on Quality Electronic Design (ISQED),https://doi.org/10.1109/isqed69900.2026.11534722,int;edge;llm
+2026,0,PoTAcc: A Pipeline for End-to-End Acceleration of Power-of-Two Quantized DNNs,IEEE transactions on circuits and systems for artificial intelligence.,https://doi.org/10.1109/tcasai.2026.3690415,int;edge
+2026,0,"Real-Time Super-Resolution for Drone Imagery: A Low-Power, Low-Precision Approach with Hardware Acceleration",Electronics,https://doi.org/10.3390/electronics15163521,int;edge
+2026,0,LLMscope: Extracting LLM Assets from Edge AI Chips via Optical Probing,arXiv,https://doi.org/10.48550/arxiv.2608.25321,int;edge;llm
+2026,0,(DEMO) TITAN: Tiny Inference and Training for Transformer Models on FPGA-Based Edge Nodes,International Conference on Distributed Computing in Smart Systems and the Internet of Things (DCOSS-IoT),https://doi.org/10.1109/dcoss-iot69657.2026.00056,edge;llm
+2025,0,Energy-Efficient DNNs on FPGAs for Edge-Cloud Computer Vision,International Conference on Field Programmable Logic and Applications (FPL),https://doi.org/10.1109/fpl68686.2025.00054,int;edge;vit
+2024,0,Transformer Attention Matrix Multiplication Design using 4 × 4 Systolic Arrays,Asia-Pacific Signal and Information Processing Association Annual Summit and Conference (APSIPA ASC),https://doi.org/10.1109/apsipaasc63619.2025.10849235,bert;systolic
+2025,0,A 16×16 High-Utilization Systolic Array Hardware Accelerator for Long-Sequence Flash-Attention Computation in Transformer,IEEE International Conference on ASIC (ASICON),https://doi.org/10.1109/asicon66040.2025.11326298,int;nonlin;edge;systolic
+2025,0,Design of a Hardware Accelerator Using Systolic Array with Optimized Customized Configurable Logic Blocks,International Conference on Advancement in Futuristic Technologies (ICAFT),https://doi.org/10.1109/icaft66710.2025.11452739,edge;systolic
+2025,0,Towards Efficient FPGA-Based Computation: From Prediction to Implementation,OakTrust (Texas A&M University Libraries),,edge;systolic
+2026,0,LENS: Replacing LayerNorm and Softmax in Transformers with Learnable Normalization States,arXiv,https://doi.org/10.48550/arxiv.2611.20331,nonlin;vit
+2026,0,A High-Performance and Low-Resource Reconfigurable Hardware Implementation for Softmax in Transformer,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3706708,nonlin;llm
+2026,0,DIFT: Division- and Inverse-Square-Root-Free Fixed-Point Approximation of Transformer Normalization for Hardware-Oriented Inference,Electronics,https://doi.org/10.3390/electronics15174014,bert;int;nonlin;edge;llm
+2026,0,Toward Efficient Transformer Inference on IoT Devices: A Compact RD-Softmax Architecture,IEEE Internet of Things Journal,https://doi.org/10.1109/jiot.2026.3755701,nonlin;edge;vit
+2026,0,Hardware-Software Co-Optimization for Bayesian Neural Networks and Spiking Transformers,Research Portal (King's College London),,int;nonlin;edge;vit
+2026,0,B2B-FloPS: A High-Precision and Efficient Floating-Point Softmax Architecture Based on Base-2 Transform,IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2026.3733441,int;nonlin;edge
+2025,0,Hardware Acceleration for Neural Networks: A Comprehensive Survey,Figshare,https://doi.org/10.6084/m9.figshare.30968437,int;nonlin;edge;systolic;llm
+2026,0,Towards Small Language Models on FPGAs,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00058,
+2026,0,A Hardware Accelerator for Infrared and Visible Image Fusion Based on Deep Learning,"International Seminar on Artificial Intelligence, Networking and Information Technology (AINIT)",https://doi.org/10.1109/ainit70033.2026.11557798,nonlin;edge;vit
+2026,0,"An ISA-Driven, Vector-GPRF-Free FPGA Accelerator for Hybrid Vision Models With Unified Mixed-Precision Dataflow",IEEE Transactions on Circuits and Systems I Regular Papers,https://doi.org/10.1109/tcsi.2026.3752505,int;nonlin;vit
+2026,0,Interpolation of Non-Linear Functions for LLMs using Partial Reconfiguration in FPGAs,arXiv,https://doi.org/10.48550/arxiv.2608.03033,nonlin;llm
+2026,0,harDyT: A Post-Training Hardware-Aware LayerNorm Replacement,IEEE International Symposium on Circuits and Systems proceedings,https://doi.org/10.1109/iscas66217.2026.11562110,nonlin;vit
+2026,0,MeshKV: A Network-on-Chip KV Cache Fabric for Scalable Transformer Decoding Accelerators,arXiv,https://doi.org/10.48550/arxiv.2609.19207,nonlin;llm
+2026,0,High Accuracy Power Optimized FPGA Implementation for GELU Function: A Chebyshev Approach,Electronics,https://doi.org/10.3390/electronics15142981,int;nonlin
+2026,0,HI-APP: Hardware-friendly Fully-Integer Approximation of Nonlinear Functions in Quantized CLIP-ViTs,"Design, Automation, and Test in Europe",https://doi.org/10.23919/date69613.2026.11539556,int;nonlin
+2026,0,To SIMD or Not to SIMD: Comparing RVV vs. CGRA SoCs for Non-Linear Functions in AI,arXiv,https://doi.org/10.48550/arxiv.2611.12435,nonlin;edge;llm
+2026,0,Rethinking Neural Nonlinearity as Gating,arXiv,https://doi.org/10.48550/arxiv.2607.03148,nonlin
+2026,0,Machine-learning decoders for fusion-based quantum computing in real time,arXiv,https://doi.org/10.48550/arxiv.2611.13630,llm
+2021,0,RESTful Web Services on Standalone Disaggregated FPGAs,TechRxiv,https://doi.org/10.36227/techrxiv.13560317,edge
+2026,0,"RIFT: A Single-Bitstream, Runtime-Adaptive FPGA-Based Accelerator for Multimodal AI","Design, Automation, and Test in Europe",https://doi.org/10.23919/date69613.2026.11539726,edge;systolic;vit
+2026,0,Resource-Guided FPGA Floorplanning via Quad-Tree-Based NLP Optimization,Lecture notes in computer science,https://doi.org/10.1007/978-3-032-23871-9_4,
+2025,0,ML4FPGA: An LLM Framework for Electronic Design Automation and Verification on FPGA,IFIP/IEEE International Conference on Very Large Scale Integration,https://doi.org/10.1109/vlsi-soc64688.2025.11421724,llm
+2024,0,Performance analysis of neural network accelerators in microcircuit design using Tensorflow and Xilinx Vivado,International Journal of Electronics and Microcircuits,https://doi.org/10.22271/27084493.2024.v4.i2a.59,
+2026,0,AICAS Grand Challenge 2026: Efficient VLM Inference on AI Chips and FPGA-Based Edge Systems,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas69579.2026.11761932,int;edge
+2025,0,FPGA Platforms and Their Use in Edge Computing,Security of Infocommunication Systems and Internet of Things,https://doi.org/10.31861/sisiot2025.2.02008,edge
+2026,0,ELLME: A 280-Tokens/s Real-Time FPGA LLM Accelerator for End-to-End Qwen-2.5 Inference,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas69579.2026.11762144,int;nonlin;edge;llm
+2026,0,Stochastic-LLM: Exploring Sign-Magnitude Stochastic Computing for Low-Power Edge LLM Inference on FPGAs,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas69579.2026.11761650,edge;llm
+2026,0,CECAIServe: Facilitating ML inference serving across the cloud–edge-continuum,Future Generation Computer Systems,https://doi.org/10.1016/j.future.2026.108708,edge;llm
+2026,0,Subscription-Free AI: Energy-Efficient On-Device Inference of Quantized Language Models on Low-Cost Edge Hardware,IEEE DataPort,https://doi.org/10.21227/qywp-q771,int;edge;llm
+2026,0,On-Device Small Language Model Inference Acceleration for Real-Time Robotics: A Survey,IEEE Annual Computing and Communication Workshop and Conference (CCWC),https://doi.org/10.1109/ccwc67433.2026.11393726,int;edge;llm
+2026,0,Profiling-Driven Hybrid Scheduling for Energy-Efficient IoT Edge Acceleration on CPU–GPU–FPGA Platforms,IEEE Vehicular Technology Conference,https://doi.org/10.1109/vtc2026-spring68026.2026.11756837,edge;llm
+2026,0,Subscription-Free AI: Energy-Efficient On-Device Inference of Quantized Language Models on Low-Cost Edge Hardware,Preprints.org,https://doi.org/10.20944/preprints202611.1268.v1,int;edge
+2026,0,FANE: FPGA-Based FP8 Approximate Neural Network Engine,IEEE Transactions on Very Large Scale Integration (VLSI) Systems,https://doi.org/10.1109/tvlsi.2026.3677683,int;edge;llm
+2026,0,NEURON-Fabric: CXL-Side Low-Bit Gradient Aggregation for Distributed Training,arXiv,https://doi.org/10.48550/arxiv.2606.15045,bert;llm
+2026,0,How to Turn an Attention Neural Network into an Interpretable Hard-Logic Predicate Circuit: Truth-Table Predicate Extraction and State-Machine Merging under Ship-of-Theseus Replacement,arXiv,https://doi.org/10.48550/arxiv.2611.24381,bert;llm
+2025,0,From Centralized to Composable: Advances in Distributed and Multimodal Language Modeling,Engineering Archive (engrXiv),https://doi.org/10.31224/4624,int;edge;llm
+2026,0,SHARP: Shift-Aware Hybrid Power-of-Two Quantization-Assisted Real-Time Vision Transformer Inference on FPGA Platforms,IEEE Transactions on Circuits & Systems II Express Briefs,https://doi.org/10.1109/tcsii.2026.3722839,int;edge;vit
+2025,0,DQ-LUT: Dyadic Quantization-Aware LUT-based Approximation for Non-linear Functions in VisionTransformers,IEEE International Conference on Consumer Electronics-Asia (ICCE-Asia),https://doi.org/10.1109/icce-asia67487.2025.11263706,int;nonlin;vit
+2025,0,Ph.D. Project ARIES: Efficient Mapping and Automated Compilation for AMD Versal Devices,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm62733.2025.00017,
+2026,0,A Parallel Computing Framework for Multi-Source Data in Ultra-High Voltage Transformers for Real-Time Diagnostics,International Conference on Intelligent Computing and Robotics (ICICR),https://doi.org/10.1109/icicr69256.2026.00130,
+2026,0,"HeteroViT: A Versatile Single-Layer Vision Transformer Concept, Co-Designed for Distributed Real-Time Data Reduction on Scientific Detectors",arXiv,https://doi.org/10.48550/arxiv.2606.23541,edge;vit
+2024,0,Ett flexibelt FPGA-baserat gränssnitt mot en eller flera LVDTer,DiVA - Jönköping University,,
+2026,0,DRL-Enabled Polymorphic Acceleration Framework for Flexible and Energy-Efficient Hybrid-Float Deep Learning Inference in Mobile Computing,IEEE Transactions on Mobile Computing,https://doi.org/10.1109/tmc.2026.3696603,bert;int;edge
+2026,0,ET: An Energy Efficient Edge Transformer Architecture,ACM Transactions on Architecture and Code Optimization,https://doi.org/10.1145/3828726,edge
+2026,0,LLM-Based Automatic Architecture Optimization for AI Model HLS Implementation on FPGA,ACM/IEEE Design Automation Conference (DAC),https://doi.org/10.1145/3770743.3804098,llm
+2026,0,KEDA: Knowledge-Graph-Enhanced Reasoning for Cross-Artifact Change-Impact Analysis and Question Answering in Electronic Design Automation,"International Conference on I-SMAC (IoT in Social, Mobile, Analytics and Cloud) (I-SMAC)",https://doi.org/10.1109/i-smac70384.2026.11747556,embed;edge;llm
+2026,0,Quantum-Projected Semantic Retrieval: A Universal Low-Latency Backbone for Multi-Modal AI Systems,Research Square,https://doi.org/10.21203/rs.3.rs-10144776/v1,bert;embed
+2024,0,Implementation of Deep Learning in Computer Version,Applied and Computational Engineering,https://doi.org/10.54254/2755-2721/96/20241357,vit
+2026,0,FASTR: FPGA-based Acceleration of Hierarchical Foundation Models for SAR ATR,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm68464.2026.00042,nonlin;vit
+2026,0,Modulation Recognition on FPGA via Lightweight Transformer With Confidence-Gated Quantization-Aware Distillation,IEEE Transactions on Industrial Informatics,https://doi.org/10.1109/tii.2026.3707603,int;nonlin;edge
+2026,0,A Multi-Role Unified Buffer Architecture for an On-Device Vision Transformer Accelerator,IEEE Access,https://doi.org/10.1109/access.2026.3734515,int;nonlin;edge;vit
+2026,0,VersaVLM: A Phase-Specialized FPGA NPU with Log8 Attention for VLM Inference,IEEE International Conference on Artificial Intelligence Circuits and Systems (AICAS),https://doi.org/10.1109/aicas69579.2026.11761916,int;nonlin;edge
+2025,0,Architectures and Frameworks for Near-Memory Computing using 3D-Stacked Memories,Qucosa (Saxon State and University Library Dresden),,llm
+2025,0,Overview of Key Technologies and Architecture for FPGA-Based Underwater Acoustic Positioning and Detection Systems,Recent Patents on Engineering,https://doi.org/10.2174/0118722121382772250901050254,
+2025,0,Optimized Coding and Parameter Selection for Efficient FPGA Design of Attention Mechanisms,IEEE International Symposium on Field-Programmable Custom Computing Machines (FCCM),https://doi.org/10.1109/fccm62733.2025.00053,
+2026,0,Characterizing CPU-FPGA Boundary Cost Across Transformer Partitioning Strategies on Edge SoCs,International Conference on Intelligent Technology and Embedded Systems (ICITES),https://doi.org/10.1109/icites71818.2026.11771989,edge
+2025,0,Hardware Implementation and Side-Channel Security Analysis for High-Precision AI Tansformer Encoder,International Conference on Integrated Circuits and Microsystems (ICICM),https://doi.org/10.1109/icicm66614.2025.11316085,int
+2026,0,Hardware-Validated HLS Engines and Design-Time HBM Partitioning for AI Inference on AMD Alveo V80,Electronics,https://doi.org/10.3390/electronics15143093,bert;int;nonlin;vit;llm
+2025,0,SAASVIT: Row-Wise Product Based Sparse Attention Acceleration for Spiking ViT,International Conference on Machine Intelligence and Nature-Inspired Computing (MIND),https://doi.org/10.1109/mind67540.2025.11351629,edge;vit
+2026,0,COSMOS: Designing Energy-Efficient Context-Aware Multimodal Cognitive Systems,International Symposium on Low Power Electronics and Design (ISLPED),https://doi.org/10.1145/3816440.3818581,edge
+2026,0,TAGT: An Efficient Graph Transformer Accelerator with Topology-aware Sparsification and Merging,Proceedings - International Symposium on Computer Architecture/Proceedings,https://doi.org/10.1109/isca66397.2026.00185,

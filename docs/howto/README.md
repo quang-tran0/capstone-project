@@ -15,7 +15,7 @@ specs in [`docs/hw/`](../hw/00%20-%20Hardware%20Index.md). Link to them instead 
 
 | Guide | Covers |
 | --- | --- |
-| *(none yet)* | |
+| [load-board-over-tftp](load-board-over-tftp.md) | U-Boot loads bitstream, runner and model over Ethernet (TFTP); not yet verified on the board |
 
 Add a row here in the same commit as the new guide.
 

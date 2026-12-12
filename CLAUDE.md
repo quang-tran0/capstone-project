@@ -25,7 +25,8 @@ The work has four layers, and they must stay consistent with each other:
 
 `docs/report/` is the capstone report (see Documents). `docs/decisions/` records the team's
 decisions and `docs/howto/` the procedures to redo (see Rules). `docs/guide/` explains the integer
-arithmetic in Vietnamese. `docs/hw/00 - Hardware Index.md` is the entry point of the hardware specs and the module status table.
+arithmetic in Vietnamese. `docs/research/` holds the literature survey and the paper's data log
+(see Rules). `docs/hw/00 - Hardware Index.md` is the entry point of the hardware specs and the module status table.
 
 `model/model_quant/` is a separate, earlier-stage CPU study of a different scheme (static per-tensor
 W8A16, Q30 requantization, calibration-based). It is not the golden model for the RTL, so do not
@@ -90,6 +91,22 @@ work is important, record it in a tracked Markdown file in the same commit:
 Write so that an agent with no prior context can redo the work from the file alone. Update the
 index of the folder in the same commit. Never put passwords, keys, tokens or personal data in
 these files. Say in the reply which file was written.
+
+### Research data and novelty claims
+
+The team plans to develop the project into a paper (`docs/decisions/0005-aim-for-publication.md`).
+The literature survey is `docs/research/related-work.md`.
+
+- Never write that something is first, novel or not done before unless the survey supports it,
+  and then only in the survey's own terms ("in our survey of OpenAlex up to YYYY-MM-DD", with
+  the survey's date). The survey read abstracts only: check the closest works in full text
+  before such a claim goes into a paper. Cite only works verified to exist, and only for what they contain.
+- A measurement that may be used in the paper is logged in `docs/research/data-log.md` in the
+  same commit as its raw output: date, commit, build, board, command, raw output path. A number
+  that cannot be reproduced from its entry is not used.
+- When choosing between tasks, say which paper evidence each one produces.
+- `docs/research/` already holds the survey, `screened-papers.csv` and `scripts/`: read a file
+  there before writing to it, never overwrite it.
 
 ## Commands
 
