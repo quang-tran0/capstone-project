@@ -108,7 +108,9 @@ task automatic ld_run(input int valid_pct = 100, input int bank_pct = 100,
     ld_start = 0;
     while (ld_busy || idx < ld_stream.size()) begin
         // inputs for this cycle
-        ld_tvalid     = (idx < ld_stream.size()) && ($urandom_range(1, 100) <= valid_pct);
+        // AXI4-Stream: a beat offered and not taken stays offered (hw/sva AXIS1)
+        ld_tvalid     = (idx < ld_stream.size()) &&
+                        ((ld_tvalid && !take) || $urandom_range(1, 100) <= valid_pct);
         ld_tdata      = (idx < ld_stream.size()) ? ld_stream[idx].data : ld_random_beat();
         ld_tlast      = (idx < ld_stream.size()) ? ld_stream[idx].last : 1'b0;
         ld_bank_ready = ($urandom_range(1, 100) <= bank_pct);

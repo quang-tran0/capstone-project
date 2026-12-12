@@ -27,8 +27,10 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 HW=$(cd "$HERE/.." && pwd)
 VIVADO_BIN=${VIVADO_BIN:-$(dirname "$(command -v xvlog 2>/dev/null || echo "$HOME/Source/2025.1/Vivado/bin/xvlog")")}
 
-# Official RTL in compile order (hw/rtl/rtl.f), then the testbench.
+# Official RTL in compile order (hw/rtl/rtl.f), the protocol checkers (hw/sva/sva.f, top
+# module sva_bind), then the testbench.
 mapfile -t RTL < <(sed -e 's://.*::' -e '/^[[:space:]]*$/d' "$HW/rtl/rtl.f" | sed "s:^:$HW/rtl/:")
+mapfile -t SVA < <(sed -e 's://.*::' -e '/^[[:space:]]*$/d' "$HW/sva/sva.f" | sed "s:^:$HW/sva/:")
 
 case $TEST in
     pe_*)   WAVE=wave_pe.tcl ;;
@@ -43,14 +45,15 @@ WORK="$HERE/xsim"
 mkdir -p "$WORK"
 cd "$WORK"
 
-"$VIVADO_BIN/xvlog" -sv -i "$HW/testcases" "${RTL[@]}" "$HW/tb/testbench.sv" > xvlog.log
-"$VIVADO_BIN/xelab" -debug typical "${GENERICS[@]}" testbench -s "tb_$TEST" > "xelab_$TEST.log"
+"$VIVADO_BIN/xvlog" -sv -i "$HW/testcases" "${RTL[@]}" "${SVA[@]}" "$HW/tb/testbench.sv" > xvlog.log
+"$VIVADO_BIN/xelab" -debug typical "${GENERICS[@]}" testbench sva_bind -s "tb_$TEST" > "xelab_$TEST.log"
 
 if [[ $MODE == --batch ]]; then
     printf 'log_wave -recursive *\nrun all\nquit\n' > "run_$TEST.tcl"
     "$VIVADO_BIN/xsim" "tb_$TEST" -testplusarg "TESTNAME=$TEST" -wdb "$TEST.wdb" \
         -tclbatch "run_$TEST.tcl" -log "xsim_$TEST.log"
     grep -q 'TEST PASSED' "xsim_$TEST.log"
+    ! grep -q '\[SVA\]' "xsim_$TEST.log"
 else
     "$VIVADO_BIN/xsim" "tb_$TEST" -testplusarg "TESTNAME=$TEST" -gui -wdb "$TEST.wdb" \
         -tclbatch "$HERE/$WAVE" -log "xsim_$TEST.log" &

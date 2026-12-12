@@ -47,17 +47,19 @@ build:
 	@test -d work || $(VLIB) work
 	$(VLOG) -sv -work work $(CMP_COV) -l log/compile.log -f compile.f
 
-# Pass/fail is the single TEST PASSED / TEST FAILED line printed by the testbench.
+# Pass/fail is the single TEST PASSED / TEST FAILED line printed by the testbench, and no
+# protocol checker of hw/sva/ (elaborated as the second top, sva_bind) may have failed.
 run:
 	@mkdir -p $(dir $(LOG))
 	$(VSIM) -c -onfinish exit -voptargs=+acc $(SIM_COV) -sv_seed $(SEED) \
-		-wlf vsim.wlf -l $(LOG) $(RUNARG) work.testbench +TESTNAME=$(TESTNAME) \
+		-wlf vsim.wlf -l $(LOG) $(RUNARG) work.testbench work.sva_bind +TESTNAME=$(TESTNAME) \
 		-do '$(COV_CMD) $(WAVE_CMD) if {[catch {run -all}]} {quit -code 1}; quit -f'
 	@ln -sf $(LOG) run.log
 	@grep -q '^# TEST PASSED' $(LOG)
+	@! grep -q '\[SVA\]' $(LOG) || { grep '\[SVA\]' $(LOG) | head -5; exit 1; }
 
 regress:
-	./regress.sh
+	bash regress.sh
 
 list:
 	@sed -n 's/^ *"\([a-z0-9_]*\)": .*/\1/p' ../testcases/test_factory.sv
