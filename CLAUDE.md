@@ -28,9 +28,9 @@ arithmetic in Vietnamese. `docs/hw/00 - Hardware Index.md` is the entry point of
 
 `model/model_quant/` is a separate, earlier-stage CPU study of a different scheme (static per-tensor
 W8A16, Q30 requantization, calibration-based). It is not the golden model for the RTL, so do not
-take bit widths or formats from it. It is being moved there from `sw/` and is not tracked yet; its
-scripts and README still use `sw/model_quant` paths. `sw/src`, `sw/include` and `sw/drivers` are
-still empty.
+take bit widths or formats from it. It was moved there from `sw/`; its scripts and README still
+use `sw/model_quant` paths. Its `model/pyproject.toml` and `uv.lock` are its own environment (see
+Python below). The PS software is in `sw/` (see `sw/README.md`).
 
 ## Rules
 
