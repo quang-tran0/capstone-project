@@ -66,6 +66,6 @@ The packer consists of the three parts shown in figure "Output Packer structure.
 
 ## Implementation Results
 
-The packer uses 536 LUTs, 296 of which form the distributed RAM of the Output FIFO, and 51 flip-flops, without DSP slices, block RAM or UltraRAM. It meets the 200 MHz target with a worst setup slack of 1.501 ns (post-route reports in `hw/synth/reports/`).
+The packer uses 536 LUTs, 296 of which form the distributed RAM of the Output FIFO, and 51 flip-flops, without DSP slices, block RAM or UltraRAM. It meets the 200 MHz target with a worst setup slack of 1.493 ns (post-route reports in `hw/synth/reports/`).
 
 Test T15 drives rows with random values, overflow bits and `in_valid`, accepts the stream with a random `m_tready`, and checks every beat, `m_tlast`, `done`, `busy` and `overflow` against a model of the rows taken. It covers a reset in the middle of a job, 16 rows taken in 16 cycles while the stream is stopped, a sustained rate of one beat per cycle, a `m_tready` duty of 10 %, random job sizes back to back, and the largest job of 9,216 tiles. 

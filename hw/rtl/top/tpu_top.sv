@@ -76,7 +76,9 @@ module tpu_top #(
 
     // ---------------- datapath reset ----------------
     logic dp_rst_n;
-    always_ff @(posedge clk) dp_rst_n <= rst_n && !soft_reset;
+    always_ff @(posedge clk) begin
+        dp_rst_n <= rst_n && !soft_reset;
+    end
 
     // ---------------- GEMM Loader ----------------
     logic          a_wr_en, b_wr_en, b_commit, bank_ready, a_ready, a_release, ld_busy;

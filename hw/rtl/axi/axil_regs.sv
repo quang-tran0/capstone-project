@@ -96,14 +96,19 @@ module axil_regs #(
                 w_full        <= 1'b0;
                 s_axil_bvalid <= 1'b1;
             end
-            else if (s_axil_bvalid && s_axil_bready)
+            else if (s_axil_bvalid && s_axil_bready) begin
                 s_axil_bvalid <= 1'b0;
+            end
         end
     end
 
     // byte-masked write data
     logic [31:0] mask;
-    always_comb for (int b = 0; b < 4; b++) mask[8*b +: 8] = {8{w_strb[b]}};
+    always_comb begin
+        for (int b = 0; b < 4; b++) begin
+            mask[8*b +: 8] = {8{w_strb[b]}};
+        end
+    end
 
     // ---------------- registers ----------------
     logic irq_en, st_done, st_ovf, st_perr, perr_q;
@@ -128,30 +133,49 @@ module axil_regs #(
         else begin
             start      <= wr_ctrl && w_strb[0] && w_data[0] && !busy;
             soft_reset <= wr_ctrl && w_strb[0] && w_data[1];
-            if (wr_ctrl && w_strb[0]) irq_en <= w_data[2];
+            if (wr_ctrl && w_strb[0]) begin
+                irq_en <= w_data[2];
+            end
 
             perr_q <= proto_err;
             // set wins over clear
             if (wr_status && w_strb[0]) begin
-                if (w_data[1]) st_done <= 1'b0;
-                if (w_data[2]) st_ovf  <= 1'b0;
-                if (w_data[3]) st_perr <= 1'b0;
+                if (w_data[1]) begin
+                    st_done <= 1'b0;
+                end
+                if (w_data[2]) begin
+                    st_ovf <= 1'b0;
+                end
+                if (w_data[3]) begin
+                    st_perr <= 1'b0;
+                end
             end
-            if (done)                 st_done <= 1'b1;
-            if (overflow)             st_ovf  <= 1'b1;
-            if (proto_err && !perr_q) st_perr <= 1'b1;
+            if (done) begin
+                st_done <= 1'b1;
+            end
+            if (overflow) begin
+                st_ovf <= 1'b1;
+            end
+            if (proto_err && !perr_q) begin
+                st_perr <= 1'b1;
+            end
 
-            if (wr_dim) case (aw_word)
-                4'h2: dim_k     <= (dim_k     & ~mask[10:0]) | (w_data[10:0] & mask[10:0]);
-                4'h3: dim_mt    <= (dim_mt    & ~mask[3:0])  | (w_data[3:0]  & mask[3:0]);
-                4'h4: dim_nt    <= (dim_nt    & ~mask[6:0])  | (w_data[6:0]  & mask[6:0]);
-                4'h5: dim_batch <= (dim_batch & ~mask[3:0])  | (w_data[3:0]  & mask[3:0]);
-                default: ;
-            endcase
+            if (wr_dim) begin
+                case (aw_word)
+                    4'h2: dim_k     <= (dim_k     & ~mask[10:0]) | (w_data[10:0] & mask[10:0]);
+                    4'h3: dim_mt    <= (dim_mt    & ~mask[3:0])  | (w_data[3:0]  & mask[3:0]);
+                    4'h4: dim_nt    <= (dim_nt    & ~mask[6:0])  | (w_data[6:0]  & mask[6:0]);
+                    4'h5: dim_batch <= (dim_batch & ~mask[3:0])  | (w_data[3:0]  & mask[3:0]);
+                    default: ;
+                endcase
+            end
 
             // cycles from START to DONE: cleared with the start pulse, counts while busy
-            if (start)     cycles <= 32'd1;
-            else if (busy) cycles <= cycles + 1'b1;
+            if (start) begin
+                cycles <= 32'd1;
+            end else if (busy) begin
+                cycles <= cycles + 1'b1;
+            end
         end
     end
 
@@ -180,7 +204,8 @@ module axil_regs #(
                 default: s_axil_rdata <= '0;
             endcase
         end
-        else if (s_axil_rready)
+        else if (s_axil_rready) begin
             s_axil_rvalid <= 1'b0;
+        end
     end
 endmodule

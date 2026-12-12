@@ -6,7 +6,7 @@
 //   rshift(v, s) = (v + 2**(s-1)) >>> s  for s > 0   (round half up)
 //                = v << -s               for s <= 0
 //
-// Bit-exact with gemm_job / Scale.rescale in model/numpy. One instance per
+// Bit-exact with gemm_job / Scale.rescale in model/golden. One instance per
 // array column. Pipeline of LATENCY = 7 stages:
 //   1  m = m_row * m_col, s = s_row + n_col, input registers
 //   2  p = acc * m          (26 x 27 bits, DSP)
@@ -60,8 +60,11 @@ module rescale_unit #(
     assign out_valid = v[LATENCY];
 
     always_ff @(posedge clk) begin
-        if (!rst_n) v <= '0;
-        else if (adv) v <= {v[LATENCY-1:1], in_valid};
+        if (!rst_n) begin
+            v <= '0;
+        end else if (adv) begin
+            v <= {v[LATENCY-1:1], in_valid};
+        end
     end
 
     // ---------------- stage 1 ----------------
@@ -73,14 +76,16 @@ module rescale_unit #(
     logic signed [7:0]          s_in;
     assign s_in = s_row + $signed({1'b0, n_col});
     logic [TAG_WIDTH-1:0]       tag1;
-    always_ff @(posedge clk) if (adv) begin
-        acc1  <= acc[ACC_USED-1:0];
-        bad1  <= (acc[31:ACC_USED-1] != {(32-ACC_USED+1){acc[31]}})
-                 || s_in < S_MIN || s_in > S_MAX;
-        m1    <= m_row * m_col;
-        s1    <= s_in;
-        bias1 <= bias;
-        tag1  <= in_tag;
+    always_ff @(posedge clk) begin
+        if (adv) begin
+            acc1  <= acc[ACC_USED-1:0];
+            bad1  <= (acc[31:ACC_USED-1] != {(32-ACC_USED+1){acc[31]}})
+                     || s_in < S_MIN || s_in > S_MAX;
+            m1    <= m_row * m_col;
+            s1    <= s_in;
+            bias1 <= bias;
+            tag1  <= in_tag;
+        end
     end
 
     // ---------------- stages 2, 3: product ----------------
@@ -89,11 +94,13 @@ module rescale_unit #(
     logic signed [31:0]   bias2, bias3;
     logic                 bad2, bad3;
     logic [TAG_WIDTH-1:0] tag2, tag3;
-    always_ff @(posedge clk) if (adv) begin
-        p2 <= acc1 * $signed({1'b0, m1});
-        p3 <= p2;
-        {s2, bias2, bad2, tag2} <= {s1, bias1, bad1, tag1};
-        {s3, bias3, bad3, tag3} <= {s2, bias2, bad2, tag2};
+    always_ff @(posedge clk) begin
+        if (adv) begin
+            p2 <= acc1 * $signed({1'b0, m1});
+            p3 <= p2;
+            {s2, bias2, bad2, tag2} <= {s1, bias1, bad1, tag1};
+            {s3, bias3, bad3, tag3} <= {s2, bias2, bad2, tag2};
+        end
     end
 
     // ---------------- stage 4: rounding constant ----------------
@@ -103,11 +110,13 @@ module rescale_unit #(
     logic signed [31:0]    bias4;
     logic                  bad4;
     logic [TAG_WIDTH-1:0]  tag4;
-    always_ff @(posedge clk) if (adv) begin
-        right4  <= s3 > 0;
-        amount4 <= (s3 > 0) ? 7'(s3) : 7'(-s3);
-        r4      <= R_W'(p3) + ((s3 > 0) ? (R_W'(1) << (s3 - 1)) : '0);
-        {bias4, bad4, tag4} <= {bias3, bad3, tag3};
+    always_ff @(posedge clk) begin
+        if (adv) begin
+            right4  <= s3 > 0;
+            amount4 <= (s3 > 0) ? 7'(s3) : 7'(-s3);
+            r4      <= R_W'(p3) + ((s3 > 0) ? (R_W'(1) << (s3 - 1)) : '0);
+            {bias4, bad4, tag4} <= {bias3, bad3, tag3};
+        end
     end
 
     // ---------------- stages 5, 6: barrel shifter ----------------
@@ -117,24 +126,28 @@ module rescale_unit #(
     logic signed [31:0]    bias5, bias6;
     logic                  bad5, bad6;
     logic [TAG_WIDTH-1:0]  tag5, tag6;
-    always_ff @(posedge clk) if (adv) begin
-        // coarse: multiple of 8
-        x5     <= right4 ? (Q_W'(r4) >>> {amount4[6:3], 3'b000})
-                         : (Q_W'(r4) <<  {amount4[6:3], 3'b000});
-        right5 <= right4;
-        fine5  <= amount4[2:0];
-        {bias5, bad5, tag5} <= {bias4, bad4, tag4};
-        // fine: 0..7
-        q6     <= right5 ? (x5 >>> fine5) : (x5 << fine5);
-        {bias6, bad6, tag6} <= {bias5, bad5, tag5};
+    always_ff @(posedge clk) begin
+        if (adv) begin
+            // coarse: multiple of 8
+            x5     <= right4 ? (Q_W'(r4) >>> {amount4[6:3], 3'b000})
+                             : (Q_W'(r4) <<  {amount4[6:3], 3'b000});
+            right5 <= right4;
+            fine5  <= amount4[2:0];
+            {bias5, bad5, tag5} <= {bias4, bad4, tag4};
+            // fine: 0..7
+            q6     <= right5 ? (x5 >>> fine5) : (x5 << fine5);
+            {bias6, bad6, tag6} <= {bias5, bad5, tag5};
+        end
     end
 
     // ---------------- stage 7: bias, overflow ----------------
     logic signed [Q_W:0] c7;
     assign c7 = q6 + bias6;
-    always_ff @(posedge clk) if (adv) begin
-        out_data     <= c7[31:0];
-        out_overflow <= bad6 || (c7[Q_W:31] != {(Q_W-30){c7[31]}});
-        out_tag      <= tag6;
+    always_ff @(posedge clk) begin
+        if (adv) begin
+            out_data     <= c7[31:0];
+            out_overflow <= bad6 || (c7[Q_W:31] != {(Q_W-30){c7[31]}});
+            out_tag      <= tag6;
+        end
     end
 endmodule

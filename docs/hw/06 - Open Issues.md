@@ -23,7 +23,7 @@ Decisions still to be taken and known gaps between these specs, the RTL and the 
 | Rev. | Issue | Resolution |
 | --- | --- | --- |
 | 2026-12 | I07: block descriptions existed both in the LaTeX specification and in `docs/hw/`. | The LaTeX specification was removed; `docs/hw/` is the reference. |
-| 0.13 | I09: the GEMM Tile met 200 MHz with only 0.343 ns slack on the row-field path. | The whole `tpu_top` meets 200 MHz with 0.490 ns on the same path (post-route reports in `hw/synth/reports/`); no change needed. |
+| 0.13 | I09: the GEMM Tile met 200 MHz with only 0.343 ns slack on the row-field path. | The whole `tpu_top` meets 200 MHz with 0.610 ns (run of 2026-12-13; its critical path now ends at the same rescale DSP inputs, from the row fields) (post-route reports in `hw/synth/reports/`); no change needed. |
 | 0.9 | I10: the column fields of a tile must stay valid while the next COL packet arrives. | The 6 COL header beats are stored in words 1536 to 1541 of the B Tile Buffer bank, double-buffered with the tile ([GEMM Loader](gemm_loader.md)). |
 | 0.8 | I03: URAM read latency at 200 MHz. | Read pipeline of 3 cycles (URAM read, output register, cascade register) in both buffers; timing met (post-route reports in `hw/synth/reports/`). |
 | 0.7 | I02: `step_en` fans out to 256 PEs and may fail timing in the full design. | `gemm_tile` drives `step_en` and `acc_clear` from registers replicated with `max_fanout = 32`; they are not on the critical path of the tile (post-route reports in `hw/synth/reports/`). |

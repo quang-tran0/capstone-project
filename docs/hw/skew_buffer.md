@@ -60,4 +60,4 @@ Two consequences of this structure affect the surrounding design. First, because
 
 ## Implementation Results
 
-The delay stages are mapped to SRL16E shift-register LUTs followed by a final flip-flop, which stores long delays at a small cost. One 16-lane, 8-bit instance uses 135 LUTs (124 of them as shift registers) and 164 flip-flops, without DSP or block RAM, and meets the 200 MHz target with a worst setup slack of 3.546 ns (post-route reports in `hw/synth/reports/`). 
+The delay stages are mapped to SRL16E shift-register LUTs followed by a final flip-flop, which stores long delays at a small cost. One 16-lane, 8-bit instance uses 135 LUTs (124 of them as shift registers) and 164 flip-flops, without DSP or block RAM, and meets the 200 MHz target with a worst setup slack of 3.542 ns (post-route reports in `hw/synth/reports/`). 

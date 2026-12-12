@@ -105,22 +105,34 @@ module gemm_tile #(
                 end
                 CLEAR: begin
                     flush_left <= FL_W'(FLUSH);
-                    if (k_left == 0) state <= FLUSHING;
-                    else             state <= STREAM;
+                    if (k_left == 0) begin
+                        state <= FLUSHING;
+                    end else begin
+                        state <= STREAM;
+                    end
                 end
                 STREAM: if (beat_take) begin
                     k_left <= k_left - 1'b1;
-                    if (k_left == 1) state <= FLUSHING;
+                    if (k_left == 1) begin
+                        state <= FLUSHING;
+                    end
                 end
                 FLUSHING: begin
                     flush_left <= flush_left - 1'b1;
-                    if (flush_left == 1 || FLUSH == 0) state <= DRAIN_WAIT;
+                    if (flush_left == 1 || FLUSH == 0) begin
+                        state <= DRAIN_WAIT;
+                    end
                 end
-                DRAIN_WAIT: if (drain_start) state <= DRAINING;
+                DRAIN_WAIT: if (drain_start) begin
+                    state <= DRAINING;
+                end
                 DRAINING: if (!drain_busy) begin
                     k_left <= cmd_k;
-                    if (cmd_take) state <= CLEAR;
-                    else          state <= IDLE;
+                    if (cmd_take) begin
+                        state <= CLEAR;
+                    end else begin
+                        state <= IDLE;
+                    end
                 end
                 default:    state <= IDLE;
             endcase
@@ -161,10 +173,12 @@ module gemm_tile #(
         end
     end
     // Hold the last beat during stalls (lane 0 of the skew is a wire).
-    always_ff @(posedge clk) if (beat_take) begin
-        for (int i = 0; i < N; i++) begin
-            a_q[i] <= in_a[i];
-            b_q[i] <= in_b[i];
+    always_ff @(posedge clk) begin
+        if (beat_take) begin
+            for (int i = 0; i < N; i++) begin
+                a_q[i] <= in_a[i];
+                b_q[i] <= in_b[i];
+            end
         end
     end
 

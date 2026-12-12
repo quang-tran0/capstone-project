@@ -103,7 +103,8 @@ file mkdir $build_dir $report_dir
 
 set_part $part
 read_verilog -sv $sources
-foreach x $xdcs { read_xdc -mode out_of_context $x }
+# [list] keeps a path with spaces (Windows checkout) as one argument
+foreach x $xdcs { read_xdc -mode out_of_context [list $x] }
 
 synth_design -top $top -part $part -mode out_of_context
 write_checkpoint -force $build_dir/post_synth.dcp

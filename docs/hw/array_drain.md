@@ -62,5 +62,5 @@ The busy indication ends as soon as the last row has been loaded into the output
 The 512-bit row multiplexer dominates the cost: 2,076 LUTs together with 1,024 F7 and 512 F8
 multiplexers, and 564 flip-flops, of which 512 form the output register. No DSP or block RAM is
 used. The block meets the 200 MHz target with a worst setup slack of
-2.827 ns (post-route reports in `hw/synth/reports/`). The array is stalled during the drain;
+2.766 ns (post-route reports in `hw/synth/reports/`). The array is stalled during the drain;
 overlapping the drain with the next tile is discussed as open issue I06 ([Open Issues](06%20-%20Open%20Issues.md)).

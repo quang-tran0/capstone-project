@@ -35,8 +35,9 @@ module sync_fifo #(
 
     // No reset on the storage array, allowing distributed RAM inference.
     always_ff @(posedge clk) begin
-        if (rst_n && push)
+        if (rst_n && push) begin
             mem[wr_ptr] <= wr_data;
+        end
     end
 
     always_ff @(posedge clk) begin
@@ -45,10 +46,12 @@ module sync_fifo #(
             rd_ptr <= '0;
             level <= '0;
         end else begin
-            if (push)
+            if (push) begin
                 wr_ptr <= (wr_ptr == PTR_WIDTH'(DEPTH-1)) ? '0 : wr_ptr + 1'b1;
-            if (pop)
+            end
+            if (pop) begin
                 rd_ptr <= (rd_ptr == PTR_WIDTH'(DEPTH-1)) ? '0 : rd_ptr + 1'b1;
+            end
             case ({push, pop})
                 2'b10: level <= level + 1'b1;
                 2'b01: level <= level - 1'b1;
@@ -59,8 +62,9 @@ module sync_fifo #(
 
     // synthesis translate_off
     initial begin
-        if (DATA_WIDTH < 1 || DEPTH < 1)
+        if (DATA_WIDTH < 1 || DEPTH < 1) begin
             $fatal(1, "sync_fifo requires positive DATA_WIDTH and DEPTH");
+        end
     end
     // synthesis translate_on
 endmodule

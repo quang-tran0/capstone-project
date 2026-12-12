@@ -66,8 +66,12 @@ module out_packer #(
                 tile_cnt <= '0;
                 busy     <= 1'b1;
             end
-            if (row_take && busy && in_last) tile_cnt <= tile_cnt + 1'b1;
-            if (done) busy <= 1'b0;
+            if (row_take && busy && in_last) begin
+                tile_cnt <= tile_cnt + 1'b1;
+            end
+            if (done) begin
+                busy <= 1'b0;
+            end
         end
     end
 
@@ -80,7 +84,9 @@ module out_packer #(
     assign row_take  = in_valid && in_ready;
     always_comb begin
         wr_word[32*N] = busy && in_last && last_tile;
-        for (int j = 0; j < N; j++) wr_word[32*j +: 32] = in_data[j];
+        for (int j = 0; j < N; j++) begin
+            wr_word[32*j +: 32] = in_data[j];
+        end
     end
 
     sync_fifo #(.DATA_WIDTH(32 * N + 1), .DEPTH(FIFO_ROWS)) u_fifo (
@@ -98,13 +104,18 @@ module out_packer #(
     assign done      = beat_take && m_tlast;
 
     always_ff @(posedge clk) begin
-        if (!rst_n)         beat <= '0;
-        else if (beat_take) beat <= (beat == BEAT_W'(BEATS - 1)) ? '0 : beat + 1'b1;
+        if (!rst_n) begin
+            beat <= '0;
+        end else if (beat_take) begin
+            beat <= (beat == BEAT_W'(BEATS - 1)) ? '0 : beat + 1'b1;
+        end
     end
 
     // synthesis translate_off
     initial begin
-        if (N % 4 != 0) $fatal(1, "out_packer: N must be a multiple of 4");
+        if (N % 4 != 0) begin
+            $fatal(1, "out_packer: N must be a multiple of 4");
+        end
     end
     // synthesis translate_on
 endmodule

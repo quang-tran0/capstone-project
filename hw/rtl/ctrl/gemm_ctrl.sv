@@ -104,7 +104,9 @@ module gemm_ctrl #(
                 busy <= 1'b1;
                 k_q <= dim_k; mt_q <= dim_mt; nt_q <= dim_nt; batch_q <= dim_batch;
             end
-            else if (done) busy <= 1'b0;
+            else if (done) begin
+                busy <= 1'b0;
+            end
         end
     end
 
@@ -135,7 +137,9 @@ module gemm_ctrl #(
             {r_bt, r_ct, r_rt, r_k, r_h, r_base, a_rd_addr, b_rd_addr} <= '0;
         end
         else begin
-            if (a_release) rel_pending <= 1'b0;
+            if (a_release) begin
+                rel_pending <= 1'b0;
+            end
             case (rs)
                 R_IDLE: if (job_start) begin
                     r_bt <= '0;
@@ -188,8 +192,9 @@ module gemm_ctrl #(
                     end
                 end
                 R_WAIT_REL: if (!rel_pending) begin
-                    if (r_bt == batch_q - 1'b1) rs <= R_IDLE;
-                    else begin
+                    if (r_bt == batch_q - 1'b1) begin
+                        rs <= R_IDLE;
+                    end else begin
                         r_bt <= r_bt + 1'b1;
                         rs   <= R_WAIT_A;
                     end
@@ -212,13 +217,17 @@ module gemm_ctrl #(
     // beats 2 .. 5: 4 bias words of 32 bits each (columns 4(h-2) .. 4(h-2)+3)
     always_ff @(posedge clk) begin
         if (hdr_take) begin
-            for (int c = 0; c < 8; c++)
+            for (int c = 0; c < 8; c++) begin
                 if (h_rx < 3'd2) begin
                     cmd_m_col[8*h_rx[0] + c] <= b_rd_data[16*c +: 7];
                     cmd_n_col[8*h_rx[0] + c] <= b_rd_data[16*c + 7 +: 5];
                 end
-            for (int c = 0; c < 4; c++)
-                if (h_rx >= 3'd2) cmd_bias[4*(h_rx - 3'd2) + c] <= b_rd_data[32*c +: 32];
+            end
+            for (int c = 0; c < 4; c++) begin
+                if (h_rx >= 3'd2) begin
+                    cmd_bias[4*(h_rx - 3'd2) + c] <= b_rd_data[32*c +: 32];
+                end
+            end
         end
     end
 
@@ -250,7 +259,9 @@ module gemm_ctrl #(
         else begin
             if (hdr_take) begin
                 h_rx <= (h_rx == 3'd5) ? '0 : h_rx + 1'b1;
-                if (h_rx == 3'd5) col_valid <= 1'b1;
+                if (h_rx == 3'd5) begin
+                    col_valid <= 1'b1;
+                end
             end
             case (cs)
                 C_IDLE: if (job_start) begin
@@ -266,12 +277,15 @@ module gemm_ctrl #(
                             c_ct <= '0;
                             cs   <= C_WAIT_REL;
                         end
-                        else c_ct <= c_ct + 1'b1;
+                        else begin
+                            c_ct <= c_ct + 1'b1;
+                        end
                     end
                 end
                 C_WAIT_REL: if (rel_pending) begin            // a_release this cycle
-                    if (c_bt == batch_q - 1'b1) cs <= C_IDLE;
-                    else begin
+                    if (c_bt == batch_q - 1'b1) begin
+                        cs <= C_IDLE;
+                    end else begin
                         c_bt <= c_bt + 1'b1;
                         cs   <= C_RUN;
                     end

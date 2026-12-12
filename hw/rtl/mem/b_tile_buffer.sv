@@ -63,15 +63,26 @@ module b_tile_buffer #(
             full <= '0;
         end
         else begin
-            if (commit)   wptr <= !wptr;
-            if (release_) rptr <= !rptr;
-            if (commit && !release_)      full <= full + 1'b1;
-            else if (release_ && !commit) full <= full - 1'b1;
+            if (commit) begin
+                wptr <= !wptr;
+            end
+            if (release_) begin
+                rptr <= !rptr;
+            end
+            if (commit && !release_) begin
+                full <= full + 1'b1;
+            end else if (release_ && !commit) begin
+                full <= full - 1'b1;
+            end
         end
     end
 
     // ---------------- write port ----------------
-    always_ff @(posedge clk) if (wr_en && wr_bank_ready) mem[{wptr, wr_addr}] <= wr_data;
+    always_ff @(posedge clk) begin
+        if (wr_en && wr_bank_ready) begin
+            mem[{wptr, wr_addr}] <= wr_data;
+        end
+    end
 
     // ---------------- read pipeline (as a_buffer) ----------------
     logic adv;
@@ -81,18 +92,25 @@ module b_tile_buffer #(
     assign rd_valid     = v[LATENCY];
 
     always_ff @(posedge clk) begin
-        if (!rst_n) v <= '0;
-        else if (adv) v <= {v[LATENCY-1:1], rd_req_valid};
+        if (!rst_n) begin
+            v <= '0;
+        end else if (adv) begin
+            v <= {v[LATENCY-1:1], rd_req_valid};
+        end
     end
 
     logic [WIDTH-1:0]     d1, d2;
     logic [TAG_WIDTH-1:0] t1, t2;
-    always_ff @(posedge clk) if (adv) begin
-        if (rd_req_valid) d1 <= mem[{rptr, rd_addr}];
-        d2      <= d1;
-        rd_data <= d2;
-        t1      <= rd_tag_in;
-        t2      <= t1;
-        rd_tag  <= t2;
+    always_ff @(posedge clk) begin
+        if (adv) begin
+            if (rd_req_valid) begin
+                d1 <= mem[{rptr, rd_addr}];
+            end
+            d2      <= d1;
+            rd_data <= d2;
+            t1      <= rd_tag_in;
+            t2      <= t1;
+            rd_tag  <= t2;
+        end
     end
 endmodule

@@ -54,7 +54,7 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- |
 | `pe` | [pe](pe.md) | ✅ | 🔄 being rewritten | ⬜ | INT8 MAC, forwards A/B |
 | `systolic_array` | [systolic_array](systolic_array.md) | ✅ | ✅ | ✅ 16×16 @ 200 MHz, OOC | Output-stationary mesh; see synthesis results below |
-| `sync_fifo` | [sync_fifo](sync_fifo.md) | ✅ | ✅ | ⬜ | Single-clock FIFO, show-ahead read |
+| `sync_fifo` | [sync_fifo](sync_fifo.md) | ✅ | ✅ | ✅ 64×128 LUTRAM @ 200 MHz, OOC | Single-clock FIFO, show-ahead read |
 | `skew_buffer` | [skew_buffer](skew_buffer.md) | ✅ | ✅ | ✅ 16 lanes @ 200 MHz, OOC | Lane i delayed by i steps; lane 0 is a wire |
 | `array_drain` | [array_drain](array_drain.md) | ✅ | ✅ | ✅ 16×16×32 @ 200 MHz, OOC | Reads results one row per cycle, valid/ready |
 | `rescale_unit` | [rescale_unit](rescale_unit.md) | ✅ | ✅ | ✅ 1 unit @ 200 MHz, OOC | Bit-exact with `gemm_job` / `Scale.rescale`; 7-stage pipeline |
@@ -81,6 +81,11 @@ vivado -mode batch -source hw/synth/run_ooc.tcl -tclargs <block> [clock_mhz]
 
 Reports land in `hw/synth/reports/<block>/` (`timing_target.rpt`, `utilization.rpt`,
 `utilization_hier.rpt`); checkpoints and logs in `hw/synth/build/` (not tracked).
+
+The 12 blocks of the table other than `pe` and `systolic_array` were last run on 2026-12-13 (Vivado
+2025.1 win64), after `begin`/`end` were added to their RTL; the post-synthesis netlists are
+structurally identical to those of the previous RTL, and every block meets 200 MHz with no failing
+setup, hold or pulse-width endpoint. The block specs quote these runs.
 
 ### `systolic_array` 16 × 16, 200 MHz (5.000 ns)
 

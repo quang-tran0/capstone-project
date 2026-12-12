@@ -101,6 +101,6 @@ Both buffers are built from UltraRAM (URAM288 blocks of 4096 words of 72 bits), 
 The synthesis tool infers exactly the planned UltraRAMs. The A Buffer uses 6 URAM, 2 LUTs and 259
 flip-flops, and the B Tile Buffer 2 URAM, 6 LUTs and 135 flip-flops; neither uses block RAM or DSP
 slices. Both meet the 200 MHz target, with a worst setup slack of
-1.625 ns for the A Buffer, on the path through the URAM cascade, and
-2.892 ns for the B Tile Buffer (post-route reports in `hw/synth/reports/`). Test T13 checks
+1.283 ns for the A Buffer, on the path through the URAM cascade, and
+2.796 ns for the B Tile Buffer (post-route reports in `hw/synth/reports/`). Test T13 checks
 requirements BF1 to BF9 (table "Test plan").

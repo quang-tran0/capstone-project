@@ -84,4 +84,4 @@ A parser state machine (figure "GEMM Loader state machine") walks through the st
 
 ## Implementation Results
 
-The loader uses 466 LUTs, 292 of which form the distributed RAM of the Row Table, and 444 flip-flops, without DSP slices, block RAM or UltraRAM. It meets the 200 MHz target with a worst setup slack of 0.999 ns; the critical path runs from `row_sel` through the Row Table to the row-field output (post-route reports in `hw/synth/reports/`). Test T15 checks requirements LD1 to LD8 (table "Test plan"). 
+The loader uses 466 LUTs, 292 of which form the distributed RAM of the Row Table, and 444 flip-flops, without DSP slices, block RAM or UltraRAM. It meets the 200 MHz target with a worst setup slack of 1.066 ns; the critical path runs from `row_sel` through the Row Table to the row-field output (post-route reports in `hw/synth/reports/`). Test T15 checks requirements LD1 to LD8 (table "Test plan"). 

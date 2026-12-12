@@ -1,14 +1,14 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Fri Dec 11 14:31:12 2026
-| Host         : gnauq-laptop running 64-bit Arch Linux
-| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone-project/hw/synth/reports/gemm_ctrl/utilization_hier.rpt
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
+| Date         : Sun Dec 13 01:53:32 2026
+| Host         : TienHwng running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file {C:/Users/Hwng/code/HCMUT/Capstone Project/hw/synth/reports/gemm_ctrl/utilization_hier.rpt}
 | Design       : gemm_ctrl_ooc
 | Device       : xck26-sfvc784-2LV-c
 | Speed File   : -2LV
 | Design State : Routed
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Utilization Design Information
 

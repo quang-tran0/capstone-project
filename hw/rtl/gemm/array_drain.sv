@@ -51,19 +51,27 @@ module array_drain #(
                 row  <= '0;
             end
             else if (load) begin
-                if (row == ROW_W'(ROWS-1)) busy <= 1'b0;
-                else                       row  <= row + 1'b1;
+                if (row == ROW_W'(ROWS-1)) begin
+                    busy <= 1'b0;
+                end else begin
+                    row <= row + 1'b1;
+                end
             end
 
-            if (load)           out_valid <= 1'b1;
-            else if (out_ready) out_valid <= 1'b0;
+            if (load) begin
+                out_valid <= 1'b1;
+            end else if (out_ready) begin
+                out_valid <= 1'b0;
+            end
         end
     end
 
     // Data: 16:1 row multiplexer into the output register (not reset).
     always_ff @(posedge clk) begin
         if (load) begin
-            for (int c = 0; c < COLS; c++) out_data[c] <= acc_in[row][c];
+            for (int c = 0; c < COLS; c++) begin
+                out_data[c] <= acc_in[row][c];
+            end
             out_row  <= row;
             out_last <= (row == ROW_W'(ROWS-1));
         end

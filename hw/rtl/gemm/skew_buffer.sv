@@ -40,17 +40,23 @@ module skew_buffer #(
             always_ff @(posedge clk) begin
                 if (step_en) begin
                     data_q[0] <= in_data[i];
-                    for (int s = 1; s < i; s++) data_q[s] <= data_q[s-1];
+                    for (int s = 1; s < i; s++) begin
+                        data_q[s] <= data_q[s-1];
+                    end
                 end
             end
 
             always_ff @(posedge clk) begin
                 if (!rst_n) begin
-                    for (int s = 0; s < i; s++) valid_q[s] <= 1'b0;
+                    for (int s = 0; s < i; s++) begin
+                        valid_q[s] <= 1'b0;
+                    end
                 end
                 else if (step_en) begin
                     valid_q[0] <= in_valid[i];
-                    for (int s = 1; s < i; s++) valid_q[s] <= valid_q[s-1];
+                    for (int s = 1; s < i; s++) begin
+                        valid_q[s] <= valid_q[s-1];
+                    end
                 end
             end
 

@@ -116,7 +116,9 @@ module gemm_loader #(
             {k_q, mt_q, nt_q, batch_q, k_cnt, rt_cnt, ct_cnt, hdr_cnt, batch_cnt} <= '0;
         end
         else begin
-            if (a_release) a_ready <= 1'b0;
+            if (a_release) begin
+                a_ready <= 1'b0;
+            end
             case (state)
                 IDLE: if (start) begin
                     k_q <= dim_k; mt_q <= dim_mt; nt_q <= dim_nt; batch_q <= dim_batch;
@@ -125,14 +127,20 @@ module gemm_loader #(
                     a_ready   <= 1'b0;
                     state     <= ROW_HDR;
                 end
-                WAIT_A: if (!a_ready || a_release) state <= ROW_HDR;
+                WAIT_A: if (!a_ready || a_release) begin
+                    state <= ROW_HDR;
+                end
                 ROW_HDR: if (take) begin
-                    if (s_tlast) proto_err <= 1'b1;
+                    if (s_tlast) begin
+                        proto_err <= 1'b1;
+                    end
                     hdr_cnt <= hdr_cnt + 1'b1;
                     if (hdr_cnt == 3) begin hdr_cnt <= '0; k_cnt <= '0; state <= ROW_BEAT; end
                 end
                 ROW_BEAT: if (take) begin
-                    if (s_tlast && !last_row_beat) proto_err <= 1'b1;
+                    if (s_tlast && !last_row_beat) begin
+                        proto_err <= 1'b1;
+                    end
                     k_cnt <= k_cnt + 1'b1;
                     if (k_cnt == k_q - 1) begin
                         k_cnt <= '0;
@@ -148,19 +156,24 @@ module gemm_loader #(
                     end
                 end
                 COL_HDR: if (take) begin
-                    if (s_tlast) proto_err <= 1'b1;
+                    if (s_tlast) begin
+                        proto_err <= 1'b1;
+                    end
                     hdr_cnt <= hdr_cnt + 1'b1;
                     if (hdr_cnt == 5) begin hdr_cnt <= '0; k_cnt <= '0; state <= COL_BEAT; end
                 end
                 COL_BEAT: if (take) begin
-                    if (s_tlast != last_job_beat) proto_err <= 1'b1;
+                    if (s_tlast != last_job_beat) begin
+                        proto_err <= 1'b1;
+                    end
                     k_cnt <= k_cnt + 1'b1;
                     if (k_cnt == k_q - 1) begin
                         k_cnt <= '0;
                         if (ct_cnt == nt_q - 1) begin
                             ct_cnt <= '0;
-                            if (batch_cnt == batch_q - 1) state <= IDLE;
-                            else begin
+                            if (batch_cnt == batch_q - 1) begin
+                                state <= IDLE;
+                            end else begin
                                 batch_cnt <= batch_cnt + 1'b1;
                                 state     <= WAIT_A;
                             end
@@ -180,7 +193,9 @@ module gemm_loader #(
     always_ff @(posedge clk) begin
         if (take && state == ROW_HDR) begin
             row_hdr[hdr_cnt * 128 +: 128] <= s_tdata;
-            if (hdr_cnt == 3) row_table[rt_cnt[RT_W-1:0]] <= {s_tdata, row_hdr[383:0]};
+            if (hdr_cnt == 3) begin
+                row_table[rt_cnt[RT_W-1:0]] <= {s_tdata, row_hdr[383:0]};
+            end
         end
     end
 

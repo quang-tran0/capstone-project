@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
-| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
-| Date         : Fri Dec 11 14:31:12 2026
-| Host         : gnauq-laptop running 64-bit Arch Linux
-| Command      : report_utilization -file /home/quang-tran/Projects/capstone-project/hw/synth/reports/gemm_ctrl/utilization.rpt
+| Tool Version : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
+| Date         : Sun Dec 13 01:53:32 2026
+| Host         : TienHwng running 64-bit major release  (build 9200)
+| Command      : report_utilization -file {C:/Users/Hwng/code/HCMUT/Capstone Project/hw/synth/reports/gemm_ctrl/utilization.rpt}
 | Design       : gemm_ctrl_ooc
 | Device       : xck26-sfvc784-2LV-c
 | Speed File   : -2LV
@@ -72,8 +72,8 @@ Table of Contents
 +--------------------------------------------+------+-------+------------+-----------+-------+
 |                  Site Type                 | Used | Fixed | Prohibited | Available | Util% |
 +--------------------------------------------+------+-------+------------+-----------+-------+
-| CLB                                        |  246 |     0 |          0 |     14640 |  1.68 |
-|   CLBL                                     |  116 |     0 |            |           |       |
+| CLB                                        |  245 |     0 |          0 |     14640 |  1.67 |
+|   CLBL                                     |  115 |     0 |            |           |       |
 |   CLBM                                     |  130 |     0 |            |           |       |
 | LUT as Logic                               |  136 |     0 |          0 |    117120 |  0.12 |
 |   using O5 output only                     |    4 |       |            |           |       |

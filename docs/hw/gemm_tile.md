@@ -100,4 +100,4 @@ For the loop order of [Tiling and On-chip Buffers](02%20-%20Architecture.md#tili
 
 ## Implementation Results
 
-The GEMM Tile uses 304 DSP48E2 slices (256 for the PEs and 48 for the Rescale Units), 12,777 LUTs and 11,234 flip-flops, without block RAM or UltraRAM. It meets the 200 MHz target with a worst setup slack of 0.343 ns (post-route reports in `hw/synth/reports/`). Besides random tiles, test T14 runs 16 real MiniLM tiles of every job type (Q, K, V, attention score, context, attention output, FFN1 and FFN2, with $K$ from 14 to 1536), exported from the golden model: all 256 result rows match the golden model bit for bit. 
+The GEMM Tile uses 304 DSP48E2 slices (256 for the PEs and 48 for the Rescale Units), 12,780 LUTs and 11,235 flip-flops, without block RAM or UltraRAM. It meets the 200 MHz target with a worst setup slack of 0.346 ns (post-route reports in `hw/synth/reports/`). Besides random tiles, test T14 runs 16 real MiniLM tiles of every job type (Q, K, V, attention score, context, attention output, FFN1 and FFN2, with $K$ from 14 to 1536), exported from the golden model: all 256 result rows match the golden model bit for bit. 
