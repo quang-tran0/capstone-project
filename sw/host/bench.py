@@ -4,7 +4,7 @@ Same sentences, same token ids, tokenizer excluded everywhere:
   board PS+PL     bare-metal C on one A53 (1333 MHz), GEMM jobs on the PL (200 MHz)
   board PS only   the same C, GEMM jobs on the A53 too (NEON, sw/src/gemm_cpu.c)
   laptop          PyTorch FP32 (model/float_ref), PyTorch INT8 (dynamic quantization of every
-                  Linear), ONNX Runtime INT8 (pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quint8_avx2.onnx); 1 thread and
+                  Linear), ONNX Runtime INT8 (MODEL_INT8_PATH, model/golden/config.py); 1 thread and
                   all threads
 Board times come from the PS timer (no JTAG); laptop times are the median of `--runs` runs.
 Every embedding is compared with PyTorch FP32 (cosine); the board ones also bit for bit with
@@ -26,7 +26,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from model.golden.config import MODEL_ID, MODEL_PATH  # noqa: E402
+from model.golden.config import MODEL_ID, MODEL_INT8_PATH, MODEL_PATH  # noqa: E402
 from model.golden.model import SentenceEmbeddingModel  # noqa: E402
 from sw.host import model_image, tokenizer_image  # noqa: E402
 from sw.host.chunker import chunk_file  # noqa: E402
@@ -52,10 +52,13 @@ def sentences(tok):
         "including how operating systems such as Linux handle these processes through "
         "cascading termination or by assigning them a new parent?",
     ]
+
     def n(t):
         return len(tok(t)["input_ids"])
+
     def closest(target):
         return min(chunks, key=lambda c: (abs(n(c) - target), c))
+
     texts = fixed[:2] + [closest(32), closest(64), fixed[2], closest(128)]
     return sorted(texts, key=n)
 
@@ -71,9 +74,14 @@ def board_embed(board, ids, cpu):
         raise RuntimeError(f"board embed failed: {head[0]}")
     hz, t = head[3], head[4:20]
     emb = np.frombuffer(raw[head_len:], dtype="<i4").astype(np.int64)
-    gemm = t[8] + t[9]                              # GEMM + cache maintenance
-    return dict(total=1e3 * t[0] / hz, gemm=1e3 * gemm / hz, ps=1e3 * (t[0] - gemm) / hz,
-                pl_cycles=sum(head[32:38]), emb=emb)
+    gemm = t[8] + t[9]  # GEMM + cache maintenance
+    return dict(
+        total=1e3 * t[0] / hz,
+        gemm=1e3 * gemm / hz,
+        ps=1e3 * (t[0] - gemm) / hz,
+        pl_cycles=sum(head[32:38]),
+        emb=emb,
+    )
 
 
 def timed(fn, runs):
@@ -95,18 +103,19 @@ def cos(a, b):
 def laptop(texts_ids, runs):
     import onnxruntime as ort
     import torch
-    sys.path.insert(0, str(ROOT / "model/float_ref"))
-    from main import SentenceEmbeddingModel as TorchModel, load_model_from_onnx
 
-    fp32 = TorchModel(load_model_from_onnx(ROOT / "pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model.onnx")).eval()
+    sys.path.insert(0, str(ROOT / "model/float_ref"))
+    from main import SentenceEmbeddingModel as TorchModel
+    from main import load_model_from_onnx
+
+    fp32 = TorchModel(load_model_from_onnx(MODEL_PATH)).eval()
     int8 = torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8)
 
     def ort_session(threads):
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
         so.inter_op_num_threads = 1
-        return ort.InferenceSession(str(ROOT / "pretrained/paraphrase-multilingual-MiniLM-L12-v2/onnx/model_quint8_avx2.onnx"), so,
-                                    providers=["CPUExecutionProvider"])
+        return ort.InferenceSession(str(MODEL_INT8_PATH), so, providers=["CPUExecutionProvider"])
 
     all_threads = torch.get_num_threads()
     results = {}
@@ -121,29 +130,56 @@ def laptop(texts_ids, runs):
                 e8 = int8(x, attention_mask=mask)[0].numpy()
                 t32 = timed(lambda: fp32(x, attention_mask=mask), runs)
                 t8 = timed(lambda: int8(x, attention_mask=mask), runs)
-            feeds = {"input_ids": np.array([ids], np.int64),
-                     "attention_mask": np.ones((1, len(ids)), np.int64),
-                     "token_type_ids": np.zeros((1, len(ids)), np.int64)}
+            feeds = {
+                "input_ids": np.array([ids], np.int64),
+                "attention_mask": np.ones((1, len(ids)), np.int64),
+                "token_type_ids": np.zeros((1, len(ids)), np.int64),
+            }
             hidden = sess.run(None, feeds)[0]
             eo = hidden[0].mean(axis=0)
             to = timed(lambda: sess.run(None, feeds), runs)
             key = (len(ids), threads)
-            results[key] = dict(torch_fp32=t32, torch_int8=t8, ort_int8=to,
-                                emb_fp32=e32, emb_int8=e8, emb_ort=eo)
+            results[key] = dict(
+                torch_fp32=t32, torch_int8=t8, ort_int8=to, emb_fp32=e32, emb_int8=e8, emb_ort=eo
+            )
     return results, all_threads
 
 
-def setup(threads):
+def setup(threads, runs):
     """Conditions of the measurement, stored with the results."""
     import platform
+
     import onnxruntime
     import torch
-    cpu = next((l.split(":", 1)[1].strip() for l in Path("/proc/cpuinfo").read_text().splitlines()
-                if l.startswith("model name")), platform.processor())
-    return dict(date=time.strftime("%Y-%m-%d %H:%M"), laptop_cpu=cpu, laptop_threads=threads,
-                torch=torch.__version__, onnxruntime=onnxruntime.__version__,
-                board="KV260, bare-metal runner on one Cortex-A53 at 1333 MHz, PL at 200 MHz",
-                board_timer="PS generic timer, 99.999 MHz", tokenizer="excluded everywhere")
+
+    cpu = platform.processor()
+    if Path("/proc/cpuinfo").exists():
+        cpu = next(
+            (
+                line.split(":", 1)[1].strip()
+                for line in Path("/proc/cpuinfo").read_text().splitlines()
+                if line.startswith("model name")
+            ),
+            cpu,
+        )
+    elif platform.system() == "Windows":  # platform.processor() is only the family
+        import winreg
+
+        key = winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+        )
+        cpu = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+    return dict(
+        date=time.strftime("%Y-%m-%d %H:%M"),
+        laptop_cpu=cpu,
+        laptop_threads=threads,
+        torch=torch.__version__,
+        onnxruntime=onnxruntime.__version__,
+        board="KV260, bare-metal runner on one Cortex-A53 at 1333 MHz, PL at 200 MHz",
+        board_timer="PS generic timer, 99.999 MHz",
+        tokenizer="excluded everywhere",
+        laptop_runs=runs,
+    )
 
 
 def main():
@@ -155,6 +191,7 @@ def main():
     args = parser.parse_args()
 
     from transformers import AutoTokenizer
+
     tok = AutoTokenizer.from_pretrained(MODEL_ID, local_files_only=True)
     texts = sentences(tok)
     ids = [tok(t)["input_ids"] for t in texts]
@@ -178,8 +215,10 @@ def main():
                     r = board_embed(board, i, cpu)
                     r["bit_exact"] = bool(np.array_equal(r["emb"], g))
                     board_res[(len(i), cpu)] = r
-                print(f"  board: {len(i):3} tokens  PS+PL {board_res[(len(i), 0)]['total']:8.2f} ms"
-                      f"   PS only {board_res[(len(i), 1)]['total']:8.2f} ms")
+                print(
+                    f"  board: {len(i):3} tokens  PS+PL {board_res[(len(i), 0)]['total']:8.2f} ms"
+                    f"   PS only {board_res[(len(i), 1)]['total']:8.2f} ms"
+                )
         finally:
             board.close()
 
@@ -187,10 +226,12 @@ def main():
     lap, all_threads = laptop(ids, args.runs)
 
     print(f"\nlatency per sentence (ms), tokenizer excluded; laptop median of {args.runs}")
-    head = (f"{'tokens':>6} | {'KV260 PS+PL':>11} {'KV260 ARM':>10} | "
-            f"{'FP32 1T':>8} {'INT8 1T':>8} {'ORT8 1T':>8} | "
-            f"{'FP32 ' + str(all_threads) + 'T':>8} {'INT8 ' + str(all_threads) + 'T':>8} "
-            f"{'ORT8 ' + str(all_threads) + 'T':>8}")
+    head = (
+        f"{'tokens':>6} | {'KV260 PS+PL':>11} {'KV260 ARM':>10} | "
+        f"{'FP32 1T':>8} {'INT8 1T':>8} {'ORT8 1T':>8} | "
+        f"{'FP32 ' + str(all_threads) + 'T':>8} {'INT8 ' + str(all_threads) + 'T':>8} "
+        f"{'ORT8 ' + str(all_threads) + 'T':>8}"
+    )
     print(head)
     print("-" * len(head))
     rows = []
@@ -198,41 +239,64 @@ def main():
         n = len(i)
         b0, b1 = board_res.get((n, 0)), board_res.get((n, 1))
         l1, la = lap[(n, 1)], lap[(n, all_threads)]
-        print(f"{n:6} | {b0['total'] if b0 else float('nan'):11.2f} "
-              f"{b1['total'] if b1 else float('nan'):10.2f} | {l1['torch_fp32']:8.2f} "
-              f"{l1['torch_int8']:8.2f} {l1['ort_int8']:8.2f} | {la['torch_fp32']:8.2f} "
-              f"{la['torch_int8']:8.2f} {la['ort_int8']:8.2f}")
+        print(
+            f"{n:6} | {b0['total'] if b0 else float('nan'):11.2f} "
+            f"{b1['total'] if b1 else float('nan'):10.2f} | {l1['torch_fp32']:8.2f} "
+            f"{l1['torch_int8']:8.2f} {l1['ort_int8']:8.2f} | {la['torch_fp32']:8.2f} "
+            f"{la['torch_int8']:8.2f} {la['ort_int8']:8.2f}"
+        )
         ours = b0["emb"] if b0 else g
-        accuracy = dict(cos_board=cos(ours, l1["emb_fp32"]), cos_torch_int8=cos(l1["emb_int8"], l1["emb_fp32"]),
-                        cos_ort_int8=cos(l1["emb_ort"], l1["emb_fp32"]))
-        rows.append(dict(tokens=n, accuracy_vs_fp32=accuracy,
-                         board_pspl=b0 and {k: v for k, v in b0.items() if k != "emb"},
-                         board_arm=b1 and {k: v for k, v in b1.items() if k != "emb"},
-                         laptop_1t={k: v for k, v in l1.items() if not k.startswith("emb")},
-                         laptop_all={k: v for k, v in la.items() if not k.startswith("emb")}))
+        accuracy = dict(
+            cos_board=cos(ours, l1["emb_fp32"]),
+            cos_torch_int8=cos(l1["emb_int8"], l1["emb_fp32"]),
+            cos_ort_int8=cos(l1["emb_ort"], l1["emb_fp32"]),
+        )
+        rows.append(
+            dict(
+                tokens=n,
+                accuracy_vs_fp32=accuracy,
+                board_pspl=b0 and {k: v for k, v in b0.items() if k != "emb"},
+                board_arm=b1 and {k: v for k, v in b1.items() if k != "emb"},
+                laptop_1t={k: v for k, v in l1.items() if not k.startswith("emb")},
+                laptop_all={k: v for k, v in la.items() if not k.startswith("emb")},
+            )
+        )
 
     print("\nsplit of the board time (ms): PS work / GEMM")
     for i in ids:
         n = len(i)
         if (n, 0) in board_res:
             b0, b1 = board_res[(n, 0)], board_res[(n, 1)]
-            print(f"{n:6} tokens  PS+PL: PS {b0['ps']:7.2f} + PL {b0['gemm']:7.2f}"
-                  f"   | ARM only: PS {b1['ps']:7.2f} + A53 GEMM {b1['gemm']:8.2f}"
-                  f"   | GEMM speed-up x{b1['gemm'] / b0['gemm']:.1f}")
+            print(
+                f"{n:6} tokens  PS+PL: PS {b0['ps']:7.2f} + PL {b0['gemm']:7.2f}"
+                f"   | ARM only: PS {b1['ps']:7.2f} + A53 GEMM {b1['gemm']:8.2f}"
+                f"   | GEMM speed-up x{b1['gemm'] / b0['gemm']:.1f}"
+            )
 
     print("\naccuracy: cosine with PyTorch FP32 (1 = same direction)")
     for i, g in zip(ids, golden):
         n = len(i)
-        l = lap[(n, 1)]
+        lp = lap[(n, 1)]
         ours = board_res[(n, 0)]["emb"] if (n, 0) in board_res else g
         exact = all(board_res[(n, c)]["bit_exact"] for c in (0, 1)) if (n, 0) in board_res else None
-        print(f"{n:6} tokens  KV260 {cos(ours, l['emb_fp32']):.5f}"
-              f"{' (bit exact with NumPy, both modes)' if exact else ''}   "
-              f"PyTorch INT8 {cos(l['emb_int8'], l['emb_fp32']):.5f}   "
-              f"ORT INT8 {cos(l['emb_ort'], l['emb_fp32']):.5f}")
+        print(
+            f"{n:6} tokens  KV260 {cos(ours, lp['emb_fp32']):.5f}"
+            f"{' (bit exact with NumPy, both modes)' if exact else ''}   "
+            f"PyTorch INT8 {cos(lp['emb_int8'], lp['emb_fp32']):.5f}   "
+            f"ORT INT8 {cos(lp['emb_ort'], lp['emb_fp32']):.5f}"
+        )
     if args.json:
-        Path(args.json).write_text(json.dumps(dict(setup=setup(all_threads), texts=texts,
-                                                   threads=all_threads, rows=rows), indent=1))
+        Path(args.json).write_text(
+            json.dumps(
+                dict(
+                    setup=setup(all_threads, args.runs),
+                    texts=texts,
+                    threads=all_threads,
+                    rows=rows,
+                ),
+                indent=1,
+            )
+        )
 
 
 if __name__ == "__main__":

@@ -51,7 +51,8 @@ proc read_filelist {f} {
 set rtl [read_filelist $hw_dir/rtl/rtl.f]
 add_files -norecurse $rtl
 set_property file_type SystemVerilog [get_files $rtl]
-add_files -norecurse $script_dir/tpu_top_bd.v
+# [list ...]: Vivado splits a plain string argument at spaces (the checkout path has one).
+add_files -norecurse [list $script_dir/tpu_top_bd.v]
 update_compile_order -fileset sources_1
 
 # ---------------- block design ----------------
@@ -156,7 +157,7 @@ save_bd_design
 set bd_file [get_files system.bd]
 generate_target all $bd_file
 make_wrapper -files $bd_file -top
-add_files -norecurse $build_dir/tpu_system.gen/sources_1/bd/system/hdl/system_wrapper.v
+add_files -norecurse [list $build_dir/tpu_system.gen/sources_1/bd/system/hdl/system_wrapper.v]
 set_property top system_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 
@@ -182,6 +183,6 @@ report_timing_summary -max_paths 10 -report_unconstrained -warn_on_violation \
 report_utilization -file $report_dir/utilization.rpt
 report_utilization -hierarchical -hierarchical_depth 3 -file $report_dir/utilization_hier.rpt
 
-file copy -force [glob $build_dir/tpu_system.runs/impl_1/*.bit] $out_dir/tpu_system.bit
+file copy -force [lindex [glob $build_dir/tpu_system.runs/impl_1/*.bit] 0] $out_dir/tpu_system.bit
 write_hw_platform -fixed -include_bit -force -file $out_dir/tpu_system.xsa
 puts "Wrote $out_dir/tpu_system.bit and $out_dir/tpu_system.xsa"

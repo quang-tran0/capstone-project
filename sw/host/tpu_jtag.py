@@ -18,20 +18,21 @@ from pathlib import Path
 
 SW_DIR = Path(__file__).resolve().parents[1]
 XILINX_ROOT = Path(os.environ.get("XILINX_ROOT", Path.home() / "Source/2025.1"))
-XSDB = XILINX_ROOT / "Vivado/bin/xsdb"
+# On Windows xsdb is a batch file (set XILINX_ROOT, e.g. C:/Xilinx/2025.1).
+XSDB = XILINX_ROOT / ("Vivado/bin/xsdb.bat" if os.name == "nt" else "Vivado/bin/xsdb")
 
 MAILBOX_ADDR = 0x10800000
 JOBS_ADDR = 0x10810000
 MAX_JOBS = 1024
-JOB_DESC_ADDR = JOBS_ADDR + 64 * (MAX_JOBS - 1)   # descriptor of run_one
-JOB_DATA_ADDR = 0x50000000                        # stream and result of run_one
+JOB_DESC_ADDR = JOBS_ADDR + 64 * (MAX_JOBS - 1)  # descriptor of run_one
+JOB_DATA_ADDR = 0x50000000  # stream and result of run_one
 LOG_ADDR = 0x10C00000
 LOG_SIZE = 0x00100000
 DATA_ADDR = 0x20000000
 DATA_END = 0x60000000
 MAILBOX_MAGIC = 0x31555054
 
-JOB_FMT = "<16I"            # struct job_desc
+JOB_FMT = "<16I"  # struct job_desc
 JOB_ERRORS = ["ok", "bad args", "MM2S", "S2MM", "DONE timeout", "PROTO_ERR", "short output"]
 _MARK = "@@XSDB_DONE@@"
 
@@ -43,15 +44,22 @@ class XsdbError(RuntimeError):
 class Xsdb:
     def __init__(self, xsdb=XSDB, verbose=False):
         self.verbose = verbose
-        self.proc = subprocess.Popen([str(xsdb), "-interactive"], stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                     text=True, bufsize=1)
+        self.proc = subprocess.Popen(
+            [str(xsdb), "-interactive"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
         self.tmp = Path(tempfile.mkdtemp(prefix="tpu_jtag_"))
 
     def run(self, tcl, timeout=600):
         """Runs Tcl; returns its output. Errors raise XsdbError."""
-        script = (f"if {{[catch {{{tcl}}} _r]}} {{ puts \"@@ERR@@ $_r\" }} "
-                  f"else {{ puts \"@@OK@@ $_r\" }}; puts {_MARK}\n")
+        script = (
+            f'if {{[catch {{{tcl}}} _r]}} {{ puts "@@ERR@@ $_r" }} '
+            f'else {{ puts "@@OK@@ $_r" }}; puts {_MARK}\n'
+        )
         self.proc.stdin.write(script)
         self.proc.stdin.flush()
         lines, end = [], time.time() + timeout
@@ -91,13 +99,13 @@ class Board:
 
     def load(self, xsa=None, elf=None):
         """System reset, bitstream, PS init and runner (sw/scripts/run_jtag.tcl)."""
-        script = SW_DIR / "scripts/run_jtag.tcl"
+        script = (SW_DIR / "scripts/run_jtag.tcl").as_posix()
         self.x.run(f"set ::tpu_no_autorun 1; source {{{script}}}")
         self.x.run(f"tpu_load {{{xsa or ''}}} {{{elf or ''}}}", timeout=300)
 
     def load_runner(self, elf=None):
         """Only the runner (bitstream, PS setup and DDR content are kept)."""
-        script = SW_DIR / "scripts/run_jtag.tcl"
+        script = (SW_DIR / "scripts/run_jtag.tcl").as_posix()
         self.x.run(f"set ::tpu_no_autorun 1; source {{{script}}}")
         self.x.run(f"tpu_load_runner {{{elf or ''}}}", timeout=120)
 
@@ -109,14 +117,16 @@ class Board:
         self._mem_target()
         f = self.x.tmp / "w.bin"
         f.write_bytes(data)
-        self.x.run(f"dow -data {{{f}}} 0x{addr:x}", timeout=3600)
+        self.x.run(f"dow -data {{{f.as_posix()}}} 0x{addr:x}", timeout=3600)
 
     def read(self, addr, length) -> bytes:
         self._mem_target()
         f = self.x.tmp / "r.bin"
         if f.exists():
             f.unlink()
-        self.x.run(f"mrd -bin -file {{{f}}} 0x{addr:x} {(length + 3) // 4}", timeout=3600)
+        self.x.run(
+            f"mrd -bin -file {{{f.as_posix()}}} 0x{addr:x} {(length + 3) // 4}", timeout=3600
+        )
         return f.read_bytes()[:length]
 
     def read32(self, addr, count=1):
@@ -134,9 +144,24 @@ class Board:
         return self.read(LOG_ADDR + 4, n).decode("ascii", "replace")
 
     def mailbox(self):
-        names = ["magic", "version", "selftest", "heartbeat", "seq", "ack", "njobs", "jobs_addr",
-                 "done", "failed", "cycles_lo", "cycles_hi", "ticks_lo", "ticks_hi",
-                 "timer_freq", "rsvd"]
+        names = [
+            "magic",
+            "version",
+            "selftest",
+            "heartbeat",
+            "seq",
+            "ack",
+            "njobs",
+            "jobs_addr",
+            "done",
+            "failed",
+            "cycles_lo",
+            "cycles_hi",
+            "ticks_lo",
+            "ticks_hi",
+            "timer_freq",
+            "rsvd",
+        ]
         return dict(zip(names, self.read32(MAILBOX_ADDR, 16)))
 
     def wait_ready(self, timeout=30):
@@ -152,15 +177,36 @@ class Board:
         """jobs: list of sw.host.tpu_stream.PackedJob. Returns (outputs, descriptors, mailbox)."""
         if len(jobs) > MAX_JOBS:
             raise ValueError(f"at most {MAX_JOBS} jobs per batch")
-        align = lambda v: (v + 63) & ~63
+
+        def align(v):
+            return (v + 63) & ~63
+
         addr, blob, descs = DATA_ADDR, bytearray(), []
-        for j in jobs:                                  # input streams
+        for j in jobs:  # input streams
             in_addr = addr
             blob += j.stream + bytes(align(len(j.stream)) - len(j.stream))
             addr += align(len(j.stream))
-            descs.append([j.dim_k, j.dim_mt, j.dim_nt, j.batch, in_addr, len(j.stream), 0, 0,
-                          0, j.out_len, 0, 0, 0, 0, 0, 0])
-        for d, j in zip(descs, jobs):                   # result buffers
+            descs.append(
+                [
+                    j.dim_k,
+                    j.dim_mt,
+                    j.dim_nt,
+                    j.batch,
+                    in_addr,
+                    len(j.stream),
+                    0,
+                    0,
+                    0,
+                    j.out_len,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                ]
+            )
+        for d, j in zip(descs, jobs):  # result buffers
             d[8] = addr
             addr += align(j.out_len)
         if addr > DATA_END:
@@ -183,11 +229,12 @@ class Board:
         mb = self.mailbox()
 
         t1 = time.time()
-        results = [struct.unpack(JOB_FMT, self.read(JOBS_ADDR + 64 * i, 64))
-                   for i in range(len(jobs))]
+        results = [
+            struct.unpack(JOB_FMT, self.read(JOBS_ADDR + 64 * i, 64)) for i in range(len(jobs))
+        ]
         out_start = descs[0][8]
         out_blob = self.read(out_start, addr - out_start)
-        outputs = [out_blob[d[8] - out_start:d[8] - out_start + d[9]] for d in descs]
+        outputs = [out_blob[d[8] - out_start : d[8] - out_start + d[9]] for d in descs]
         t_down = time.time() - t1
         mb["upload_s"], mb["download_s"] = t_up, t_down
         mb["upload_bytes"], mb["download_bytes"] = len(blob), len(out_blob)
@@ -201,14 +248,26 @@ class Board:
             'targets -set -nocase -filter {name =~ "APU*"}; '
             f"mwr 0x{mb + 0x3C:x} {cmd}; mwr 0x{mb + 0x10:x} {self.seq}; "
             f"set _t 0; while {{[mrd -value 0x{mb + 0x14:x}] != {self.seq}}} {{ "
-            f"after 1; if {{[incr _t] > {timeout_ms}}} {{ error \"runner timeout\" }} }}",
-            timeout=max(60, timeout_ms / 1000 + 30))
+            f'after 1; if {{[incr _t] > {timeout_ms}}} {{ error "runner timeout" }} }}',
+            timeout=max(60, timeout_ms / 1000 + 30),
+        )
         mbox = self.mailbox()
-        self.write32(mb + 0x3C, 0)                      # back to CMD_JOBS
+        self.write32(mb + 0x3C, 0)  # back to CMD_JOBS
         return mbox
 
-    def run_one(self, dim_k, dim_mt, dim_nt, batch, stream, out_len, w_addr=0, w_len=0,
-                in_addr=JOB_DATA_ADDR, timeout_ms=10000):
+    def run_one(
+        self,
+        dim_k,
+        dim_mt,
+        dim_nt,
+        batch,
+        stream,
+        out_len,
+        w_addr=0,
+        w_len=0,
+        in_addr=JOB_DATA_ADDR,
+        timeout_ms=10000,
+    ):
         """One job in one xsdb round trip: write the stream and the descriptor, submit,
         wait for the runner, read the result. Returns (output bytes, descriptor)."""
         out_addr = (in_addr + len(stream) + 63) & ~63
@@ -216,22 +275,41 @@ class Board:
             raise ValueError("job does not fit the DDR data window")
         f_in, f_desc, f_out = self.x.tmp / "in.bin", self.x.tmp / "desc.bin", self.x.tmp / "out.bin"
         f_in.write_bytes(stream)
-        f_desc.write_bytes(struct.pack(JOB_FMT, dim_k, dim_mt, dim_nt, batch, in_addr,
-                                       len(stream), w_addr, w_len, out_addr, out_len,
-                                       0, 0, 0, 0, 0, 0))
+        f_desc.write_bytes(
+            struct.pack(
+                JOB_FMT,
+                dim_k,
+                dim_mt,
+                dim_nt,
+                batch,
+                in_addr,
+                len(stream),
+                w_addr,
+                w_len,
+                out_addr,
+                out_len,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )
+        )
         self.seq = (getattr(self, "seq", None) or self.mailbox()["seq"]) + 1 & 0xFFFFFFFF
         mb = MAILBOX_ADDR
         self.x.run(
             'targets -set -nocase -filter {name =~ "APU*"}; '
-            f"dow -data {{{f_in}}} 0x{in_addr:x}; "
-            f"dow -data {{{f_desc}}} 0x{JOB_DESC_ADDR:x}; "
+            f"dow -data {{{f_in.as_posix()}}} 0x{in_addr:x}; "
+            f"dow -data {{{f_desc.as_posix()}}} 0x{JOB_DESC_ADDR:x}; "
             f"mwr 0x{mb + 0x18:x} {{1 0x{JOB_DESC_ADDR:x}}}; "
             f"mwr 0x{mb + 0x10:x} {self.seq}; "
             f"set _t 0; while {{[mrd -value 0x{mb + 0x14:x}] != {self.seq}}} {{ "
-            f"after 1; if {{[incr _t] > {timeout_ms}}} {{ error \"runner timeout\" }} }}; "
-            f"mrd -bin -file {{{f_desc}}} 0x{JOB_DESC_ADDR:x} 16; "
-            f"mrd -bin -file {{{f_out}}} 0x{out_addr:x} {(out_len + 3) // 4}",
-            timeout=max(60, timeout_ms / 1000 + 30))
+            f'after 1; if {{[incr _t] > {timeout_ms}}} {{ error "runner timeout" }} }}; '
+            f"mrd -bin -file {{{f_desc.as_posix()}}} 0x{JOB_DESC_ADDR:x} 16; "
+            f"mrd -bin -file {{{f_out.as_posix()}}} 0x{out_addr:x} {(out_len + 3) // 4}",
+            timeout=max(60, timeout_ms / 1000 + 30),
+        )
         desc = struct.unpack(JOB_FMT, f_desc.read_bytes())
         if desc[12]:
             raise RuntimeError(f"job failed: {JOB_ERRORS[desc[12]]}, STATUS 0x{desc[10]:x}")
