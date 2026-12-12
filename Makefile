@@ -48,6 +48,34 @@ MHZ   ?= 200
 VIVADO    ?= vivado
 VERIBLE   ?= verible-verilog-lint
 VERILATOR ?= verilator
+RUFF      ?= ruff
+
+# clang-format / clang-tidy: from PATH, else the LLVM that Visual Studio installs on Windows
+# ("C++ Clang tools" component). Recursive (=), so the lookup runs only for lint-c/format-c.
+VS_LLVM_BIN = $(shell command -v clang-format >/dev/null 2>&1 || \
+    for d in "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Tools/Llvm/x64/bin; do \
+        [ -x "$$d/clang-format.exe" ] && { echo "$$d"; break; }; done)
+CLANG_FORMAT ?= $(if $(VS_LLVM_BIN),"$(VS_LLVM_BIN)/clang-format.exe",clang-format)
+CLANG_TIDY   ?= $(if $(VS_LLVM_BIN),"$(VS_LLVM_BIN)/clang-tidy.exe",clang-tidy)
+
+# Include paths for clang-tidy: those of the cross compiler of the runner (as in sw/Makefile) and
+# of the host compiler of sw/host/*.c, read from `gcc -E -v`.
+ifeq ($(OS),Windows_NT)
+  XILINX_ROOT ?= C:/Xilinx/2025.1
+  CROSS       ?= $(XILINX_ROOT)/Vitis/gnu/aarch64/nt/aarch64-none/bin/aarch64-none-elf-
+else
+  XILINX_ROOT ?= $(HOME)/Source/2025.1
+  CROSS       ?= $(XILINX_ROOT)/Vitis/gnu/aarch64/lin/aarch64-none/bin/aarch64-none-elf-
+endif
+HOST_CC     ?= cc
+inc_dirs     = $(shell echo | $(1) -xc -E -v - 2>&1 | \
+                 sed -n '/<\.\.\.> search starts/,/End of search/s/^ //p')
+AARCH64_INC  = $(call inc_dirs,$(CROSS)gcc)
+HOST_INC     = $(call inc_dirs,$(HOST_CC))
+HOST_TARGET  = $(shell $(HOST_CC) -dumpmachine)
+C_FILES      = $(shell git ls-files 'sw/*.c' 'sw/*.h')
+C_RUNNER     = $(shell git ls-files 'sw/src/*.c' 'sw/drivers/*.c')
+C_HOST       = $(shell git ls-files 'sw/host/*.c')
 
 # Official RTL, in the order of hw/rtl/rtl.f (comments and blank lines removed)
 RTL_FILES = $(addprefix $(RTL_DIR)/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' \
@@ -64,7 +92,8 @@ SIM_GOALS := build run all regress list wave cov_merge lint-rtl \
              uvm-build uvm-run uvm-regress uvm-list
 
 .DEFAULT_GOAL := help
-.PHONY: help $(SIM_GOALS) check synth lint lint-verilator report report-print docs \
+.PHONY: help $(SIM_GOALS) check synth lint lint-verilator lint-py format-py lint-c format-c \
+        report report-print docs \
         clean clean-sim clean-synth clean-py clean-docs clean-docs-all distclean
 
 ##@ Simulation (QuestaSim, hw/sim/Makefile)
@@ -105,6 +134,27 @@ lint-verilator: ## Verilator -Wall lint of the official RTL, top tpu_top (config
 	@command -v $(VERILATOR) >/dev/null || { echo "$(VERILATOR) not found on PATH"; exit 1; }
 	$(VERILATOR) --lint-only -Wall --top-module tpu_top config/verilator.vlt $(RTL_FILES)
 
+##@ Software lint and format (decision: docs/decisions/0006-lint-and-format-tools.md)
+lint-py: ## Ruff lint + format check of the Python (ruff.toml)
+	@command -v $(RUFF) >/dev/null || { echo "$(RUFF) not found on PATH"; exit 1; }
+	$(RUFF) check .
+	$(RUFF) format --check .
+
+format-py: ## Ruff: format the Python and apply the safe lint fixes (rewrites files)
+	@command -v $(RUFF) >/dev/null || { echo "$(RUFF) not found on PATH"; exit 1; }
+	$(RUFF) format .
+	$(RUFF) check --fix .
+
+lint-c: ## clang-format check + clang-tidy of sw/ (sw/.clang-format, sw/.clang-tidy)
+	$(CLANG_FORMAT) --style=file --dry-run --Werror $(C_FILES)
+	$(CLANG_TIDY) --quiet $(C_RUNNER) -- --target=aarch64-none-elf -std=c11 -ffreestanding \
+		-Isw/include $(addprefix -isystem ,$(AARCH64_INC))
+	$(CLANG_TIDY) --quiet $(C_HOST) -- --target=$(HOST_TARGET) -std=c11 -Isw/include \
+		$(addprefix -isystem ,$(HOST_INC))
+
+format-c: ## clang-format every C file of sw/ in place (rewrites files)
+	$(CLANG_FORMAT) --style=file -i $(C_FILES)
+
 ##@ Documents (latexmk, settings in docs/report/latexmkrc)
 report: ## Build docs/report/HK261-DAGD1-579.pdf (one-sided, no blank pages: the PDF to submit)
 	cd docs/report && latexmk
@@ -140,7 +190,7 @@ clean-docs-all: clean-docs ## Same, and also the PDFs and SyncTeX files
 	rm -f docs/report/HK261-DAGD1-579.pdf docs/report/HK261-DAGD1-579.synctex.gz
 	rm -f docs/report/HK261-DAGD1-579-print.pdf docs/report/HK261-DAGD1-579-print.synctex.gz
 
-# Not removed: temp/ (scratch notes and code), .venv/, models/, model/weights/.
+# Not removed: temp/ (scratch notes and code), .venv/, pretrained/.
 distclean: clean clean-docs-all ## Everything that is built
 
 help: ## Show this message

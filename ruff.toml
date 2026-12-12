@@ -1,0 +1,30 @@
+# Ruff: lint and format of the Python in this repo (make lint-py, make format-py).
+# Decision: docs/decisions/0006-lint-and-format-tools.md.
+
+line-length = 100            # same as .editorconfig and the RTL lint
+target-version = "py312"     # model/requirements.txt environment
+include = ["*.py", "*.pyi"]  # not the code blocks of the Markdown docs
+
+extend-exclude = [
+    "model/model_quant",     # separate study, not tracked (CLAUDE.md)
+    "temp",
+    "pretrained",
+]
+
+[lint]
+# pycodestyle errors and warnings, Pyflakes, import order, bugbear.
+select = ["E", "W", "F", "I", "B"]
+# zip(strict=True) would change behaviour of host code that is only checked on the board;
+# kept as a choice per call site, not enforced.
+ignore = ["B905"]
+
+[lint.per-file-ignores]
+# The timed lambdas are called inside the loop iteration that defines them.
+"sw/host/bench.py" = ["B023"]
+"sw/host/sweep.py" = ["B023"]
+# Literature-survey scripts (docs/research): formatted, logic left as run for the survey.
+"docs/research/scripts/*" = ["E402", "E731", "E501"]
+
+[format]
+quote-style = "double"
+line-ending = "lf"

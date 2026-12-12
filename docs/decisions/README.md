@@ -19,6 +19,7 @@ and set the old one's status to `Superseded by NNNN`.
 | [0003](0003-pdf-name-group-code.md) | Report PDF named after the group code `HK261-DAGD1-579` | Accepted |
 | [0004](0004-load-board-over-tftp.md) | Load the board over the network with U-Boot and TFTP, bare-metal runner kept | Accepted, not yet verified on the board |
 | [0005](0005-aim-for-publication.md) | Develop the capstone into a research paper; novelty claims and paper data need records in `docs/research/` | Accepted |
+| [0006](0006-lint-and-format-tools.md) | Ruff for Python, clang-format/clang-tidy for C, Verible rules aligned with the RTL naming; `make lint-py`, `lint-c` | Accepted |
 
 Add a row here in the same commit as the new record.
 

@@ -13,7 +13,19 @@ Checks: >
   readability-redundant-control-flow,
   readability-redundant-declaration,
   readability-redundant-preprocessor,
-  readability-simplify-boolean-expr
+  readability-simplify-boolean-expr,
+  -clang-analyzer-core.FixedAddressDereference,
+  -performance-no-int-to-ptr,
+  -bugprone-easily-swappable-parameters,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -bugprone-implicit-widening-of-multiplication-result
+
+# Turned off (docs/decisions/0006-lint-and-format-tools.md): the bare-metal runner reaches its
+# registers, mailbox and DDR buffers through fixed addresses and integer-to-pointer casts, and
+# its job and driver functions take several uint32_t of the same meaning by design.
+# The *_s functions of C11 Annex K that insecureAPI asks for do not exist in glibc or newlib.
+# Index products (row * stride) are bounded by the model shapes (at most 128 x 1536 x 12) and
+# never reach 2^31, so widening every one of them only adds casts to bit-exact code.
 
 WarningsAsErrors: ''
 

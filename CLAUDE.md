@@ -126,6 +126,8 @@ make lint-rtl                                # Icarus elaborates all of rtl.f to
 make check                                   # lint-rtl + regress
 make lint                                    # Verible on hw/rtl + hw/sva, config/.rules.verible_lint
 make lint-verilator                          # Verilator -Wall on hw/rtl, top tpu_top, config/verilator.vlt
+make lint-c / make format-c                  # clang-format + clang-tidy of sw/ (sw/.clang-*)
+make lint-py / make format-py                # Ruff check + format of the Python (ruff.toml)
 hw/sim/xsim_wave.sh <test> [--batch]         # Vivado xsim instead of QuestaSim
 ```
 

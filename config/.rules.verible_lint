@@ -4,3 +4,8 @@
 +suspicious-semicolon
 +mismatched-labels
 +line-length=length:100
+# Repo naming (docs/decisions/0006-lint-and-format-tools.md): parameters and localparams in
+# ALL_CAPS; generate blocks named after what they hold (row, col, lane), no g_/gen_ prefix,
+# because those names are in the hierarchical paths used by the tests.
++parameter-name-style=localparam_style:ALL_CAPS;parameter_style:ALL_CAPS
+-generate-label-prefix
