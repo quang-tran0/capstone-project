@@ -81,7 +81,10 @@ int mmu_init(void) {
     l1[2] = block(0x80000000ull, ATTR_DEVICE);
     l1[3] = block(0xC0000000ull, ATTR_DEVICE);
 
-    dcache_setway(0); /* invalidate whatever the caches hold after reset */
+    /* Clean and invalidate, never only invalidate: after a core reset the shared L2 can still
+     * hold dirty lines (data written over JTAG through the core), which must reach DDR. The
+     * A53 invalidates its L1 by itself at reset. */
+    dcache_setway(1);
     /* T0SZ = 32 (4 GiB), walks inner/outer write-back, inner shareable, 4 KiB granule,
      * 32-bit physical addresses; bits 31 and 23 are RES1. */
     uint64_t tcr = 32u | (1u << 8) | (1u << 10) | (3u << 12) | (1u << 23) | (1u << 31);
