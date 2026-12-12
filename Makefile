@@ -45,12 +45,15 @@ DOC_DIRS   := docs/report docs/draft
 BLOCK ?=
 MHZ   ?= 200
 
-VIVADO  ?= vivado
-VERIBLE ?= verible-verilog-lint
+VIVADO    ?= vivado
+VERIBLE   ?= verible-verilog-lint
+VERILATOR ?= verilator
 
 # Official RTL, in the order of hw/rtl/rtl.f (comments and blank lines removed)
 RTL_FILES = $(addprefix $(RTL_DIR)/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' \
               $(RTL_DIR)/rtl.f))
+# Protocol checkers (simulation only), in the order of hw/sva/sva.f
+SVA_FILES = $(addprefix hw/sva/,$(shell sed -e 's://.*::' -e '/^[[:space:]]*$$/d' hw/sva/sva.f))
 
 # LaTeX auxiliary files, removed by name too: a build started outside the
 # document folder (latexmk -cd, an editor) leaves them next to the sources,
@@ -61,7 +64,7 @@ SIM_GOALS := build run all regress list wave cov_merge lint-rtl \
              uvm-build uvm-run uvm-regress uvm-list
 
 .DEFAULT_GOAL := help
-.PHONY: help $(SIM_GOALS) check synth lint report draft docs \
+.PHONY: help $(SIM_GOALS) check synth lint lint-verilator report draft docs \
         clean clean-sim clean-synth clean-py clean-docs clean-docs-all distclean
 
 ##@ Simulation (QuestaSim, hw/sim/Makefile)
@@ -94,9 +97,13 @@ synth: ## Post-route timing and utilization: BLOCK=<name> [MHZ=200]
 		-journal $(SYNTH_DIR)/build/vivado_$(BLOCK).jou \
 		-source $(SYNTH_DIR)/run_ooc.tcl -tclargs $(BLOCK) $(MHZ)
 
-lint: ## Verible lint of the official RTL (config/.rules.verible_lint)
+lint: ## Verible lint of the official RTL and hw/sva (config/.rules.verible_lint)
 	@command -v $(VERIBLE) >/dev/null || { echo "$(VERIBLE) not found on PATH"; exit 1; }
-	$(VERIBLE) --rules_config=config/.rules.verible_lint $(RTL_FILES)
+	$(VERIBLE) --rules_config=config/.rules.verible_lint $(RTL_FILES) $(SVA_FILES)
+
+lint-verilator: ## Verilator -Wall lint of the official RTL, top tpu_top (config/verilator.vlt)
+	@command -v $(VERILATOR) >/dev/null || { echo "$(VERILATOR) not found on PATH"; exit 1; }
+	$(VERILATOR) --lint-only -Wall --top-module tpu_top config/verilator.vlt $(RTL_FILES)
 
 ##@ Documents (latexmk, settings in each folder's latexmkrc)
 report: ## Build docs/report/report.pdf

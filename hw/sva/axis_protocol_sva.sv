@@ -29,19 +29,24 @@ module axis_protocol_sva #(
     bit in_reset_q = 1'b0;
     always_ff @(posedge clk) in_reset_q <= !rst_n;
 
-    a_axis1_valid_hold: assert property (@(posedge clk) disable iff (!rst_n)
+    // Rules are off during reset and in the cycle after it: a synchronous reset seen at an
+    // edge only clears the registers at that edge, so a short reset pulse (e.g. tpu_top's
+    // soft reset) would otherwise look like a VALID dropped without its handshake.
+    wire chk_off = !rst_n || in_reset_q;
+
+    a_axis1_valid_hold: assert property (@(posedge clk) disable iff (chk_off)
         tvalid && !tready |=> tvalid)
         else $error("[SVA] AXIS1 %m: TVALID dropped before TREADY");
 
-    a_axis2_payload_stable: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axis2_payload_stable: assert property (@(posedge clk) disable iff (chk_off)
         tvalid && !tready |=> $stable(tdata) && $stable(tlast))
         else $error("[SVA] AXIS2 %m: TDATA/TLAST changed while waiting for TREADY");
 
-    a_axis3_ctrl_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axis3_ctrl_known: assert property (@(posedge clk) disable iff (chk_off)
         !$isunknown({tvalid, tready}))
         else $error("[SVA] AXIS3 %m: TVALID or TREADY is X/Z");
 
-    a_axis4_payload_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axis4_payload_known: assert property (@(posedge clk) disable iff (chk_off)
         tvalid |-> !$isunknown({tdata, tlast}))
         else $error("[SVA] AXIS4 %m: TDATA or TLAST is X/Z while TVALID is high");
 
@@ -57,15 +62,15 @@ module axis_protocol_sva #(
             if (!rst_n || !tvalid || tready) wait_cnt <= 0;
             else                             wait_cnt <= wait_cnt + 1;
 
-        a_axis6_wait: assert property (@(posedge clk) disable iff (!rst_n)
+        a_axis6_wait: assert property (@(posedge clk) disable iff (chk_off)
             wait_cnt < MAX_WAIT)
             else $error("[SVA] AXIS6 %m: TVALID waited %0d cycles for TREADY", MAX_WAIT);
     end
 
     // Coverage: the corner cases a stream test is expected to reach.
-    c_handshake:    cover property (@(posedge clk) disable iff (!rst_n) tvalid && tready);
-    c_backpressure: cover property (@(posedge clk) disable iff (!rst_n) tvalid && !tready);
-    c_back_to_back: cover property (@(posedge clk) disable iff (!rst_n)
+    c_handshake:    cover property (@(posedge clk) disable iff (chk_off) tvalid && tready);
+    c_backpressure: cover property (@(posedge clk) disable iff (chk_off) tvalid && !tready);
+    c_back_to_back: cover property (@(posedge clk) disable iff (chk_off)
         tvalid && tready ##1 tvalid && tready);
-    c_last:         cover property (@(posedge clk) disable iff (!rst_n) tvalid && tready && tlast);
+    c_last:         cover property (@(posedge clk) disable iff (chk_off) tvalid && tready && tlast);
 endmodule

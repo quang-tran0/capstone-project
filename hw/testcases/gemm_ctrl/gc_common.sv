@@ -118,6 +118,7 @@ endtask
 // valid_pct / ready_pct: probability of s_tvalid / m_tready per cycle.
 task automatic gc_run(input int valid_pct = 100, input int ready_pct = 100);
     int idx = 0, got = 0, cycle = 0, dones = 0, limit;
+    bit gc_take = 1'b0;           // the beat offered in the previous cycle was taken
     bit gc_trace = $test$plusargs("GC_TRACE");
     gc_beat_t e;
     limit = 200 * (gc_stream.size() + gc_expect.size()) + 20000;
@@ -129,12 +130,15 @@ task automatic gc_run(input int valid_pct = 100, input int ready_pct = 100);
     if (gc_busy !== 1'b1) tb_error("busy did not rise after start");
     gc_cmd_cycles.delete();
     while (got < gc_expect.size()) begin
-        gc_tvalid = (idx < gc_stream.size()) && ($urandom_range(1, 100) <= valid_pct);
+        // AXI4-Stream: a beat offered and not taken stays offered (hw/sva AXIS1)
+        gc_tvalid = (idx < gc_stream.size()) &&
+                    ((gc_tvalid && !gc_take) || $urandom_range(1, 100) <= valid_pct);
         gc_tdata  = (idx < gc_stream.size()) ? gc_stream[idx].data : '0;
         gc_tlast  = (idx < gc_stream.size()) ? gc_stream[idx].last : 1'b0;
         gc_tready_out = ($urandom_range(1, 100) <= ready_pct);
         #1;
-        if (gc_tvalid && gc_tready) idx++;
+        gc_take = gc_tvalid && gc_tready;
+        if (gc_take) idx++;
         if (gc_cmd_valid && gc_cmd_ready) gc_cmd_cycles.push_back(cycle);
         if (gc_trace) begin
             if (gc_cmd_valid && gc_cmd_ready) $display("gc %0d: tile command", cycle);

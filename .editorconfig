@@ -1,5 +1,6 @@
 root = true
 
+# Defaults for every file: HDL, C, assembly, Python, scripts, LaTeX.
 [*]
 charset = utf-8
 end_of_line = lf
@@ -9,22 +10,14 @@ indent_style = space
 indent_size = 4
 max_line_length = 100
 
-[*.{v,vh,sv,svh}]
-indent_style = space
-indent_size = 4
+# Two trailing spaces are a line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
 
-[*.{c,h,cc,cpp,cxx,hh,hpp,hxx}]
-indent_style = space
-indent_size = 4
+[*.{yml,yaml}]
+indent_size = 2
 
-[*.{s,S,ld}]
-indent_style = space
-indent_size = 4
-
-[Makefile]
-indent_style = tab
-
-[*.mk]
+[{Makefile,*.mk}]
 indent_style = tab
 
 [*.{bat,cmd}]

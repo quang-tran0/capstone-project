@@ -1,23 +1,16 @@
 `verilator_config
 
 // -----------------------------------------------------------------------------
-// Project-specific Verilator waivers
+// Project-specific Verilator waivers, read by `make lint-verilator`
+// (verilator --lint-only -Wall over hw/rtl/rtl.f, top module tpu_top).
 // -----------------------------------------------------------------------------
 //
-// Keep this file intentionally minimal.
+// Keep this file intentionally minimal. Add a waiver only after reviewing the
+// warning and confirming that the RTL behavior is intentional, scoped to one
+// file (and line, where possible), with a comment saying why:
 //
-// Add a waiver only after reviewing the warning and confirming that
-// the RTL behavior is intentional.
+//   // <why this is intended>
+//   lint_off -rule UNUSEDSIGNAL -file "*/hw/rtl/gemm/pe.sv" -lines 42
 //
-// Example:
-//
-// lint_off -rule UNUSED -file "hw/third_party/*.sv"
-//
-// Avoid globally disabling important diagnostics such as:
-//   WIDTH
-//   MULTIDRIVEN
-//   UNDRIVEN
-//   CASEINCOMPLETE
-//   CASEOVERLAP
-//
-
+// Never disable these globally: WIDTH*, MULTIDRIVEN, UNDRIVEN, CASEINCOMPLETE,
+// CASEOVERLAP, LATCH, COMBDLY.

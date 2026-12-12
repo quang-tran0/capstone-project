@@ -49,57 +49,62 @@ module axil_protocol_sva #(
     bit in_reset_q = 1'b0;
     always_ff @(posedge clk) in_reset_q <= !rst_n;
 
+    // Rules are off during reset and in the cycle after it: a synchronous reset seen at an
+    // edge only clears the registers at that edge, so a short reset pulse (e.g. tpu_top's
+    // soft reset) would otherwise look like a VALID dropped without its handshake.
+    wire chk_off = !rst_n || in_reset_q;
+
     // ---------------- AXIL1, AXIL2: VALID and payload hold until READY ----------------
-    a_axil1_aw_hold: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil1_aw_hold: assert property (@(posedge clk) disable iff (chk_off)
         awvalid && !awready |=> awvalid)
         else $error("[SVA] AXIL1 %m: AWVALID dropped before AWREADY");
-    a_axil1_w_hold: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil1_w_hold: assert property (@(posedge clk) disable iff (chk_off)
         wvalid && !wready |=> wvalid)
         else $error("[SVA] AXIL1 %m: WVALID dropped before WREADY");
-    a_axil1_b_hold: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil1_b_hold: assert property (@(posedge clk) disable iff (chk_off)
         bvalid && !bready |=> bvalid)
         else $error("[SVA] AXIL1 %m: BVALID dropped before BREADY");
-    a_axil1_ar_hold: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil1_ar_hold: assert property (@(posedge clk) disable iff (chk_off)
         arvalid && !arready |=> arvalid)
         else $error("[SVA] AXIL1 %m: ARVALID dropped before ARREADY");
-    a_axil1_r_hold: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil1_r_hold: assert property (@(posedge clk) disable iff (chk_off)
         rvalid && !rready |=> rvalid)
         else $error("[SVA] AXIL1 %m: RVALID dropped before RREADY");
 
-    a_axil2_aw_stable: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil2_aw_stable: assert property (@(posedge clk) disable iff (chk_off)
         awvalid && !awready |=> $stable(awaddr))
         else $error("[SVA] AXIL2 %m: AWADDR changed while waiting for AWREADY");
-    a_axil2_w_stable: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil2_w_stable: assert property (@(posedge clk) disable iff (chk_off)
         wvalid && !wready |=> $stable(wdata) && $stable(wstrb))
         else $error("[SVA] AXIL2 %m: WDATA/WSTRB changed while waiting for WREADY");
-    a_axil2_b_stable: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil2_b_stable: assert property (@(posedge clk) disable iff (chk_off)
         bvalid && !bready |=> $stable(bresp))
         else $error("[SVA] AXIL2 %m: BRESP changed while waiting for BREADY");
-    a_axil2_ar_stable: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil2_ar_stable: assert property (@(posedge clk) disable iff (chk_off)
         arvalid && !arready |=> $stable(araddr))
         else $error("[SVA] AXIL2 %m: ARADDR changed while waiting for ARREADY");
-    a_axil2_r_stable: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil2_r_stable: assert property (@(posedge clk) disable iff (chk_off)
         rvalid && !rready |=> $stable(rdata) && $stable(rresp))
         else $error("[SVA] AXIL2 %m: RDATA/RRESP changed while waiting for RREADY");
 
     // ---------------- AXIL3, AXIL4: no X/Z ----------------
-    a_axil3_ctrl_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil3_ctrl_known: assert property (@(posedge clk) disable iff (chk_off)
         !$isunknown({awvalid, awready, wvalid, wready, bvalid, bready,
                      arvalid, arready, rvalid, rready}))
         else $error("[SVA] AXIL3 %m: a VALID or READY is X/Z");
-    a_axil4_aw_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil4_aw_known: assert property (@(posedge clk) disable iff (chk_off)
         awvalid |-> !$isunknown(awaddr))
         else $error("[SVA] AXIL4 %m: AWADDR is X/Z while AWVALID is high");
-    a_axil4_w_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil4_w_known: assert property (@(posedge clk) disable iff (chk_off)
         wvalid |-> !$isunknown({wdata, wstrb}))
         else $error("[SVA] AXIL4 %m: WDATA/WSTRB is X/Z while WVALID is high");
-    a_axil4_b_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil4_b_known: assert property (@(posedge clk) disable iff (chk_off)
         bvalid |-> !$isunknown(bresp))
         else $error("[SVA] AXIL4 %m: BRESP is X/Z while BVALID is high");
-    a_axil4_ar_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil4_ar_known: assert property (@(posedge clk) disable iff (chk_off)
         arvalid |-> !$isunknown(araddr))
         else $error("[SVA] AXIL4 %m: ARADDR is X/Z while ARVALID is high");
-    a_axil4_r_known: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil4_r_known: assert property (@(posedge clk) disable iff (chk_off)
         rvalid |-> !$isunknown({rdata, rresp}))
         else $error("[SVA] AXIL4 %m: RDATA/RRESP is X/Z while RVALID is high");
 
@@ -124,18 +129,18 @@ module axil_protocol_sva #(
         end
     end
 
-    a_axil5_b_after_aw_w: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil5_b_after_aw_w: assert property (@(posedge clk) disable iff (chk_off)
         bvalid |-> aw_open > 0 && w_open > 0)
         else $error("[SVA] AXIL5 %m: BVALID without an accepted AW and W");
-    a_axil5_r_after_ar: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil5_r_after_ar: assert property (@(posedge clk) disable iff (chk_off)
         rvalid |-> ar_open > 0)
         else $error("[SVA] AXIL5 %m: RVALID without an accepted AR");
 
     // ---------------- AXIL6: legal responses ----------------
-    a_axil6_bresp: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil6_bresp: assert property (@(posedge clk) disable iff (chk_off)
         bvalid |-> bresp != EXOKAY)
         else $error("[SVA] AXIL6 %m: BRESP = EXOKAY");
-    a_axil6_rresp: assert property (@(posedge clk) disable iff (!rst_n)
+    a_axil6_rresp: assert property (@(posedge clk) disable iff (chk_off)
         rvalid |-> rresp != EXOKAY)
         else $error("[SVA] AXIL6 %m: RRESP = EXOKAY");
 
@@ -162,21 +167,21 @@ module axil_protocol_sva #(
             r_wait  <= (!rst_n || !rvalid  || rready)  ? 0 : r_wait  + 1;
         end
 
-        a_axil8_wait: assert property (@(posedge clk) disable iff (!rst_n)
+        a_axil8_wait: assert property (@(posedge clk) disable iff (chk_off)
             aw_wait < MAX_WAIT && w_wait < MAX_WAIT && b_wait < MAX_WAIT &&
             ar_wait < MAX_WAIT && r_wait < MAX_WAIT)
             else $error("[SVA] AXIL8 %m: a VALID waited %0d cycles for READY", MAX_WAIT);
     end
 
     // ---------------- Coverage ----------------
-    c_write:          cover property (@(posedge clk) disable iff (!rst_n) b_hs);
-    c_read:           cover property (@(posedge clk) disable iff (!rst_n) r_hs);
-    c_aw_before_w:    cover property (@(posedge clk) disable iff (!rst_n)
+    c_write:          cover property (@(posedge clk) disable iff (chk_off) b_hs);
+    c_read:           cover property (@(posedge clk) disable iff (chk_off) r_hs);
+    c_aw_before_w:    cover property (@(posedge clk) disable iff (chk_off)
         aw_hs && !w_hs && w_open == 0);
-    c_w_before_aw:    cover property (@(posedge clk) disable iff (!rst_n)
+    c_w_before_aw:    cover property (@(posedge clk) disable iff (chk_off)
         w_hs && !aw_hs && aw_open == 0);
-    c_b_backpressure: cover property (@(posedge clk) disable iff (!rst_n) bvalid && !bready);
-    c_r_backpressure: cover property (@(posedge clk) disable iff (!rst_n) rvalid && !rready);
-    c_error_resp:     cover property (@(posedge clk) disable iff (!rst_n)
+    c_b_backpressure: cover property (@(posedge clk) disable iff (chk_off) bvalid && !bready);
+    c_r_backpressure: cover property (@(posedge clk) disable iff (chk_off) rvalid && !rready);
+    c_error_resp:     cover property (@(posedge clk) disable iff (chk_off)
         (b_hs && bresp[1]) || (r_hs && rresp[1]));
 endmodule

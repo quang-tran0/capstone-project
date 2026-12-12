@@ -37,7 +37,7 @@ while read -r test runs opts; do
                "$status" "$test" "$seed" "$((SECONDS - start))" "$opts" "$log")
         echo "$line"; report+=("$line")
     done
-done < "$LIST"
+done < <(tr -d '\r' < "$LIST")   # tolerate CRLF list files
 
 {
     printf '%s\n' "${report[@]}"

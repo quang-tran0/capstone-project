@@ -38,10 +38,11 @@ superpowers/
 /.superpowers/
 .obsidian/
 
-:memory:.ses
-# Generated model calibration, reports, and tensor dumps
+# Generated model calibration, reports, and tensor dumps (model_quant is moving from sw/ to model/)
 sw/model_quant/outputs/*
 !sw/model_quant/outputs/.gitkeep
+model/model_quant/outputs/*
+!model/model_quant/outputs/.gitkeep
 
 # Python environments and caches
 .venv/

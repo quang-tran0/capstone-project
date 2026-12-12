@@ -76,7 +76,8 @@ make regress                                 # every entry of hw/sim/regress.lis
 make list                                    # available tests
 make lint-rtl                                # Icarus elaborates all of rtl.f together
 make check                                   # lint-rtl + regress
-make lint                                    # Verible, config/.rules.verible_lint
+make lint                                    # Verible on hw/rtl + hw/sva, config/.rules.verible_lint
+make lint-verilator                          # Verilator -Wall on hw/rtl, top tpu_top, config/verilator.vlt
 hw/sim/xsim_wave.sh <test> [--batch]         # Vivado xsim instead of QuestaSim
 ```
 

@@ -23,10 +23,15 @@
 *.hpp     text eol=lf
 *.S       text eol=lf
 *.s       text eol=lf
+*.ld      text eol=lf
 
 *.py      text eol=lf
 *.sh      text eol=lf
 *.tcl     text eol=lf
+
+# Windows scripts need CRLF to run under cmd.exe
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
 
 # ------------------------------------------------------------------
 # Build / configuration
@@ -36,6 +41,19 @@ Makefile  text eol=lf
 *.mk      text eol=lf
 *.f       text eol=lf
 *.vlt     text eol=lf
+*.list    text eol=lf
+*.xdc     text eol=lf
+*.rpt     text eol=lf
+*.txt     text eol=lf
+
+# Tool configuration (dotfiles have no extension to match on)
+.gitignore          text eol=lf
+.gitattributes      text eol=lf
+.editorconfig       text eol=lf
+.chktexrc           text eol=lf
+.rules.verible_lint text eol=lf
+.clang-format       text eol=lf
+.clang-tidy         text eol=lf
 
 *.yaml    text eol=lf
 *.yml     text eol=lf
@@ -46,6 +64,8 @@ Makefile  text eol=lf
 
 *.tex     text eol=lf
 *.sty     text eol=lf
+*.cls     text eol=lf
+*.bib     text eol=lf
 latexmkrc text eol=lf
 
 # ------------------------------------------------------------------
@@ -62,3 +82,16 @@ latexmkrc text eol=lf
 *.zip     binary
 *.tar     binary
 *.gz      binary
+
+# FPGA build outputs and model data (never diffed or merged as text)
+*.bit     binary
+*.bin     binary
+*.dcp     binary
+*.xsa     binary
+*.wdb     binary
+*.wlf     binary
+*.ucdb    binary
+*.npy     binary
+*.npz     binary
+*.onnx    binary
+*.safetensors binary
