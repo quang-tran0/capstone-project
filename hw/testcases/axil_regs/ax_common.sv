@@ -8,7 +8,8 @@
 bit ax_target = 0;
 
 localparam logic [5:0] AX_CTRL = 6'h00, AX_STATUS = 6'h04, AX_DIM_K = 6'h08, AX_DIM_MT = 6'h0C,
-                       AX_DIM_NT = 6'h10, AX_BATCH = 6'h14, AX_CYCLES = 6'h18, AX_VERSION_A = 6'h1C;
+                       AX_DIM_NT = 6'h10, AX_BATCH = 6'h14, AX_CYCLES = 6'h18, AX_VERSION_A = 6'h1C,
+                       AX_OP = 6'h20, AX_OP_LEN = 6'h24, AX_OP_ROWS = 6'h28;
 
 function automatic bit ax_awready_o(); return ax_target ? top_awready : ax_awready; endfunction
 function automatic bit ax_wready_o();  return ax_target ? top_wready  : ax_wready;  endfunction

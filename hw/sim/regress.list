@@ -139,9 +139,19 @@ gc_timing_test            1
 gc_kmax_test              1
 gc_random_test            2
 
+# ---- op_engine (stretch operators) ----
+oe_reset_test             1
+oe_vector_test            1
+oe_random_test            3
+oe_backpressure_test      2
+oe_throughput_test        1
+oe_proto_test             1
+oe_overflow_test          2
+
 # ---- tpu_top ----
 top_reset_test            1
 top_job_test              2
 top_vector_test           1
 top_proto_test            1
 top_soft_reset_test       1
+top_ops_test              2

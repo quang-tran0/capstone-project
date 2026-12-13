@@ -58,7 +58,9 @@ Table "Test plan" lists every test with the block it targets, the requirements i
 | T16 | `tpu_top` | job | Through AXI4-Lite and AXI4-Stream as the PS runs it: random jobs of every shape, weight job as two transfers, $\mathtt{BATCH} = 12$, overflow, `PROTO_ERR`, soft reset; 16 real MiniLM tiles of all job types as jobs, bit-exact vs. NumPy. | done |
 | T17 | board | sentence | 100 reference sentences: bit-exact vs. NumPy, cosine $\ge 0.998$ vs. PyTorch. | – |
 | T18 | `gemm_ctrl` | ctrl | GC1–GC8 in a harness of the real loader, buffers, tile and packer: random jobs vs. Eq. (job), `BATCH` up to 12, back-pressure, reset, $K = 1536$, tile period $K + 49$; 8 of 11 injected bugs caught, 3 equivalent. | done |
-| T19 | `axil_regs` | regs | AX1–AX8: reset values, fields, reserved bits, `wstrb`, writes while busy, START / SOFT_RESET pulses, irq, W1C flags, `CYCLES`, channel order and delays, random accesses vs. a model; 10 of 10 injected bugs caught. | done |
+| T19 | `axil_regs` | regs | AX1–AX8: reset values, fields, reserved bits, `wstrb`, writes while busy, START / SOFT_RESET pulses, irq, W1C flags, `CYCLES`, channel order and delays, random accesses vs. a model, including `OP`, `OP_LEN`, `OP_ROWS`; 10 of 10 injected bugs caught. | done |
+| T20 | `op_engine` and units | ops | OE1–OE7, RB1–RB6, QU1–QU6, SM1–SM6, LN1–LN7, GE1–GE4: rows exported from the golden model (`export_ops.py`) bit-exact for all four operators; random jobs, back-pressure, throughput bounds, `tlast` errors, overflow rows, reset; 7 of 9 injected bugs caught, 2 equivalent. | done |
+| T21 | `tpu_top` | ops | Operator jobs through AXI4-Lite and AXI4-Stream (`OP`, `OP_LEN`, `OP_ROWS`), `STATUS`, irq, `CYCLES`; switch back to a GEMM job; reserved `OP` ignored; `PROTO_ERR`, overflow; soft reset during an operator job. | done |
 
 ## Sign-off Criteria
 

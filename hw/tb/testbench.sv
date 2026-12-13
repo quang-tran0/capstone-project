@@ -411,6 +411,9 @@ module testbench;
     wire  [10:0]  ax_dim_k;
     wire  [3:0]   ax_dim_mt, ax_dim_batch;
     wire  [6:0]   ax_dim_nt;
+    wire  [2:0]   ax_op;
+    wire  [10:0]  ax_op_len;
+    wire  [15:0]  ax_op_rows;
 
     axil_regs #(.VERSION(AX_VERSION)) u_axil_regs (
         .clk(clk), .rst_n(ax_rst_n),
@@ -421,8 +424,29 @@ module testbench;
         .s_axil_arready(ax_arready), .s_axil_rdata(ax_rdata), .s_axil_rresp(ax_rresp),
         .s_axil_rvalid(ax_rvalid), .s_axil_rready(ax_rready),
         .start(ax_start), .soft_reset(ax_soft_reset), .dim_k(ax_dim_k), .dim_mt(ax_dim_mt),
-        .dim_nt(ax_dim_nt), .dim_batch(ax_dim_batch), .busy(ax_busy), .done(ax_done),
+        .dim_nt(ax_dim_nt), .dim_batch(ax_dim_batch),
+        .op(ax_op), .op_len(ax_op_len), .op_rows(ax_op_rows),
+        .busy(ax_busy), .done(ax_done),
         .overflow(ax_overflow), .proto_err(ax_proto_err), .irq(ax_irq)
+    );
+
+    // ---------------- op_engine ----------------
+    logic          oe_rst_n = 0, oe_start = 0, oe_tvalid = 0, oe_tlast = 0, oe_m_tready = 0;
+    logic [2:0]    oe_op = 0;
+    logic [10:0]   oe_len = 1;
+    logic [15:0]   oe_rows = 1;
+    logic [127:0]  oe_tdata = 0;
+    wire           oe_busy, oe_done, oe_overflow, oe_proto_err, oe_tready;
+    wire           oe_m_tvalid, oe_m_tlast;
+    wire  [127:0]  oe_m_tdata;
+
+    op_engine u_op_engine (
+        .clk(clk), .rst_n(oe_rst_n),
+        .start(oe_start), .op(oe_op), .len(oe_len), .rows(oe_rows),
+        .busy(oe_busy), .done(oe_done), .overflow(oe_overflow), .proto_err(oe_proto_err),
+        .s_tdata(oe_tdata), .s_tvalid(oe_tvalid), .s_tready(oe_tready), .s_tlast(oe_tlast),
+        .m_tdata(oe_m_tdata), .m_tvalid(oe_m_tvalid), .m_tready(oe_m_tready),
+        .m_tlast(oe_m_tlast)
     );
 
     // ---------------- tpu_top ----------------
