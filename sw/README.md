@@ -36,10 +36,21 @@ các ký tự.
 | Lệnh | Việc |
 |---|---|
 | `make -C sw run` | nạp bitstream và runner, self-test GEMM in ra UART |
+| `TPU_XSA=$PWD/hw/bd/out_ops/tpu_system.xsa make -C sw run` | như trên với bitstream có Operator Engine (`VERSION` 0x0002_0000): thêm self-test quantize, LayerNorm, softmax, GELU trên PL so bit-exact với `ops.c` (`src/op_job.c`) |
 | `python sw/host/rag_demo.py --check` | nhúng 10 đoạn mẫu và một câu hỏi, đo thời gian, so bit-exact với NumPy |
 | `python sw/host/check_model.py` | chạy mọi GEMM của một câu trên PL, so bit-exact |
 | `python sw/host/test_minilm.py` | chạy `minilm.c` trên laptop (PL giả lập), so bit-exact với NumPy |
 | `python sw/host/test_tokenizer.py` | so tokenizer C với HuggingFace |
+
+## Operator Engine (giai đoạn 2)
+
+Bitstream có Operator Engine dựng bằng
+`vivado -mode batch -source hw/bd/build_system.tcl -tclargs 200 8 ops` (trong `hw/bd/`), ra
+`hw/bd/out_ops/tpu_system.xsa` (không track trong git, dựng lại nếu thiếu). Biến môi trường
+`TPU_XSA` chọn bitstream này cho `make -C sw run` và các script trong `sw/host/` (qua
+`tpu_load` của `scripts/run_jtag.tcl`). Khi `VERSION` ≥ 0x0002_0000, runner chạy thêm
+`op_selftest()` lúc khởi động và ghi kết quả vào `mailbox.op_selftest` (0x40). Runner chưa
+dùng engine trong `minilm.c`: mọi phép phi tuyến của câu vẫn chạy trên PS.
 
 ## Tổ chức bộ nhớ DDR
 

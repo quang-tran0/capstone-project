@@ -1,7 +1,9 @@
 /* TPU runner for the KV260, bare metal on A53 core 0.
  *
  *   1. Self-test: random GEMM jobs of several shapes, packed and checked against the C
- *      reference of the job (bit exact), result on the UART (/dev/ttyUSB1, 115200).
+ *      reference of the job (bit exact), result on the UART (/dev/ttyUSB1, 115200). With a
+ *      bitstream that has the operator engine (VERSION >= 0x0002_0000), also random operator
+ *      jobs checked against ops.c (op_job.c).
  *   2. Mailbox loop: runs the jobs the host submits over JTAG (sw/include/mailbox.h), or
  *      embeds whole sentences: integer operators on the PS, GEMM jobs on the PL (minilm.c).
  *
@@ -16,6 +18,7 @@
 #include "gemm_job.h"
 #include "mailbox.h"
 #include "minilm.h"
+#include "op_job.h"
 #include "console.h"
 #include "tokenizer.h"
 #include "tpu.h"
@@ -357,10 +360,12 @@ int main(void) {
     dma_reset();
     tpu_soft_reset();
 
-    uint32_t failed = selftest();
+    uint32_t failed    = selftest();
+    uint32_t op_failed = version >= TPU_VERSION_OPS ? op_selftest() : 0xFFFFFFFFu;
 
     mb->version    = version;
-    mb->selftest   = failed;
+    mb->selftest    = failed;
+    mb->op_selftest = op_failed;
     mb->timer_freq = (uint32_t)timer_freq();
     mb->ack        = mb->seq;
     mb->cmd        = CMD_JOBS;

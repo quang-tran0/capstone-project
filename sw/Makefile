@@ -16,7 +16,7 @@ SIZE        := $(CROSS)size
 BUILD := build
 TARGET := $(BUILD)/tpu_runner.elf
 
-SRCS := src/startup.S src/main.c src/gemm_job.c src/libc.c src/mmu.c src/ops.c src/minilm.c src/tokenizer.c src/gemm_cpu.c \
+SRCS := src/startup.S src/main.c src/gemm_job.c src/op_job.c src/libc.c src/mmu.c src/ops.c src/minilm.c src/tokenizer.c src/gemm_cpu.c \
         src/console.c \
         drivers/tpu.c drivers/axi_dma.c drivers/uart.c
 OBJS := $(patsubst %,$(BUILD)/%.o,$(basename $(SRCS)))

@@ -15,6 +15,8 @@ set _tpu_sw_dir [file dirname [file dirname [file normalize [info script]]]]
 proc tpu_load {{xsa ""} {elf ""}} {
     global _tpu_sw_dir
     set root [file dirname $_tpu_sw_dir]
+    # TPU_XSA selects another build, e.g. hw/bd/out_ops/tpu_system.xsa (with the operator engine)
+    if {$xsa eq "" && [info exists ::env(TPU_XSA)]} { set xsa $::env(TPU_XSA) }
     if {$xsa eq ""} { set xsa "$root/hw/bd/out/tpu_system.xsa" }
     if {$elf eq ""} { set elf "$_tpu_sw_dir/build/tpu_runner.elf" }
     foreach f [list $xsa $elf] {

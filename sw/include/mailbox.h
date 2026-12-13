@@ -40,6 +40,8 @@ struct mailbox {
     uint32_t ticks_hi;   /* 0x34 */
     uint32_t timer_freq; /* 0x38  runner: generic timer frequency (Hz) */
     uint32_t cmd;        /* 0x3C  host: enum mailbox_cmd of this submission */
+    uint32_t op_selftest; /* 0x40  runner: operator self-test, 0 = pass, else failed jobs;
+                            0xFFFFFFFF = not run (bitstream without the operator engine) */
 };
 
 #endif
