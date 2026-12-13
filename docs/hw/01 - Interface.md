@@ -49,11 +49,11 @@ Table "Port list" lists the ports of the TPU top, grouped by interface. All inpu
 | `s_axil_awaddr`, `s_axil_araddr` | in | 6 | Byte address; bits [1:0] ignored. |
 | `s_axil_wdata`, `s_axil_rdata` | in / out | 32 | Write / read data. |
 | **AXI4-Stream slave, operands** | | | |
-| `s_axis_tdata` | in | 128 | ROW and COL packets ([Stream Format](02%20-%20Architecture.md#stream-format)); byte 0 = lane 0. |
+| `s_axis_tdata` | in | 128 | ROW and COL packets ([Stream Format](02%20-%20Architecture.md#stream-format)), or the rows of an operator job ([Operator Engine](op_engine.md#stream-format)); byte 0 = lane 0. |
 | `s_axis_tvalid`, `s_axis_tready` | in / out | 1 | Handshake. |
 | `s_axis_tlast` | in | 1 | End of the MM2S transfer; checked against the job dimensions. |
 | **AXI4-Stream master, results** | | | |
-| `m_axis_tdata` | out | 128 | Four int32 Q.16 results per beat. |
+| `m_axis_tdata` | out | 128 | Four int32 Q.16 results per beat; for an operator job, its output rows ([Operator Engine](op_engine.md#stream-format)). |
 | `m_axis_tvalid`, `m_axis_tready` | out / in | 1 | Handshake. |
 | `m_axis_tlast` | out | 1 | Last beat of the job. |
 | **Interrupt** | | | |
@@ -73,23 +73,25 @@ The TPU top is integrated in a Vivado block design together with the Zynq UltraS
 
 ## Top-level Structure
 
-The TPU top instantiates the blocks of figure "PL submodules of the TPU top" and wires them together as listed in table "`tpu_top` wiring". Apart from the datapath reset described below, it adds no logic of its own, so its behavior is entirely defined by the blocks of [Functional Description](00%20-%20Hardware%20Index.md).
+The TPU top instantiates the blocks of figure "PL submodules of the TPU top" and wires them together as listed in table "`tpu_top` wiring". Apart from the datapath reset described below, it adds no logic of its own except the switch between the GEMM datapath and the Operator Engine, so its behavior is entirely defined by the blocks of [Functional Description](00%20-%20Hardware%20Index.md).
 
 **Table: `tpu_top` wiring**
 
 | From | To |
 | --- | --- |
 | `s_axil_*`, `irq` | `axil_regs` ([AXI4-Lite Registers](axil_regs.md)) |
-| `start`, `dim_*` of `axil_regs` | `gemm_loader`, `gemm_ctrl`, `out_packer`, in the same cycle |
-| `s_axis_*` | `gemm_loader`; its write ports to `a_buffer` and `b_tile_buffer`, `a_ready` / `a_release` and the Row Table to `gemm_ctrl` |
+| `start`, `dim_*` of `axil_regs` | `gemm_loader`, `gemm_ctrl`, `out_packer`, in the same cycle, when `OP` = 0 |
+| `start`, `op`, `op_len`, `op_rows` of `axil_regs` | `op_engine` ([Operator Engine](op_engine.md)), when `OP` = 1..4; `START` with `OP` = 5..7 reaches neither datapath |
+| `s_axis_*` | `OP` = 0: `gemm_loader`; `OP` ≠ 0: `op_engine`. `OP` cannot change during a job. For `OP` = 0 `gemm_loader`; its write ports to `a_buffer` and `b_tile_buffer`, `a_ready` / `a_release` and the Row Table to `gemm_ctrl` |
 | Read ports of both buffers | Requests from `gemm_ctrl` (one `rd_req_valid`, one `rd_ready`, tag width 1); read data to `gemm_tile` `in_a` / `in_b` |
 | `gemm_ctrl` `cmd_*`, `in_valid` | `gemm_tile` |
-| `gemm_tile` `out_*` | `out_packer`; its stream is `m_axis_*` |
-| `gemm_ctrl` `busy`, `done` | `axil_regs`: `STATUS.BUSY`, `STATUS.DONE` |
-| `out_packer` `overflow` | `axil_regs`: `STATUS.OVERFLOW` |
-| `gemm_loader` `proto_err` | `axil_regs`: `STATUS.PROTO_ERR` |
+| `gemm_tile` `out_*` | `out_packer`; its stream is `m_axis_*` when `OP` = 0 |
+| `op_engine` `m_t*` | `m_axis_*` when `OP` ≠ 0 |
+| `gemm_ctrl` `busy`, `done`; `op_engine` `busy`, `done` | `axil_regs`: `STATUS.BUSY`, `STATUS.DONE` (OR of both) |
+| `out_packer` `overflow`; `op_engine` `overflow` | `axil_regs`: `STATUS.OVERFLOW` (OR of both) |
+| `gemm_loader` `proto_err`; `op_engine` `proto_err` | `axil_regs`: `STATUS.PROTO_ERR` (OR of both levels) |
 
-**Reset.** The system reset `rst_n` resets the whole module. The soft reset `CTRL.SOFT_RESET`, in contrast, resets only the datapath: the loader, the read pipelines and bank state of the buffers, the controller, the tile and the packer. The registers, including the dimensions and `IRQ_EN`, keep their values, and `STATUS.BUSY` falls. This lets the software abort a job without reprogramming the accelerator. The datapath reset is formed as $\mathtt{rst\_n} \wedge \neg\mathtt{soft\_reset}$ and passes through one register, so it reaches the datapath one cycle after either source and drives its large fan-out from a flip-flop.
+**Reset.** The system reset `rst_n` resets the whole module. The soft reset `CTRL.SOFT_RESET`, in contrast, resets only the datapath: the loader, the read pipelines and bank state of the buffers, the controller, the tile, the packer and the Operator Engine. The registers, including the dimensions and `IRQ_EN`, keep their values, and `STATUS.BUSY` falls. This lets the software abort a job without reprogramming the accelerator. The datapath reset is formed as $\mathtt{rst\_n} \wedge \neg\mathtt{soft\_reset}$ and passes through one register, so it reaches the datapath one cycle after either source and drives its large fan-out from a flip-flop.
 
 **Verification.** The tests in `hw/testcases/tpu_top/` drive the TPU top in the same way as the PS does ([Running One Job](04%20-%20Programming%20Model.md#running-one-job)): they write the job registers through AXI4-Lite, send the input stream, and read `STATUS` and `CYCLES` after `irq` (T16). The tests cover random jobs of every shape, including a weight job sent as two transfers, batched heads with $\mathtt{BATCH} = 12$ and overflowing fields. They also run the 16 real MiniLM tiles of [GEMM Tile](gemm_tile.md) as complete jobs, bit-exact against NumPy, as well as `tlast` errors (`PROTO_ERR` is set while the results remain complete) and a soft reset in the middle of a job. To check that the tests are sensitive to wiring errors, bugs were injected into the TPU top (the soft reset left unconnected, the overflow or `proto_err` signal left open, the lanes reversed); all of them are caught.
 

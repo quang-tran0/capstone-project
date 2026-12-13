@@ -28,8 +28,11 @@ Table "Register map summary" summarizes the register map. The following sections
 | `0x14` | `BATCH` | RW | `0x0000_0000` | Sub-jobs in this job |
 | `0x18` | `CYCLES` | RO | `0x0000_0000` | Cycles of the last job |
 | `0x1C` | `VERSION` | RO | build ID | Build identifier |
+| `0x20` | `OP` | RW | `0x0000_0000` | Job type: GEMM or one of the operators |
+| `0x24` | `OP_LEN` | RW | `0x0000_0000` | Row length of an operator job |
+| `0x28` | `OP_ROWS` | RW | `0x0000_0000` | Rows of an operator job |
 
-The dimension registers can be written only while `STATUS.BUSY` = 0, so that a running job always sees consistent dimensions. Every access receives an OKAY response; unmapped addresses read as 0 and ignore writes. The registers are implemented by `axil_regs` ([AXI4-Lite Registers](axil_regs.md)).
+The dimension registers and the operator registers can be written only while `STATUS.BUSY` = 0, so that a running job always sees consistent dimensions. Every access receives an OKAY response; unmapped addresses read as 0 and ignore writes. The registers are implemented by `axil_regs` ([AXI4-Lite Registers](axil_regs.md)).
 
 ## CTRL – Control Register (`0x00`)
 
@@ -40,7 +43,7 @@ The control register starts a job, aborts it, and enables the interrupt.
 | 31:3 | – | RO | 0 | Reserved. |
 | 2 | `IRQ_EN` | RW | 0 | 1 = drive `irq` while `STATUS.DONE` = 1. |
 | 1 | `SOFT_RESET` | RW | 0 | Write 1 to abort the job and reset the datapath. Self-clearing. |
-| 0 | `START` | RW | 0 | Write 1 to start a job with the current dimension registers. Ignored while busy. Self-clearing. |
+| 0 | `START` | RW | 0 | Write 1 to start a job with the current dimension registers (`OP` = 0) or operator registers (`OP` = 1..4). Ignored while busy or when `OP` is reserved. Self-clearing. |
 
 ## STATUS – Status Register (`0x04`)
 
@@ -50,7 +53,7 @@ The status register reports whether a job is running and whether it has complete
 | --- | --- | --- | --- | --- |
 | 31:4 | – | RO | 0 | Reserved. |
 | 3 | `PROTO_ERR` | W1C | 0 | `s_axis_tlast` was not where the job dimensions put it. |
-| 2 | `OVERFLOW` | W1C | 0 | A result did not fit 32 bits. |
+| 2 | `OVERFLOW` | W1C | 0 | A result did not fit 32 bits (GEMM, LAYERNORM), or no scale fits a row (QUANT). |
 | 1 | `DONE` | W1C | 0 | The last job has completed. `irq` = `DONE` $\wedge$ `CTRL.IRQ_EN`. |
 | 0 | `BUSY` | RO | 0 | A job is running. |
 
@@ -77,4 +80,16 @@ All other bits of these registers are reserved.
 
 ## CYCLES and VERSION (`0x18`, `0x1C`)
 
-`CYCLES` counts the `clk` cycles from `CTRL.START` to `STATUS.DONE` of the last job and holds its value until the next start. It allows the software to measure the duration of every job on the board without an external timer. `VERSION` is the `VERSION` parameter of `tpu_top`, set when the bitstream is built; `0x0001_0000` by default  (TBD: format). 
+`CYCLES` counts the `clk` cycles from `CTRL.START` to `STATUS.DONE` of the last job and holds its value until the next start. It allows the software to measure the duration of every job on the board without an external timer. `VERSION` is the `VERSION` parameter of `tpu_top`, set when the bitstream is built; `0x0002_0000` by default since the Operator Engine was added (`0x0001_0000` before; TBD: format).
+
+## OP, OP_LEN, OP_ROWS – Operator Job (`0x20`–`0x28`)
+
+These registers select the job type and give the size of an operator job ([Operator Engine](op_engine.md)). With `OP` = 0 (the reset value) every job is a GEMM job, as before, and the other two registers are ignored.
+
+| Bits | Field | Access | Reset | Description |
+| --- | --- | --- | --- | --- |
+| 2:0 | `OP.OP` | RW | 0 | 0 GEMM, 1 QUANT, 2 LAYERNORM, 3 SOFTMAX, 4 GELU; 5–7 reserved (`START` is ignored). |
+| 10:0 | `OP_LEN.LEN` | RW | 0 | Row length $L$: 1..1536 (QUANT, SOFTMAX, GELU), 1..384 (LAYERNORM). |
+| 15:0 | `OP_ROWS.ROWS` | RW | 0 | Rows $R$, 1..65535. |
+
+All other bits of these registers are reserved. 

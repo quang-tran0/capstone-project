@@ -49,6 +49,18 @@ Every matrix product of the model is executed as one job ([The GEMM Job](02%20-%
 
 An encoder layer consists of 6 jobs (QKV, score, context, attention dense, FFN1 and FFN2), so one sentence requires 72 jobs.
 
+## Running One Operator Job
+
+With the [Operator Engine](op_engine.md), the nonlinear operators can run in the PL as *operator jobs* instead of on the PS. A job applies one operator to $R$ rows of $L$ elements:
+
+1. Write the input rows into `in`, four int32 per 16 bytes, each row padded to a multiple of 16 bytes. For `LAYERNORM`, write first the $\lceil L/4\rceil$ beats of $G = \gamma\sqrt{L}$ (Q.10) and the $\lceil L/4\rceil$ beats of $\beta$ (Q.16), which can stay in memory next to the weight blob.
+2. Write `OP`, `OP_LEN`, `OP_ROWS`; then `CTRL.START` = 1.
+3. Start the S2MM transfer into `out` (size from table "Operator streams") and the MM2S transfer of `in`.
+4. Wait for `STATUS.DONE` and clear it; check `STATUS.OVERFLOW` and `STATUS.PROTO_ERR`.
+5. Read the output rows. For `QUANT`, each row ends with its scale $\{m, n\}$; for `SOFTMAX`, with $E$ and the row fields $m$, $n$ of $1/(127E)$, ready for the following context job ($m^{row} = m$, $s^{row} = n - 16$).
+
+Since the results of a GEMM job are already rows of Q.16 values, the output buffer of one job can be streamed back as the input of an operator job (and an operator output as the input of a GEMM job once it is framed as ROW packets), so that the data stays in the DMA buffers. Write `OP` = 0 before the next GEMM job.
+
 ## One Sentence End to End
 
 > Figure omitted (MVP flow for one sentence (PL jobs shaded)); the TikZ source is in git history (`docs/draft/figures/`).
