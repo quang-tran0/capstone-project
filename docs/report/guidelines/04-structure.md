@@ -17,7 +17,7 @@ commit `95bce58`); cột "Lấy từ" ghi nguồn hiện tại.
 | 6 Verification and Evaluation (`06-evaluation.tex`) | Phương pháp kiểm chứng, độ chính xác, timing và tài nguyên, hiệu năng, thảo luận | `docs/hw/05 - Verification Plan.md`, `model/report.md`, `hw/synth/reports/` |
 | 7 Conclusion (`07-conclusion.tex`) | Tóm tắt, hạn chế, hướng phát triển | Viết mới. `docs/hw/06 - Open Issues.md` là nguồn cho Limitations và Future Work. |
 | Phụ lục A Register Map (`appendix/a-register-map.tex`) | Bảng thanh ghi và các field | `docs/hw/03 - Register Map.md` |
-| Phụ lục B Test Plan (`appendix/b-test-plan.tex`) | Toàn bộ test T01–T19, yêu cầu được kiểm, trạng thái | `docs/hw/05 - Verification Plan.md` |
+| Phụ lục B Test Plan (`appendix/b-test-plan.tex`) | Toàn bộ test T01–T21, yêu cầu được kiểm, trạng thái | `docs/hw/05 - Verification Plan.md` |
 
 ## Mức chi tiết
 

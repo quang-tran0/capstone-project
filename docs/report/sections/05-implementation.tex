@@ -55,8 +55,8 @@ with their inputs and expected outputs, as test vectors for the \ac{rtl}.
 
 \section{RTL Modules}\label{sec:impl-rtl}
 
-The \ac{pl} core is written in synthesizable SystemVerilog and consists of the fourteen modules of
-\cref{tab:modules}. All modules follow the same conventions: one clock, a synchronous active-low
+The \ac{pl} core is written in synthesizable SystemVerilog and consists of the twenty-two modules of
+\cref{tab:modules}; the last eight form the Operator Engine of the second phase. All modules follow the same conventions: one clock, a synchronous active-low
 reset \sig{rst_n}, explicitly signed arithmetic, and valid/ready handshakes between blocks. Control
 registers and valid bits are reset, whereas wide datapath registers, such as forwarded operands and
 memory contents, are deliberately not reset; their content is never used while the matching valid
@@ -86,6 +86,15 @@ bit is 0, and omitting the reset allows the tools to map them to \acs{dsp}, \acs
     \module{gemm_ctrl}      & \file{ctrl/gemm_ctrl.sv}      & Tile loops, buffer reads, tile commands.\\
     \module{axil_regs}      & \file{axi/axil_regs.sv}       & AXI4-Lite register file and interrupt.\\
     \module{tpu_top}        & \file{top/tpu_top.sv}         & The whole \acs{pl} core.\\
+    \midrule
+    \module{op_row_buffer}  & \file{ops/op_row_buffer.sv}   & Ping-pong row store with row statistics.\\
+    \module{quant_unit}     & \file{ops/quant_unit.sv}      & Per-row INT8 quantization.\\
+    \module{softmax_unit}   & \file{ops/softmax_unit.sv}    & Integer softmax and $1/(127E)$.\\
+    \module{recip_unit}     & \file{ops/recip_unit.sv}      & Reciprocal as a scale $m\cdot2^{-n}$.\\
+    \module{layernorm_unit} & \file{ops/layernorm_unit.sv}  & Integer LayerNorm.\\
+    \module{rsqrt_unit}     & \file{ops/rsqrt_unit.sv}      & $1/\sqrt{x}$ as a scale $m\cdot2^{-n}$.\\
+    \module{gelu_unit}      & \file{ops/gelu_unit.sv}       & \acs{gelu}, four values per cycle.\\
+    \module{op_engine}      & \file{ops/op_engine.sv}       & Operator jobs: stream routing and framing.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -381,15 +390,17 @@ command every $K + 49$ cycles, so the GEMM Tile never waits for it. It uses 135 
 \subsection{AXI4-Lite Registers and TPU Top}\label{sec:impl-top}
 
 The AXI4-Lite register file is the only path through which the software controls the accelerator.
-It holds the eight registers of \cref{app:registers}: the control register, which starts or aborts
-a job and enables the interrupt; the status register, with sticky flags for job completion, result
-overflow and stream protocol errors; the four job dimensions; a cycle counter that measures the
-length of the last job; and a version register. It accepts the write address and the write data in
+It holds the eleven registers of \cref{app:registers}: the control register, which starts or
+aborts a job and enables the interrupt; the status register, with sticky flags for job completion,
+result overflow and stream protocol errors; the four job dimensions; a cycle counter that measures
+the length of the last job; a version register; and the three registers of an operator job
+(\cref{sec:impl-ops}). It accepts the write address and the write data in
 either order, refuses to change the dimensions while a job is running, and drives the interrupt
 while \reg{STATUS.DONE} and \reg{CTRL.IRQ_EN} are both set. It uses 75 \acp{lut} and 118 \acp{ff}.
 
 The TPU top instantiates all blocks and wires them together; its ports are shown in
-\cref{fig:ports}. Apart from the datapath reset, it adds no logic of its own. The system reset
+\cref{fig:ports}. Apart from the datapath reset and the switch of the two streams between the
+\ac{gemm} datapath and the Operator Engine, it adds no logic of its own. The system reset
 \sig{rst_n} resets the whole core, whereas the soft reset \reg{CTRL.SOFT_RESET} resets only the
 datapath and leaves the registers unchanged, which lets the software abort a job without
 reprogramming the accelerator. The datapath reset is registered once, so that its large fan-out is
@@ -402,9 +413,93 @@ driven from a flip-flop.
   \label{fig:ports}
 \end{figure}
 
-Placed and routed as a whole, the TPU top meets the \SI{200}{\mega\hertz} target with a \ac{wns}
-of \SI{0.490}{\nano\second} and uses 14\,011 \acp{lut}, 13\,060 \acp{ff}, 304 \ac{dsp} slices and
-8 \ac{uram} blocks (\cref{sec:eval-timing}).
+Placed and routed as a whole, the TPU top with the Operator Engine of \cref{sec:impl-ops} meets
+the \SI{200}{\mega\hertz} target with a \ac{wns} of \SI{0.459}{\nano\second} and uses 20\,569
+\acp{lut}, 18\,217 \acp{ff}, 355 \ac{dsp} slices, 15.5 \ac{bram} tiles and 8 \ac{uram} blocks
+(\cref{sec:eval-timing}).
+
+% -------------------------------------------------------------------
+\subsection{Operator Engine}\label{sec:impl-ops}
+
+The Operator Engine is the stretch goal of \cref{sec:design-partitioning}: it executes the four
+nonlinear operators of the encoder in the \ac{pl}. Each operator is a direct hardware translation
+of the function of the golden model that defines it, and therefore of the C operator that runs on
+the \ac{ps} (\cref{sec:impl-sw-ops}); the results are bit-exact with both. The engine runs
+\emph{operator jobs}: the register \reg{OP} selects the operator, \reg{OP_LEN} the length $L$ of a
+row and \reg{OP_ROWS} the number of rows, and \reg{CTRL.START} launches the job exactly as for a
+\ac{gemm} job. The TPU top switches the two AXI4-Stream ports between the \ac{gemm} datapath and
+the engine according to \reg{OP}, which cannot change while a job runs.
+
+\paragraph{Stream format.} Rows travel as 128-bit beats of four 32-bit lanes, so that a row of $L$
+values takes $\lceil L/4\rceil$ beats and lanes past its end are ignored. \Cref{tab:op-streams}
+summarizes what each operator returns. Quantization and softmax pack their INT8 codes sixteen per
+beat and close each row with a \emph{trailer} beat. The trailer of the quantization carries the
+scale $m\cdot2^{-n}$ of the row; the trailer of the softmax carries the row total $E$ and the
+reciprocal $1/(127E) = m\cdot2^{-n}$, which are exactly the row fields of the following context
+job. A LayerNorm job starts with the two parameter vectors of the layer: $\gamma\sqrt{L}$, into which
+the golden model folds the factor $\sqrt{L}$ of its normalization, and $\beta$.
+
+\begin{table}[H]
+  \centering
+  \caption{Operator jobs}
+  \label{tab:op-streams}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{\reg{OP}} & \textbf{Golden model} & \textbf{Output per row}\\
+    \midrule
+    1 Quantize  & \texttt{quantize}               & $\lceil L/16\rceil$ beats of INT8 codes, trailer $\{m, n\}$\\
+    2 LayerNorm & \texttt{IntLayerNorm.normalize} & $\lceil L/4\rceil$ beats of \qf{16} values\\
+    3 Softmax   & \texttt{softmax\_fixed}, \texttt{reciprocal\_fixed} & $\lceil L/16\rceil$ beats of codes in $[0,127]$, trailer $\{E, m, n\}$\\
+    4 \acs{gelu} & \texttt{gelu\_fixed}           & $\lceil L/4\rceil$ beats of \qf{16} values\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Structure.} \Cref{fig:op-engine} shows the engine. An input router sends the beats of
+the job to the unit of the selected operator, and an output select returns that unit's output
+\ac{fifo}; counters of beats and rows check \sig{s_axis_tlast}, place \sig{m_axis_tlast} on the
+last beat and end the job. Quantization, LayerNorm and softmax need a property of the whole row
+(its peak, its mean and norm, its maximum) before they can produce the first result, so each of
+them stores the row in a ping-pong row buffer in \ac{bram}. While a row is written, the
+buffer computes the sum, the maximum and the minimum of its valid lanes; the next row is loaded
+into the other bank while the operator reads the current one. Every unit writes its results into
+an output \ac{fifo} through a credit counter, so its pipeline never has to stop under
+back-pressure.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/op_engine_structure}
+  \caption{Operator Engine. Solid: data; dotted: control.}
+  \label{fig:op-engine}
+\end{figure}
+
+\paragraph{Operators.} The quantization unit derives the scale of a row from its peak
+$p = \max(\max x, -\min x)$, given by the row buffer: with $s = 132105\,p$, the exponent $n$ is the
+largest value in $[0,31]$ for which $s \le 127\cdot2^{40-n}$, found by 32 comparisons in parallel,
+and $m = \lceil s/2^{40-n}\rceil$; a 128-entry table supplies $2^{22}/m$, so the codes need one
+multiplication and one rounding shift per value instead of a division. The scale of the next row
+is computed while the current row is read. The softmax unit computes $2^{-w}$ with
+$w = t\log_2 e$ for the distance $t$ of each score below the row maximum, from a 257-entry table
+and a shift; clamping $t$ to 16 in \qf{16} leaves every result unchanged and keeps the product in
+one \ac{dsp} slice. At the end of the row a reciprocal unit computes $1/(127E)$ with a 256-entry
+table and one Newton step. The LayerNorm unit centers the row exactly with $d_i = Lx_i - \sum x$,
+takes the maximum of $|d_i|$ from the row statistics without an extra pass, then reads the row
+twice: once to accumulate $\sum e_i^2$, once, after a reciprocal square root with a 768-entry table
+and one Newton step, to compute the outputs. The \ac{gelu} unit converts four values per cycle with
+a 1024-entry table of the normal distribution function $\Phi$. All five tables are generated from
+the golden model into \file{hw/rtl/ops/ops_lut_pkg.sv}, so that the hardware and the model share
+one source for every constant.
+
+\paragraph{Results.} Each unit accepts one input beat per cycle within a row. With the streams never
+stalled, the simulation measures 96.5 cycles per row of 384 values for \ac{gelu}, 36.7 cycles per
+row of 128 scores for the softmax, about 394 cycles per row of 1536 values for the quantization
+and 269.5 cycles per row of 384 values for the LayerNorm, which reads each row twice. Short rows
+of the quantization (32 values, 15.3 cycles) are limited by the two banks of the row buffer,
+which must hold a row during its load, its scale computation and its pass. Placed and routed as a
+block, the engine meets \SI{200}{\mega\hertz} with a \ac{wns} of \SI{0.519}{\nano\second} and uses 6\,383
+\acp{lut}, 4\,507 \acp{ff}, 51 \ac{dsp} slices and 15.5 \ac{bram} tiles
+(\cref{sec:eval-timing}).
 
 \section{Software}\label{sec:impl-software}
 
@@ -525,7 +620,9 @@ with the golden model sentence by sentence (\cref{sec:eval-system}).
 For the comparison of \cref{sec:eval-performance}, the runner can also execute the \ac{gemm} jobs on
 the \ac{cpu}: a C function reads the same streams and computes the same results, with the
 multiply-accumulate vectorized for the Arm \ac{simd} unit (NEON) by the compiler. It is likewise
-bit-exact (\file{sw/results/test_minilm_cpu_gemm.txt}).
+bit-exact (\file{sw/results/test_minilm_cpu_gemm.txt}). With a bitstream that contains the Operator Engine, the runner also
+starts operator jobs of all four kinds at start-up and compares their results with these C
+operators (\file{sw/src/op_job.c}); this self-test has not yet been run on the board.
 
 \subsection{Tokenizer and Question Console}\label{sec:impl-sw-console}
 

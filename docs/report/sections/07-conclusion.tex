@@ -22,6 +22,10 @@ operators. The work makes the following contributions.
         \ac{ps} and an AXI \ac{dma}. The complete design meets \SI{200}{\mega\hertz} after place and
         route with \SI{0.240}{\nano\second} of setup slack and uses \SI{16.2}{\percent} of the
         \acp{lut} and \SI{24.4}{\percent} of the \ac{dsp} slices of the device.
+  \item An Operator Engine in the \ac{pl} that executes quantization, LayerNorm, softmax and
+        \ac{gelu} as operator jobs over the same interfaces, bit-exact with the golden model in
+        simulation. With the engine, the core still meets \SI{200}{\mega\hertz} after place and
+        route, with \SI{0.459}{\nano\second} of setup slack.
   \item Bare-metal software that runs the complete model on the board, with every integer operator
         of the golden model in C, the tokenizer of the model, and a console that answers questions
         against a document stored on the board.
@@ -58,6 +62,12 @@ The results above are subject to the following limitations.
         not proven for every script.
   \item \textbf{Unit tests of the \ac{pe}.} The dedicated tests of the \ac{pe} (T01 to T05) are still
         in progress, although the \ac{pe} is exercised by every test of the blocks that contain it.
+  \item \textbf{Operator Engine not yet on the board.} The engine is verified in simulation and
+        meets timing after place and route, and the runner contains a self-test that checks operator
+        jobs against its C operators at start-up; but it does not use the engine for sentences yet,
+        and every
+        measurement of this report was made with the bitstream of the first phase, which does not
+        contain it. Its benefit for the latency of a sentence is therefore an estimate.
   \item \textbf{Tile overhead.} Filling and draining the array cost 49 cycles per tile, so the
         array reaches only part of its peak throughput (\cref{sec:eval-performance}).
 \end{itemize}
@@ -100,7 +110,8 @@ are to be confirmed on the board.
         Target: most of the 49 cycles of overhead per tile recovered.\\
     6 & Nonlinear operators in the \ac{pl} & The stretch goal of the project: softmax, LayerNorm,
         \ac{gelu} and quantization, which use only integer operations and lookup tables, moved into
-        the \ac{pl} next to the \ac{gemm} engine, so that whole layers run without the \ac{ps}.\\
+        the \ac{pl}. Hardware done (\cref{sec:impl-ops}); left: use it from the runner and measure it
+        on the board.\\
     7 & Evaluation & The fixed set of 100 sentences of Q6, and the error of long sentences: locate in
         the golden model the operator whose error grows with length (candidates are the softmax
         probabilities in INT8 and the quantization of long rows) and widen it; retrieval quality on a larger document
@@ -113,8 +124,14 @@ are to be confirmed on the board.
 \end{table}
 
 \Cref{tab:phase2-milestones} groups the work packages into milestones. Packages 2 and 3 come first
-because they address the measured bottleneck and need no change to the hardware; package 6 changes
-the \ac{pl} and is undertaken only once the software has shown how much time is left to gain.
+because they address the measured bottleneck and need no change to the hardware. The hardware of
+package 6 was completed first, at the start of the phase, so that its integration can be weighed
+against the software optimizations of packages 2 and 3 on measured numbers. From the cycle counts
+of \cref{sec:impl-ops}, the operators of one layer of a 128-token sentence take about
+\SI{1.6}{\milli\second} in the engine (about \num{324000} cycles), compared with the
+\SI{319}{\milli\second} of \ac{ps} work for a whole 127-token sentence today (12 layers). This
+is an estimate from the simulated cycle counts; it excludes the set-up of the \ac{dma} transfers
+and the moves of the data between jobs.
 \note{Add the dates of the phase-2 milestones once the schedule of the thesis semester is fixed.}
 
 \begin{table}[H]
@@ -129,7 +146,8 @@ the \ac{pl} and is undertaken only once the software has shown how much time is 
     M1 & 1, 7 (Q6 set) & Stand-alone demonstrator; accuracy requirement checked on 100 sentences.\\
     M2 & 2, 3         & Faster software on the \ac{ps}; latency of the benchmark sentences measured again.\\
     M3 & 4, 5, 8      & Linux and PYNQ flow; overlapping tiles; completed verification.\\
-    M4 & 6, 7         & Nonlinear operators in the \ac{pl}; final evaluation including power.\\
+    M4 & 6, 7         & Nonlinear operators in the \ac{pl} used by the software and measured on
+                        the board (hardware done); final evaluation including power.\\
     \bottomrule
   \end{tabularx}
 \end{table}

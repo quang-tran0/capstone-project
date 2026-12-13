@@ -1,0 +1,53 @@
+% Operator Engine structure (hw/rtl/ops/op_engine.sv). Solid: data; dotted: control.
+% Grid: columns cR (input router), cB (row buffer), cU (operator pipeline), cF (output FIFO),
+% cS (output select); rows rQ, rL, rS, rG (one per operator) and rC (job counters).
+% Fan-out and fan-in use one trunk each (xI, xO) with dots on the T junctions.
+\begin{tikzpicture}[x=1mm, y=1mm]
+  \def\cR{6}  \def\cB{33} \def\cU{64} \def\cF{93} \def\cS{118}
+  \def\rQ{0}  \def\rL{-14} \def\rS{-28} \def\rG{-42} \def\rC{-60} \def\rM{-21}
+  \def\xI{19} \def\xO{106}
+
+  \draw[dashed, rounded corners=4pt] (-5, 9) rectangle (129, -68);
+  \node[grouplabel] at (-4, 8.5) {Operator Engine};
+
+  \node[blk, minimum width=16mm, minimum height=50mm] (rt) at (\cR,\rM) {Input\\Router};
+  \node[blk, minimum width=16mm, minimum height=50mm] (os) at (\cS,\rM) {Output\\Select};
+
+  \foreach \r/\nm/\pipe in {\rQ/q/{Quantize\bdetail{scale, codes, pack}},
+                            \rL/l/{LayerNorm\bdetail{two passes, rsqrt}},
+                            \rS/s/{Softmax\bdetail{$2^{-w}$, pack, $1/(127E)$}}} {
+    \node[mem, minimum width=22mm] (b\nm) at (\cB,\r) {Row Buffer};
+    \node[blk, minimum width=30mm] (u\nm) at (\cU,\r) {\pipe};
+    \node[mem, minimum width=16mm] (f\nm) at (\cF,\r) {FIFO};
+    \draw[->] (b\nm) -- (u\nm);
+    \draw[->] (u\nm) -- (f\nm);
+  }
+  \node[blk, minimum width=30mm] (ug) at (\cU,\rG) {GELU\bdetail{4 lanes, $\Phi$ table}};
+  \node[mem, minimum width=16mm] (fg) at (\cF,\rG) {FIFO};
+  \draw[->] (ug) -- (fg);
+
+  % fan-out from the router: one trunk, four branches
+  \draw (rt.east) -- (\xI,\rM);
+  \draw (\xI,\rQ) -- (\xI,\rG);
+  \foreach \r/\nm in {\rQ/q, \rL/l, \rS/s} \draw[->] (\xI,\r) -- (b\nm.west);
+  \draw[->] (\xI,\rG) -- (ug.west);
+  \foreach \r in {\rL, \rS, \rM} \fill (\xI,\r) circle (0.6);
+
+  % fan-in to the output select
+  \foreach \r/\nm in {\rQ/q, \rL/l, \rS/s, \rG/g} \draw (f\nm.east) -- (\xO,\r);
+  \draw (\xO,\rQ) -- (\xO,\rG);
+  \draw[->] (\xO,\rM) -- (os.west);
+  \foreach \r in {\rL, \rS, \rM} \fill (\xO,\r) circle (0.6);
+
+  % job counters
+  \node[blk, minimum width=40mm] (cnt) at ({(\cB+\cU)/2},\rC) {Job Counters\bdetail{beats, rows, OP}};
+  \draw[->, densely dotted] (cnt.west) -| node[pos=0.75, left, lbl] {route} (rt.south);
+  \draw[->, densely dotted] (cnt.east) -| node[pos=0.75, left, lbl] {tlast, done} (os.south);
+
+  % streams
+  % stream labels outside the group border
+  \draw[->] (-15.5,\rM) -- (rt.west);
+  \node[lbl, anchor=south east] at (-5.5,\rM+0.5) {s\_axis};
+  \draw[->] (os.east) -- (139.5,\rM);
+  \node[lbl, anchor=south west] at (129.5,\rM+0.5) {m\_axis};
+\end{tikzpicture}

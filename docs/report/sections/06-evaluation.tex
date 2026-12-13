@@ -60,6 +60,7 @@ requirements covered by each test, is given in \cref{app:testplan}.
     T15 & loader, packer & Beat destinations, sub-jobs, \sig{tlast} errors; beat order, jobs up to 9\,216 tiles & passed\\
     T16 & \module{tpu_top} & Complete jobs over AXI4-Lite and AXI4-Stream; 16 real MiniLM tiles as jobs & passed\\
     T18, T19 & controller, registers & Random jobs in a harness of the real blocks; register model & passed\\
+    T20, T21 & Operator Engine & Rows exported from the golden model, bit-exact for all four operators; random jobs, back-pressure, \sig{tlast} errors, overflow; operator jobs through \module{tpu_top} & passed\\
     T17 & board & Whole sentences, bit-exact vs.\ NumPy and cosine vs.\ PyTorch & partly passed\\
     \bottomrule
   \end{tabularx}
@@ -75,7 +76,20 @@ busy, clear winning over set, or a cycle counter off by one), as are all wiring 
 the TPU top (an unconnected soft reset, an open overflow or protocol-error signal, reversed
 lanes). Of 11 bugs injected into the GEMM Controller, 8 are caught; the other 3 remove redundant
 conditions whose absence cannot change the behavior, because the stream order of the loader and
-the handshake of the GEMM Tile already guarantee them.
+the handshake of the GEMM Tile already guarantee them. Of 9 bugs injected into the Operator Engine (rounding constants, a
+missing padding mask, a wrong exponent of the reciprocal, an off-by-one shift of the quantization,
+a weakened \sig{tlast} check, among others), the 7 that change a result are caught; the other 2 are
+equivalent: a LayerNorm path for constant rows that the arithmetic already makes redundant, and the
+last entry of the $\Phi$ table, which equals the one before it.
+
+\paragraph{Operator Engine.} The four operators are checked against the golden model directly:
+\file{model/numpy/export_ops.py} runs random rows through the functions of the golden model,
+including zero rows, constant rows, outliers and the whole int32 range, and the tests compare every
+output of the engine with the NumPy result and with an independent SystemVerilog model of each
+operator. On 913 \ac{gelu} values, 60 quantized rows and 60 softmax rows of 1 to 1536 values, and
+56 LayerNorm rows of 2 to 384 values, no output differs. These rows are synthetic, in the value
+ranges of the model; real activations from the model on the board have not yet been run through
+the engine.
 
 \section{Accuracy}\label{sec:eval-accuracy}
 
@@ -172,7 +186,8 @@ registers the ports. The reports of every block are kept in \file{hw/synth/repor
 results are timing checks for the target device; they do not replace a test on the board.
 
 \paragraph{Results by block.} \Cref{tab:impl-blocks} lists the timing and the resources of every
-block after place and route. Every block meets the \SI{200}{\mega\hertz} target with positive setup
+block after place and route; the second group of rows is the Operator Engine, and the
+\module{tpu_top} row is the core with the engine. Every block meets the \SI{200}{\mega\hertz} target with positive setup
 and hold slack and no pulse-width violation.
 
 \begin{table}[H]
@@ -180,23 +195,33 @@ and hold slack and no pulse-width violation.
   \caption{Timing and resources of each block after place and route (200 MHz, OOC)}
   \label{tab:impl-blocks}
   \small
-  \begin{tabular}{@{}l r r r r r r@{}}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}l r r r r r r r@{}}
     \toprule
-    \textbf{Block} & \textbf{\acs{wns} (ns)} & \textbf{\acs{whs} (ns)} & \textbf{\acs{lut}} & \textbf{\acs{ff}} & \textbf{\acs{dsp}} & \textbf{\acs{uram}}\\
+    \textbf{Block} & \textbf{\acs{wns} (ns)} & \textbf{\acs{whs} (ns)} & \textbf{\acs{lut}} & \textbf{\acs{ff}} & \textbf{\acs{dsp}} & \textbf{\acs{bram}} & \textbf{\acs{uram}}\\
     \midrule
-    \module{systolic_array}        & 1.070 & 0.010 & 143    & 3\,808 & 256 & 0\\
-    \module{skew_buffer}           & 3.546 & 0.016 & 135    & 164    & 0   & 0\\
-    \module{array_drain}           & 2.827 & 0.010 & 2\,076 & 564    & 0   & 0\\
-    \module{rescale_unit} (one)    & 1.960 & 0.017 & 646    & 318    & 3   & 0\\
-    \module{gemm_tile}             & 0.343 & 0.010 & 12\,777 & 11\,234 & 304 & 0\\
-    \module{a_buffer}              & 1.625 & 0.011 & 2      & 259    & 0   & 6\\
-    \module{b_tile_buffer}         & 2.892 & 0.025 & 6      & 135    & 0   & 2\\
-    \module{gemm_loader}           & 0.999 & 0.010 & 466    & 444    & 0   & 0\\
-    \module{out_packer}            & 1.501 & 0.012 & 536    & 51     & 0   & 0\\
-    \module{gemm_ctrl}             & 2.431 & 0.012 & 135    & 816    & 0   & 0\\
-    \module{axil_regs}             & 3.056 & 0.017 & 75     & 118    & 0   & 0\\
+    \module{systolic_array}        & 1.070 & 0.010 & 143    & 3\,808 & 256 & 0 & 0\\
+    \module{skew_buffer}           & 3.546 & 0.016 & 135    & 164    & 0   & 0 & 0\\
+    \module{array_drain}           & 2.827 & 0.010 & 2\,076 & 564    & 0   & 0 & 0\\
+    \module{rescale_unit} (one)    & 1.960 & 0.017 & 646    & 318    & 3   & 0 & 0\\
+    \module{gemm_tile}             & 0.343 & 0.010 & 12\,777 & 11\,234 & 304 & 0 & 0\\
+    \module{a_buffer}              & 1.625 & 0.011 & 2      & 259    & 0   & 0 & 6\\
+    \module{b_tile_buffer}         & 2.892 & 0.025 & 6      & 135    & 0   & 0 & 2\\
+    \module{gemm_loader}           & 0.999 & 0.010 & 466    & 444    & 0   & 0 & 0\\
+    \module{out_packer}            & 1.501 & 0.012 & 536    & 51     & 0   & 0 & 0\\
+    \module{gemm_ctrl}             & 2.431 & 0.012 & 135    & 816    & 0   & 0 & 0\\
+    \module{axil_regs}             & 2.876 & 0.025 & 105    & 153    & 0   & 0 & 0\\
     \midrule
-    \module{tpu_top} (whole core)  & 0.490 & 0.010 & 14\,011 & 13\,060 & 304 & 8\\
+    \module{op_row_buffer} (1536)  & 1.186 & 0.011 & 539    & 456    & 0   & 4   & 0\\
+    \module{recip_unit}            & 1.877 & 0.011 & 147    & 45     & 2   & 0.5 & 0\\
+    \module{rsqrt_unit}            & 2.141 & 0.024 & 125    & 132    & 3   & 0.5 & 0\\
+    \module{gelu_unit}             & 2.089 & 0.011 & 609    & 432    & 8   & 0   & 0\\
+    \module{quant_unit}            & 0.797 & 0.011 & 2\,148 & 1\,339 & 10  & 4.5 & 0\\
+    \module{softmax_unit}          & 1.416 & 0.010 & 1\,238 & 931    & 6   & 5.5 & 0\\
+    \module{layernorm_unit}        & 0.785 & 0.011 & 2\,411 & 1\,722 & 27  & 4.5 & 0\\
+    \module{op_engine}             & 0.519 & 0.010 & 6\,383 & 4\,507 & 51  & 15.5 & 0\\
+    \midrule
+    \module{tpu_top} (whole core)  & 0.459 & 0.002 & 20\,569 & 18\,217 & 355 & 15.5 & 8\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -212,43 +237,56 @@ signal, which fans out to all 256 \acp{pe}. The GEMM Tile removes this problem b
 \sig{step_en} from registers replicated with a maximum fan-out of 32. Its critical path, with a
 slack of \SI{0.343}{\nano\second}, then runs from the row index of the drain through the 16-to-1
 multiplexer of the row fields to the \ac{dsp} inputs of the first rescale stage. This margin was
-considered thin, but in the complete TPU top the same path meets timing with
-\SI{0.490}{\nano\second} of slack, so no change was needed.
+considered thin, but in the complete TPU top of the first phase the same path met timing with
+\SI{0.490}{\nano\second} of slack, so no change was needed. In the Operator Engine, the first run
+gave \SI{0.330}{\nano\second}, on the commit of the row statistics and on the row length feeding
+the \ac{dsp} slices of the LayerNorm; one more pipeline stage in the row buffer and a local copy of
+the row length raised it to \SI{0.519}{\nano\second} without changing any result. With the engine,
+the critical path of the TPU top lies in the LayerNorm, from the bank select of its row buffer to
+the product of the row length and the row maximum, with \SI{0.459}{\nano\second} of slack.
 
 \paragraph{Whole core.} \Cref{tab:impl-top-util} breaks down the resources of the TPU top, placed and
-routed as one block, by its sub-blocks. The GEMM Tile accounts for almost all of them; within it,
+routed as one block, by its sub-blocks. The GEMM Tile accounts for most of them; within it,
 the sixteen Rescale Units take most of the \acp{lut}, mainly for their barrel shifters, and the
-array takes 256 of the 304 \ac{dsp} slices.
+array takes 256 of the 304 \ac{dsp} slices of the tile. The Operator Engine adds about a third
+to the \acp{lut} of the core, 51 \ac{dsp} slices and all of its \ac{bram}.
 
 \begin{table}[H]
   \centering
   \caption{Resources of \module{tpu_top} by block after place and route}
   \label{tab:impl-top-util}
   \small
-  \begin{tabular}{@{}l r r r r r@{}}
+  \begin{tabular}{@{}l r r r r r r@{}}
     \toprule
-    \textbf{Block} & \textbf{\acs{lut}} & \textbf{of which \acs{lutram}} & \textbf{\acs{ff}} & \textbf{\acs{dsp}} & \textbf{\acs{uram}}\\
+    \textbf{Block} & \textbf{\acs{lut}} & \textbf{of which \acs{lutram}} & \textbf{\acs{ff}} & \textbf{\acs{dsp}} & \textbf{\acs{bram}} & \textbf{\acs{uram}}\\
     \midrule
-    \module{gemm_tile}     & 12\,781 & 0   & 11\,230 & 304 & 0\\
-    \module{gemm_loader}   & 472     & 292 & 444     & 0   & 0\\
-    \module{out_packer}    & 481     & 296 & 52      & 0   & 0\\
-    \module{axil_regs}     & 148     & 0   & 118     & 0   & 0\\
-    \module{gemm_ctrl}     & 127     & 0   & 820     & 0   & 0\\
-    \module{a_buffer}      & 0       & 0   & 259     & 0   & 6\\
-    \module{b_tile_buffer} & 5       & 0   & 136     & 0   & 2\\
+    \module{gemm_tile}     & 12\,776 & 0   & 11\,854 & 304 & 0    & 0\\
+    \module{op_engine}     & 6\,519  & 628 & 4\,498  & 51  & 14.5 & 0\\
+    \module{gemm_loader}   & 471     & 292 & 444     & 0   & 0    & 0\\
+    \module{out_packer}    & 485     & 296 & 52      & 0   & 0    & 0\\
+    \module{axil_regs}     & 179     & 0   & 153     & 0   & 0    & 0\\
+    \module{gemm_ctrl}     & 126     & 0   & 820     & 0   & 0    & 0\\
+    \module{a_buffer}      & 0       & 0   & 259     & 0   & 0    & 6\\
+    \module{b_tile_buffer} & 5       & 0   & 136     & 0   & 0    & 2\\
     \midrule
-    \module{tpu_top}       & 14\,011 & 588 & 13\,060 & 304 & 8\\
-    Device total           & 117\,120 & 57\,600 & 234\,240 & 1\,248 & 64\\
-    Utilization            & \SI{12.0}{\percent} & \SI{1.0}{\percent} & \SI{5.6}{\percent} & \SI{24.4}{\percent} & \SI{12.5}{\percent}\\
+    \module{tpu_top}       & 20\,569 & 1\,216 & 18\,217 & 355 & 15.5 & 8\\
+    Device total           & 117\,120 & 57\,600 & 234\,240 & 1\,248 & 144 & 64\\
+    Utilization            & \SI{17.6}{\percent} & \SI{2.1}{\percent} & \SI{7.8}{\percent} & \SI{28.4}{\percent} & \SI{10.8}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\paragraph{Complete design.} The core was then implemented together with the \ac{ps}, the AXI
+The \ac{bram} of a sub-block is counted from its RAMB36 and RAMB18 primitives (12 and 5 for the
+engine), whereas the total of the core is the number of \ac{bram} tiles that the placer
+occupies. Before the Operator Engine was added, the same core used 14\,011 \acp{lut}, 304 \ac{dsp}
+slices and no \ac{bram}.
+
+\paragraph{Complete design.} The core of the first phase, without the Operator Engine, was
+implemented together with the \ac{ps}, the AXI
 \ac{dma}, the two SmartConnect interconnects, the \ac{mmcm} and the reset logic in the block design
 of \cref{tab:bd}, built by \file{hw/bd/build_system.tcl}. The bitstream of this run is the one used
 for every measurement on the board. \Cref{tab:impl-system} gives its post-route timing and
-resources, from \file{hw/synth/reports/system/}. The design clock is \SI{200.000}{\mega\hertz}
+resources in its first column, from \file{hw/synth/reports/system/}. The design clock is \SI{200.000}{\mega\hertz}
 (period \SI{5.000}{\nano\second}); the build script rejects any other period.
 
 \begin{table}[H]
@@ -256,17 +294,24 @@ resources, from \file{hw/synth/reports/system/}. The design clock is \SI{200.000
   \caption{Complete design on the KV260 after place and route}
   \label{tab:impl-system}
   \small
-  \begin{tabular}{@{}l r l r@{}}
+  \begin{tabular}{@{}l r r@{}}
     \toprule
-    \textbf{Timing} & & \textbf{Resource} & \textbf{Used (of device)}\\
+    & \textbf{First phase (board)} & \textbf{With the Operator Engine}\\
     \midrule
-    \acs{wns} (setup) & \SI{0.240}{\nano\second} & \acp{lut}       & 19\,024 (\SI{16.2}{\percent})\\
-    \acs{tns}         & \SI{0.000}{\nano\second} & \acp{ff}        & 21\,183 (\SI{9.0}{\percent})\\
-    \acs{whs} (hold)  & \SI{0.011}{\nano\second} & \acs{lutram}    & 1\,980 (\SI{3.4}{\percent})\\
-    \acs{ths}         & \SI{0.000}{\nano\second} & \acs{dsp} slices & 304 (\SI{24.4}{\percent})\\
-    \acs{wpws}        & \SI{1.000}{\nano\second} & \acs{bram} tiles & 5 (\SI{3.5}{\percent})\\
-    Failing endpoints & 0                         & \acs{uram} blocks & 8 (\SI{12.5}{\percent})\\
-                      &                           & \acsp{mmcm}     & 1 (\SI{25.0}{\percent})\\
+    \acs{wns} (setup)  & \SI{0.240}{\nano\second} & \SI{0.268}{\nano\second}\\
+    \acs{tns}          & \SI{0.000}{\nano\second} & \SI{0.000}{\nano\second}\\
+    \acs{whs} (hold)   & \SI{0.011}{\nano\second} & \SI{0.010}{\nano\second}\\
+    \acs{ths}          & \SI{0.000}{\nano\second} & \SI{0.000}{\nano\second}\\
+    \acs{wpws}         & \SI{1.000}{\nano\second} & \SI{1.000}{\nano\second}\\
+    Failing endpoints  & 0 & 0\\
+    \midrule
+    \acp{lut}          & 19\,024 (\SI{16.2}{\percent}) & 25\,576 (\SI{21.8}{\percent})\\
+    \acp{ff}           & 21\,183 (\SI{9.0}{\percent})  & 26\,354 (\SI{11.3}{\percent})\\
+    \acs{lutram}       & 1\,980 (\SI{3.4}{\percent})   & 2\,670 (\SI{4.6}{\percent})\\
+    \acs{dsp} slices   & 304 (\SI{24.4}{\percent})     & 355 (\SI{28.4}{\percent})\\
+    \acs{bram} tiles   & 5 (\SI{3.5}{\percent})        & 20.5 (\SI{14.2}{\percent})\\
+    \acs{uram} blocks  & 8 (\SI{12.5}{\percent})       & 8 (\SI{12.5}{\percent})\\
+    \acsp{mmcm}        & 1 (\SI{25.0}{\percent})       & 1 (\SI{25.0}{\percent})\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -275,7 +320,13 @@ The critical path is the same as in the core alone, from the row index of the ar
 first rescale stage, with \SI{0.240}{\nano\second} of slack instead of \SI{0.490}{\nano\second}.
 The \ac{dma}, the interconnects and the clock logic add about 5\,000 \acp{lut} and 8\,100 \acp{ff}
 to the core, so the complete design uses one sixth of the \acp{lut} and a quarter of the \ac{dsp}
-slices of the device, which leaves ample room for the stretch goals.
+slices of the device, which left ample room for the stretch goals. The same block design was then built
+again with the core that includes the Operator Engine (\file{hw/bd/build_system.tcl} with the tag
+\texttt{ops}, reports in \file{hw/synth/reports/system_ops/}); the second column of
+\cref{tab:impl-system} gives its results. It meets the same clock with \SI{0.268}{\nano\second}
+of slack, on a path from the datapath reset register to the clock enable of a \ac{pe}, and uses
+just over a fifth of the \acp{lut} and \SI{28.4}{\percent} of the \ac{dsp} slices. This bitstream
+has not yet been run on the board.
 
 \section{Performance on the Board}\label{sec:eval-performance}
 

@@ -67,7 +67,9 @@ into a \ac{mvp} and stretch goals:
         Activation quantization, softmax, LayerNorm, \ac{gelu}, the residual additions, mean
         pooling and the cosine run on the \ac{ps}, under Python with PYNQ on Kria Ubuntu.
   \item[Stretch goals] The nonlinear operators in the \ac{pl}, and overlapping consecutive tiles of
-        the engine. These are started only after the \ac{mvp} has been measured on the board.
+        the engine. These are started only after the \ac{mvp} has been measured on the board. The
+        first of them, the nonlinear operators in the \ac{pl}, has been implemented and verified in
+        simulation at the start of the second phase.
 \end{description}
 
 \Cref{tab:requirements} lists the system-level requirements derived from these objectives. They fix
@@ -126,6 +128,10 @@ them. Its contributions are the following:
         self-checking tests, the complete core reproduces real MiniLM tiles bit for bit, and it
         meets its \SI{200}{\mega\hertz} target after place and route on the KV260 device
         (\cref{sec:evaluation}).
+  \item \textbf{Nonlinear operators in the \ac{pl}.} Quantization, LayerNorm, softmax and \ac{gelu}
+        run as operator jobs in an Operator Engine next to the \ac{gemm} engine, bit-exact with the
+        golden model and placed and routed at \SI{200}{\mega\hertz} together with it
+        (\cref{sec:impl-ops}).
   \item \textbf{A complete system measured on the board.} Bare-metal software runs the whole
         model, including the tokenizer, on the board; its embeddings are bit-exact with the golden
         model, and its latency and accuracy are measured and compared with general-purpose

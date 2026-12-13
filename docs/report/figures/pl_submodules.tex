@@ -1,4 +1,5 @@
-% PL hierarchy: every submodule of tpu_top. Solid = RTL exists, dashed = planned.
+% PL hierarchy: every submodule of tpu_top. Dashed borders group the blocks of the GEMM Tile and
+% of the Operator Engine.
 % Box labels are short plain names; module names and details are in 01-introduction.
 % /n marks the width of the outside buses (FIGURES.md, datapath notation).
 % Layout follows FIGURES.md: boxes sit on a grid of 4 columns x 5 rows, so every
@@ -46,11 +47,11 @@
     \foreach \c in {0,...,3}
       \draw[draw=peedge, fill=pefill, rounded corners=0.5pt] ({\cD-10.75+\c*5.5},{\rB+5-\r*4.3}) rectangle ++(4,-3);
 
-  % ---------------- stretch operators ----------------
+  % ---------------- operator engine (stretch goal) ----------------
   \draw[dashed, rounded corners=4pt] (99.5,-73) rectangle (140.5,-108);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (100.5,-73.5) {Stretch Operators};
+  \node[anchor=north west, font=\scriptsize, text=gray] at (100.5,-73.5) {Operator Engine};
   \foreach \x/\y/\nm in {110/-87/Quantize, 130/-87/LayerNorm, 110/-99/Softmax, 130/-99/GELU}
-    \node[blk, planned, minimum height=8mm, minimum width=18mm, font=\scriptsize]
+    \node[blk, minimum height=8mm, minimum width=18mm, font=\scriptsize]
       at (\x,\y) {\nm};
 
   % ---------------- data flow ----------------
@@ -88,12 +89,10 @@
   \draw[->]  (regs.north) -- (\cA,4) node[above, lbl] {IRQ};
 
   % ---------------- legend ----------------
-  \begin{scope}[shift={(0,-118)},
+  \begin{scope}[shift={(-13,-118)},
       every node/.append style={text height=1.5ex, text depth=0.25ex}]
-    \draw (0,0) rectangle ++(6,-4);
-    \node[lbl, anchor=west] at (7,-2) {RTL exists};
     \draw[dashed] (27,0) rectangle ++(6,-4);
-    \node[lbl, anchor=west] at (34,-2) {planned};
+    \node[lbl, anchor=west] at (34,-2) {group};
     \draw[fill=blkblue] (52,0) rectangle ++(6,-4);
     \node[lbl, anchor=west] at (59,-2) {logic};
     \draw[fill=blkorange] (73,0) rectangle ++(6,-4);

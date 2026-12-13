@@ -31,20 +31,25 @@ it runs as bare-metal C on one Cortex-A53 core.
 
 All blocks of the programmable-logic core are implemented in SystemVerilog and verified in
 simulation, block by block and as a whole; sixteen real MiniLM tiles of every job type pass through
-the complete core over its AXI interfaces bit-exactly against the golden model. After place and
-route on the \texttt{xck26-sfvc784-2LV-c} device, the core meets its \SI{200}{\mega\hertz} target
-with \SI{0.490}{\nano\second} of setup slack and uses 14\,011 LUTs (\SI{12.0}{\percent}), 13\,060
-flip-flops (\SI{5.6}{\percent}), 304 DSP slices (\SI{24.4}{\percent}) and 8 UltraRAM blocks
-(\SI{12.5}{\percent}); the complete design with the DMA meets the same clock with
-\SI{0.240}{\nano\second} of slack. On the board, the complete model runs bit-exactly with the
+the complete core over its AXI interfaces bit-exactly against the golden model. As the stretch goal
+of the project, an Operator Engine executes quantization, LayerNorm, softmax and GELU in the
+programmable logic as further jobs over the same interfaces, bit-exactly with the golden model in
+simulation. After place and route on the \texttt{xck26-sfvc784-2LV-c} device, the core with this
+engine meets its \SI{200}{\mega\hertz} target with \SI{0.459}{\nano\second} of setup slack and uses
+20\,569 LUTs (\SI{17.6}{\percent}), 18\,217 flip-flops (\SI{7.8}{\percent}), 355 DSP slices
+(\SI{28.4}{\percent}), 15.5 block RAM tiles (\SI{10.8}{\percent}) and 8 UltraRAM blocks
+(\SI{12.5}{\percent}); the complete design of the first phase with the DMA meets the same clock
+with \SI{0.240}{\nano\second} of slack. On the board, the complete model runs bit-exactly with the
 golden model on every sentence tested. A sentence of 127 tokens takes \SI{390}{\milli\second}
 end to end, of which \SI{72}{\milli\second} in the programmable logic, within the targets of
 \SI{500}{\milli\second} and \SI{100}{\milli\second}; the programmable logic executes the matrix
 products about 100 times faster than a Cortex-A53 core. A question console on the board answers
 questions against a document in 34 to \SI{316}{\milli\second}. The operators on the processor now
-dominate the latency, and the plan for the second phase addresses them first.
+dominate the latency; the Operator Engine, not yet used on the board, is designed to remove them
+from the processor, and the plan for the second phase completes its integration together with
+faster software.
 
 \vspace{1em}
 \noindent\textbf{Keywords:} FPGA accelerator, sentence embedding, transformer, integer-only
-inference, INT8 quantization, systolic array, hardware/software co-design, bare-metal software,
-AMD Kria KV260.
+inference, INT8 quantization, systolic array, nonlinear operators, hardware/software co-design,
+bare-metal software, AMD Kria KV260.

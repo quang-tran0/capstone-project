@@ -32,13 +32,17 @@ Inside the TPU top, the work is shared among the blocks of \cref{fig:pl-submodul
 Loader parses the input stream into two on-chip buffers, the GEMM Controller schedules the tiles of
 the product, the GEMM Tile computes one $16\times16$ block of the result at a time, and the Output
 Packer streams the results back. An AXI4-Lite register file holds the job description and raises
-the interrupt. Each block is described in \cref{sec:impl-rtl}.
+the interrupt. The Operator Engine, added in the second phase, executes the four nonlinear
+operators of the encoder on rows streamed through the same interfaces. Each block is described in
+\cref{sec:impl-rtl}.
 
 \begin{figure}[H]
   \centering
   \input{figures/pl_submodules}
-  \caption[PL submodules of the TPU top]{PL submodules of the TPU top. Solid borders: blocks
-           implemented in \acs{rtl}; dashed: stretch goals.}
+  \caption[PL submodules of the TPU top]{PL submodules of the TPU top. Dashed borders group the
+           blocks of the GEMM Tile and of the Operator Engine; the Operator Engine shares the
+           AXI4-Stream ports with the GEMM Loader and the Output Packer
+           (\cref{sec:impl-ops}).}
   \label{fig:pl-submodules}
 \end{figure}
 
@@ -96,7 +100,17 @@ operators, whose integer algorithms are the most intricate part of the golden mo
 software, where they can be changed without rebuilding the bitstream. The price is that the
 \ac{ps} must quantize the activations between every two products; the performance budget of
 \cref{sec:design-budget} shows that, as a consequence, the \ac{ps} and not the \ac{pl} bounds the
-latency of the \ac{mvp}. Moving the nonlinear operators into the \ac{pl} is the main stretch goal.
+latency of the \ac{mvp}. Moving the nonlinear operators into the \ac{pl} is therefore the main
+stretch goal.
+
+The second phase implements this goal without changing the partition of the \ac{mvp}. The \ac{pl}
+gains a second kind of job, the \emph{operator job}, which applies one of the operators
+quantization, LayerNorm, softmax or \ac{gelu} to a block of rows streamed through the same
+\ac{dma} and returns the result rows. A register selects which kind of job a start launches, so
+the software can move each operator into the \ac{pl} one at a time, and the integer algorithms of
+the golden model stay the single definition of every result, in software as in hardware. The
+residual additions, the embedding lookup, the pooling and the cosine stay on the \ac{ps}: they are
+additions or run once per sentence.
 
 \section{Number Representation}\label{sec:design-numbers}
 

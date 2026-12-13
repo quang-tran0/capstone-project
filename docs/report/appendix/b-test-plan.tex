@@ -59,6 +59,14 @@ requirement tables of the specification of each block in \file{docs/hw/}.
         8 of 11 injected bugs caught, 3 equivalent. & passed\\
   T19 & \module{axil_regs} & AX1--AX8: reset values, fields, reserved bits, \sig{wstrb}, writes
         while busy, START and SOFT\_RESET pulses, interrupt, W1C flags, \reg{CYCLES}, channel order
-        and delays, random accesses against a model; 10 of 10 injected bugs caught. & passed\\
+        and delays, random accesses against a model, including the operator registers; 10 of 10
+        injected bugs caught. & passed\\
+  T20 & \module{op_engine} & OE1--OE7 and the requirements of its units (row buffer RB, quantization
+        QU, softmax SM, LayerNorm LN, \acs{gelu} GE): rows exported from the golden model, bit-exact
+        for all four operators; random jobs, back-pressure, throughput bounds, \sig{tlast} errors,
+        overflowing rows, reset; 7 of 9 injected bugs caught, 2 equivalent. & passed\\
+  T21 & \module{tpu_top} & Operator jobs through AXI4-Lite and AXI4-Stream, \reg{STATUS},
+        interrupt and \reg{CYCLES}; switch back to a \acs{gemm} job; reserved \reg{OP} ignored;
+        \reg{PROTO_ERR}, overflow; soft reset during an operator job. & passed\\
 \end{longtable}
 \end{small}
