@@ -3,12 +3,16 @@
 // Top level of the GEMM engine in the KV260 block design (spec, chapter Interface).
 //
 //   s_axil  : job registers (axil_regs)
-//   s_axis  : input stream of a job, ROW and COL packets (gemm_loader)
-//   m_axis  : results, 4 beats per row of 16 Q.16 values (out_packer)
+//   s_axis  : input stream of a job: ROW and COL packets (gemm_loader) for a GEMM job,
+//             rows (op_engine) for an operator job
+//   m_axis  : results: 4 beats per row of 16 Q.16 values (out_packer), or operator rows
+//             (op_engine)
 //   irq     : job done (STATUS.DONE and CTRL.IRQ_EN)
 //
 // Datapath: gemm_loader -> a_buffer / b_tile_buffer -> gemm_tile -> out_packer, run by
-// gemm_ctrl. The A Buffer and the B Tile Buffer are read together by the controller,
+// gemm_ctrl. OP selects the job: 0 runs a GEMM job, 1..4 an operator job in op_engine
+// (quantize, LayerNorm, softmax, GELU); 5..7 are reserved and START is ignored. Both
+// streams are switched by OP, which cannot change while a job runs. The A Buffer and the B Tile Buffer are read together by the controller,
 // so their beats reach the GEMM Tile in the same cycle.
 //
 // Reset: rst_n resets everything. CTRL.SOFT_RESET resets the datapath only (loader,
@@ -18,7 +22,7 @@
 //
 // Spec: docs/hw/01 - Interface.md and docs/hw/02 - Architecture.md.
 module tpu_top #(
-    parameter logic [31:0] VERSION = 32'h0001_0000,
+    parameter logic [31:0] VERSION = 32'h0002_0000,
     localparam int K_MAX  = 1536,
     localparam int MT_MAX = 8
 ) (
@@ -63,6 +67,12 @@ module tpu_top #(
     logic [10:0] dim_k;
     logic [3:0]  dim_mt, dim_batch;
     logic [6:0]  dim_nt;
+    logic [2:0]  op;
+    logic [10:0] op_len;
+    logic [15:0] op_rows;
+    logic        gemm_start, gemm_busy, gemm_done, gemm_ovf, gemm_perr;
+    logic        ops_start, ops_busy, ops_done, ops_ovf, ops_perr;
+    logic        is_gemm;
 
     axil_regs #(.VERSION(VERSION)) u_regs (
         .clk, .rst_n,
@@ -71,8 +81,17 @@ module tpu_top #(
         .s_axil_araddr, .s_axil_arvalid, .s_axil_arready, .s_axil_rdata, .s_axil_rresp,
         .s_axil_rvalid, .s_axil_rready,
         .start, .soft_reset, .dim_k, .dim_mt, .dim_nt, .dim_batch,
+        .op, .op_len, .op_rows,
         .busy, .done, .overflow, .proto_err, .irq
     );
+
+    assign is_gemm    = (op == 3'd0);
+    assign gemm_start = start && is_gemm;
+    assign ops_start  = start && (op >= 3'd1) && (op <= 3'd4);
+    assign busy       = gemm_busy || ops_busy;
+    assign done       = gemm_done || ops_done;
+    assign overflow   = gemm_ovf || ops_ovf;
+    assign proto_err  = gemm_perr || ops_perr;
 
     // ---------------- datapath reset ----------------
     logic dp_rst_n;
@@ -80,6 +99,7 @@ module tpu_top #(
 
     // ---------------- GEMM Loader ----------------
     logic          a_wr_en, b_wr_en, b_commit, bank_ready, a_ready, a_release, ld_busy;
+    logic          ld_tready;
     logic [13:0]   a_wr_addr, a_rd_addr;
     logic [10:0]   b_wr_addr, b_rd_addr;
     logic [127:0]  a_wr_data, b_wr_data, a_rd_data, b_rd_data;
@@ -89,8 +109,9 @@ module tpu_top #(
 
     gemm_loader #(.K_MAX(K_MAX), .MT_MAX(MT_MAX)) u_loader (
         .clk, .rst_n(dp_rst_n),
-        .start, .dim_k, .dim_mt, .dim_nt, .dim_batch, .busy(ld_busy), .proto_err,
-        .s_tdata(s_axis_tdata), .s_tvalid(s_axis_tvalid), .s_tready(s_axis_tready),
+        .start(gemm_start), .dim_k, .dim_mt, .dim_nt, .dim_batch, .busy(ld_busy),
+        .proto_err(gemm_perr),
+        .s_tdata(s_axis_tdata), .s_tvalid(s_axis_tvalid && is_gemm), .s_tready(ld_tready),
         .s_tlast(s_axis_tlast),
         .a_wr_en, .a_wr_addr, .a_wr_data,
         .b_bank_ready(bank_ready), .b_wr_en, .b_wr_addr, .b_wr_data, .b_commit,
@@ -130,7 +151,8 @@ module tpu_top #(
 
     gemm_ctrl #(.K_MAX(K_MAX), .MT_MAX(MT_MAX)) u_ctrl (
         .clk, .rst_n(dp_rst_n),
-        .start, .dim_k, .dim_mt, .dim_nt, .dim_batch, .busy, .done, .out_done,
+        .start(gemm_start), .dim_k, .dim_mt, .dim_nt, .dim_batch, .busy(gemm_busy),
+        .done(gemm_done), .out_done,
         .a_ready, .a_release, .row_sel, .row_m_row, .row_s_row,
         .rd_req_valid(req_valid), .a_rd_req_ready(a_req_ready), .b_rd_req_ready(b_req_ready),
         .a_rd_addr, .b_rd_addr, .rd_tag_hdr(tag_hdr),
@@ -161,14 +183,36 @@ module tpu_top #(
     );
 
     // ---------------- Output Packer ----------------
-    logic op_busy;
+    logic         op_busy, pk_tvalid, pk_tlast;
+    logic [127:0] pk_tdata;
 
     out_packer #(.N(16), .FIFO_ROWS(16)) u_packer (
         .clk, .rst_n(dp_rst_n),
-        .start, .dim_mt, .dim_nt, .dim_batch, .busy(op_busy), .done(out_done), .overflow,
+        .start(gemm_start), .dim_mt, .dim_nt, .dim_batch, .busy(op_busy), .done(out_done),
+        .overflow(gemm_ovf),
         .in_valid(out_valid), .in_ready(out_ready), .in_data(out_data),
         .in_overflow(out_ovf), .in_last(out_last),
-        .m_tdata(m_axis_tdata), .m_tvalid(m_axis_tvalid), .m_tready(m_axis_tready),
-        .m_tlast(m_axis_tlast)
+        .m_tdata(pk_tdata), .m_tvalid(pk_tvalid), .m_tready(m_axis_tready && is_gemm),
+        .m_tlast(pk_tlast)
     );
+
+    // ---------------- Operator Engine ----------------
+    logic         ops_tready, ops_tvalid, ops_tlast;
+    logic [127:0] ops_tdata;
+
+    op_engine u_ops (
+        .clk, .rst_n(dp_rst_n),
+        .start(ops_start), .op, .len(op_len), .rows(op_rows),
+        .busy(ops_busy), .done(ops_done), .overflow(ops_ovf), .proto_err(ops_perr),
+        .s_tdata(s_axis_tdata), .s_tvalid(s_axis_tvalid && !is_gemm), .s_tready(ops_tready),
+        .s_tlast(s_axis_tlast),
+        .m_tdata(ops_tdata), .m_tvalid(ops_tvalid), .m_tready(m_axis_tready && !is_gemm),
+        .m_tlast(ops_tlast)
+    );
+
+    // ---------------- stream switch ----------------
+    assign s_axis_tready = is_gemm ? ld_tready : ops_tready;
+    assign m_axis_tdata  = is_gemm ? pk_tdata  : ops_tdata;
+    assign m_axis_tvalid = is_gemm ? pk_tvalid : ops_tvalid;
+    assign m_axis_tlast  = is_gemm ? pk_tlast  : ops_tlast;
 endmodule

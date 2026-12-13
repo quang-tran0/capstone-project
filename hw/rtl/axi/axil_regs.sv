@@ -10,6 +10,9 @@
 //   0x14 BATCH   RW      [3:0]   BATCH, idem
 //   0x18 CYCLES  RO      cycles from START to DONE of the last job
 //   0x1C VERSION RO      VERSION parameter
+//   0x20 OP      RW      [2:0]   operator of the next job (0 GEMM, 1..4 op_engine), idem
+//   0x24 OP_LEN  RW      [10:0]  row length of an operator job, idem
+//   0x28 OP_ROWS RW      [15:0]  rows of an operator job, idem
 //
 // One write and one read are handled at a time. A write is done when both its address
 // and its data have arrived (in any order); the response follows one cycle later. A read
@@ -54,6 +57,9 @@ module axil_regs #(
     output logic [3:0]  dim_mt,
     output logic [6:0]  dim_nt,
     output logic [3:0]  dim_batch,
+    output logic [2:0]  op,
+    output logic [10:0] op_len,
+    output logic [15:0] op_rows,
     input  logic        busy,
     input  logic        done,           // one cycle
     input  logic        overflow,       // one cycle
@@ -124,6 +130,7 @@ module axil_regs #(
             perr_q     <= 1'b0;
             cycles     <= '0;
             {dim_k, dim_mt, dim_nt, dim_batch} <= '0;
+            {op, op_len, op_rows} <= '0;
         end
         else begin
             start      <= wr_ctrl && w_strb[0] && w_data[0] && !busy;
@@ -146,6 +153,9 @@ module axil_regs #(
                 4'h3: dim_mt    <= (dim_mt    & ~mask[3:0])  | (w_data[3:0]  & mask[3:0]);
                 4'h4: dim_nt    <= (dim_nt    & ~mask[6:0])  | (w_data[6:0]  & mask[6:0]);
                 4'h5: dim_batch <= (dim_batch & ~mask[3:0])  | (w_data[3:0]  & mask[3:0]);
+                4'h8: op        <= (op        & ~mask[2:0])  | (w_data[2:0]  & mask[2:0]);
+                4'h9: op_len    <= (op_len    & ~mask[10:0]) | (w_data[10:0] & mask[10:0]);
+                4'hA: op_rows   <= (op_rows   & ~mask[15:0]) | (w_data[15:0] & mask[15:0]);
                 default: ;
             endcase
 
@@ -177,6 +187,9 @@ module axil_regs #(
                 4'h5:    s_axil_rdata <= {28'b0, dim_batch};
                 4'h6:    s_axil_rdata <= cycles;
                 4'h7:    s_axil_rdata <= VERSION;
+                4'h8:    s_axil_rdata <= {29'b0, op};
+                4'h9:    s_axil_rdata <= {21'b0, op_len};
+                4'hA:    s_axil_rdata <= {16'b0, op_rows};
                 default: s_axil_rdata <= '0;
             endcase
         end

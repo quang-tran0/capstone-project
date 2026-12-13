@@ -5,6 +5,7 @@
 
 // ---- packages ----
 pkg/tpu_pkg.sv
+ops/ops_lut_pkg.sv
 
 // ---- common ----
 common/sync_fifo.sv
@@ -28,6 +29,16 @@ axi/axil_regs.sv
 
 // ---- control ----
 ctrl/gemm_ctrl.sv
+
+// ---- operators (stretch: nonlinear operators in the PL) ----
+ops/op_row_buffer.sv
+ops/recip_unit.sv
+ops/rsqrt_unit.sv
+ops/gelu_unit.sv
+ops/quant_unit.sv
+ops/softmax_unit.sv
+ops/layernorm_unit.sv
+ops/op_engine.sv
 
 // ---- top ----
 top/tpu_top.sv
