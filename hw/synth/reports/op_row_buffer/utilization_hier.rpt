@@ -1,0 +1,31 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Sat Dec 12 15:53:00 2026
+| Host         : gnauq-laptop running 64-bit Arch Linux
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone2/hw/synth/reports/op_row_buffer/utilization_hier.rpt
+| Design       : op_row_buffer_ooc
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------------------+---------------+------------+------------+---------+------+-----+--------+--------+------+------------+
+|        Instance       |     Module    | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++-----------------------+---------------+------------+------------+---------+------+-----+--------+--------+------+------------+
+| op_row_buffer_ooc     |         (top) |        539 |        435 |     104 |    0 | 912 |      4 |      0 |    0 |          0 |
+|   (op_row_buffer_ooc) |         (top) |          0 |          0 |       0 |    0 | 456 |      0 |      0 |    0 |          0 |
+|   u_dut               | op_row_buffer |        539 |        435 |     104 |    0 | 456 |      4 |      0 |    0 |          0 |
++-----------------------+---------------+------------+------------+---------+------+-----+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

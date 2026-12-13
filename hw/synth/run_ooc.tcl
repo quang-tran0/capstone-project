@@ -2,7 +2,9 @@
 #
 #   vivado -mode batch -source hw/synth/run_ooc.tcl -tclargs <block> [clock_mhz]
 #
-# <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer, gemm_loader, out_packer, gemm_ctrl, axil_regs, tpu_top (more blocks are added to the table below).
+# <block>: systolic_array, skew_buffer, array_drain, sync_fifo, rescale_unit, gemm_tile, a_buffer, b_tile_buffer, gemm_loader, out_packer, gemm_ctrl, axil_regs, op_row_buffer,
+#          recip_unit, rsqrt_unit, gelu_unit, quant_unit, softmax_unit, layernorm_unit, op_engine,
+#          tpu_top (more blocks are added to the table below).
 # Checkpoints/logs go to hw/synth/build/<block>/ (ignored by git); the reports
 # required by CLAUDE.md go to hw/synth/reports/<block>/:
 #   timing_target.rpt   report_timing_summary (setup, hold, pulse width)
@@ -87,6 +89,62 @@ set blocks [dict create \
         [concat [read_filelist $hw_dir/rtl/rtl.f] \
               [list $script_dir/wrappers/tpu_top_ooc.sv]] \
         [list $script_dir/constraints/tpu_top_ooc.xdc]] \
+    op_row_buffer [list op_row_buffer_ooc \
+        [list $hw_dir/rtl/ops/op_row_buffer.sv \
+              $script_dir/wrappers/op_row_buffer_ooc.sv] \
+        [list $script_dir/constraints/op_row_buffer_ooc.xdc]] \
+    recip_unit [list recip_unit_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/ops/recip_unit.sv \
+              $script_dir/wrappers/recip_unit_ooc.sv] \
+        [list $script_dir/constraints/recip_unit_ooc.xdc]] \
+    rsqrt_unit [list rsqrt_unit_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/ops/rsqrt_unit.sv \
+              $script_dir/wrappers/rsqrt_unit_ooc.sv] \
+        [list $script_dir/constraints/rsqrt_unit_ooc.xdc]] \
+    gelu_unit [list gelu_unit_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/common/sync_fifo.sv \
+              $hw_dir/rtl/ops/gelu_unit.sv \
+              $script_dir/wrappers/gelu_unit_ooc.sv] \
+        [list $script_dir/constraints/gelu_unit_ooc.xdc]] \
+    quant_unit [list quant_unit_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/common/sync_fifo.sv \
+              $hw_dir/rtl/ops/op_row_buffer.sv \
+              $hw_dir/rtl/ops/quant_unit.sv \
+              $script_dir/wrappers/quant_unit_ooc.sv] \
+        [list $script_dir/constraints/quant_unit_ooc.xdc]] \
+    softmax_unit [list softmax_unit_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/common/sync_fifo.sv \
+              $hw_dir/rtl/ops/op_row_buffer.sv \
+              $hw_dir/rtl/ops/recip_unit.sv \
+              $hw_dir/rtl/ops/softmax_unit.sv \
+              $script_dir/wrappers/softmax_unit_ooc.sv] \
+        [list $script_dir/constraints/softmax_unit_ooc.xdc]] \
+    layernorm_unit [list layernorm_unit_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/common/sync_fifo.sv \
+              $hw_dir/rtl/ops/op_row_buffer.sv \
+              $hw_dir/rtl/ops/rsqrt_unit.sv \
+              $hw_dir/rtl/ops/layernorm_unit.sv \
+              $script_dir/wrappers/layernorm_unit_ooc.sv] \
+        [list $script_dir/constraints/layernorm_unit_ooc.xdc]] \
+    op_engine [list op_engine_ooc \
+        [list $hw_dir/rtl/ops/ops_lut_pkg.sv \
+              $hw_dir/rtl/common/sync_fifo.sv \
+              $hw_dir/rtl/ops/op_row_buffer.sv \
+              $hw_dir/rtl/ops/recip_unit.sv \
+              $hw_dir/rtl/ops/rsqrt_unit.sv \
+              $hw_dir/rtl/ops/gelu_unit.sv \
+              $hw_dir/rtl/ops/quant_unit.sv \
+              $hw_dir/rtl/ops/softmax_unit.sv \
+              $hw_dir/rtl/ops/layernorm_unit.sv \
+              $hw_dir/rtl/ops/op_engine.sv \
+              $script_dir/wrappers/op_engine_ooc.sv] \
+        [list $script_dir/constraints/op_engine_ooc.xdc]] \
     sync_fifo [list sync_fifo_ooc \
         [list $hw_dir/rtl/common/sync_fifo.sv \
               $script_dir/wrappers/sync_fifo_ooc.sv] \

@@ -1,0 +1,33 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Sat Dec 12 15:44:12 2026
+| Host         : gnauq-laptop running 64-bit Arch Linux
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone2/hw/synth/reports/gelu_unit/utilization_hier.rpt
+| Design       : gelu_unit_ooc
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-------------------+-----------+------------+------------+---------+------+-----+--------+--------+------+------------+
+|      Instance     |   Module  | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++-------------------+-----------+------------+------------+---------+------+-----+--------+--------+------+------------+
+| gelu_unit_ooc     |     (top) |        609 |        535 |      74 |    0 | 693 |      0 |      0 |    0 |          8 |
+|   (gelu_unit_ooc) |     (top) |          0 |          0 |       0 |    0 | 261 |      0 |      0 |    0 |          0 |
+|   u_dut           | gelu_unit |        609 |        535 |      74 |    0 | 432 |      0 |      0 |    0 |          8 |
+|     (u_dut)       | gelu_unit |        517 |        517 |       0 |    0 | 415 |      0 |      0 |    0 |          8 |
+|     u_fifo        | sync_fifo |         92 |         18 |      74 |    0 |  17 |      0 |      0 |    0 |          0 |
++-------------------+-----------+------------+------------+---------+------+-----+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

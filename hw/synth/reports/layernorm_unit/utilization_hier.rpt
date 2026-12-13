@@ -1,0 +1,35 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Sat Dec 12 15:51:15 2026
+| Host         : gnauq-laptop running 64-bit Arch Linux
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/quang-tran/Projects/capstone2/hw/synth/reports/layernorm_unit/utilization_hier.rpt
+| Design       : layernorm_unit_ooc
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------------+----------------+------------+------------+---------+------+------+--------+--------+------+------------+
+|        Instance        |     Module     | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++------------------------+----------------+------------+------------+---------+------+------+--------+--------+------+------------+
+| layernorm_unit_ooc     |          (top) |       2411 |       2067 |     306 |   38 | 2131 |      4 |      1 |    0 |         27 |
+|   (layernorm_unit_ooc) |          (top) |          0 |          0 |       0 |    0 |  409 |      0 |      1 |    0 |          0 |
+|   u_dut                | layernorm_unit |       2411 |       2067 |     306 |   38 | 1722 |      4 |      0 |    0 |         27 |
+|     (u_dut)            | layernorm_unit |       1633 |       1440 |     168 |   25 | 1114 |      2 |      0 |    0 |         24 |
+|     u_buf              |  op_row_buffer |        536 |        472 |      64 |    0 |  451 |      2 |      0 |    0 |          0 |
+|     u_out              |      sync_fifo |        103 |         29 |      74 |    0 |   20 |      0 |      0 |    0 |          0 |
+|     u_rsqrt            |     rsqrt_unit |        141 |        128 |       0 |   13 |  137 |      0 |      0 |    0 |          3 |
++------------------------+----------------+------------+------------+---------+------+------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

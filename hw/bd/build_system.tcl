@@ -1,6 +1,11 @@
 # KV260 system: Zynq UltraScale+ PS + axi_dma + tpu_top (spec, section "Block Design").
 #
-#   vivado -mode batch -source hw/bd/build_system.tcl [-tclargs <clock_mhz> [jobs]]
+#   vivado -mode batch -source hw/bd/build_system.tcl [-tclargs <clock_mhz> [jobs [tag]]]
+#
+# With a tag, the project, the outputs and the reports go to build_<tag>/, out_<tag>/ and
+# hw/synth/reports/system_<tag>/, so that a build of a newer core does not replace the
+# reports of the bitstream used for the board measurements (tag "ops": the core with the
+# Operator Engine).
 #
 # Builds the block design, runs synthesis, place-and-route and the bitstream, then writes
 #   hw/bd/out/tpu_system.bit, hw/bd/out/tpu_system.xsa   (hardware for xsdb / Vitis)
@@ -24,10 +29,11 @@ set hw_dir     [file normalize "$script_dir/.."]
 set part       xck26-sfvc784-2LV-c
 set mhz        [expr {[llength $argv] > 0 ? [lindex $argv 0] : 200}]
 set jobs       [expr {[llength $argv] > 1 ? [lindex $argv 1] : 8}]
+set tag        [expr {[llength $argv] > 2 ? "_[lindex $argv 2]" : ""}]
 
-set build_dir  "$script_dir/build"
-set out_dir    "$script_dir/out"
-set report_dir "$hw_dir/synth/reports/system"
+set build_dir  "$script_dir/build$tag"
+set out_dir    "$script_dir/out$tag"
+set report_dir "$hw_dir/synth/reports/system$tag"
 file delete -force $build_dir
 file mkdir $build_dir $out_dir $report_dir
 

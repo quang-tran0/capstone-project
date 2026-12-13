@@ -65,7 +65,15 @@ flowchart TD
 | `out_packer` | [out_packer](out_packer.md) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Rows → Output FIFO (16 rows) → 4 beats → AXIS out; tlast, done |
 | `gemm_ctrl` | [gemm_ctrl](gemm_ctrl.md) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Tile loops, buffer reads, tile commands, B / A release |
 | `axil_regs` | [axil_regs](axil_regs.md) | ✅ | ✅ | ✅ @ 200 MHz, OOC | Register map, START / SOFT_RESET pulses, STATUS, CYCLES, irq |
-| `tpu_top` | [interface](01%20-%20Interface.md) | ✅ | ✅ | ✅ whole PL core @ 200 MHz, OOC | All blocks wired, AXI4-Lite + AXIS, soft reset; real MiniLM tiles bit-exact |
+| `tpu_top` | [interface](01%20-%20Interface.md) | ✅ | ✅ | ✅ whole PL core @ 200 MHz, OOC | All blocks wired, AXI4-Lite + AXIS, soft reset, GEMM / operator job switch; real MiniLM tiles bit-exact |
+| `op_row_buffer` | [op_engine](op_engine.md#row-buffer-op_row_buffer) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | Ping-pong row store, sum / max / min of each row |
+| `recip_unit` | [op_engine](op_engine.md#softmax-unit-softmax_unit-recip_unit) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | 1/x as m·2^-n, bit-exact with `reciprocal_fixed` |
+| `rsqrt_unit` | [op_engine](op_engine.md#layernorm-unit-layernorm_unit-rsqrt_unit) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | 1/sqrt(x) as m·2^-n, bit-exact with `rsqrt_fixed` |
+| `quant_unit` | [op_engine](op_engine.md#quantize-unit-quant_unit) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | Per-row INT8 codes + scale, bit-exact with `quantize` |
+| `softmax_unit` | [op_engine](op_engine.md#softmax-unit-softmax_unit-recip_unit) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | Codes, E and 1/(127E), bit-exact with `softmax_fixed` |
+| `layernorm_unit` | [op_engine](op_engine.md#layernorm-unit-layernorm_unit-rsqrt_unit) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | Bit-exact with `IntLayerNorm.normalize` |
+| `gelu_unit` | [op_engine](op_engine.md#gelu-unit-gelu_unit) | ✅ | ✅ (via `op_engine`) | ✅ @ 200 MHz, OOC | 4 lanes, bit-exact with `gelu_fixed` |
+| `op_engine` | [op_engine](op_engine.md) | ✅ | ✅ T20, T21 | ✅ @ 200 MHz, OOC | Operator jobs: QUANT, LAYERNORM, SOFTMAX, GELU (stretch goal) |
 
 ✅ done · 🔄 in progress · ⬜ not started
 
@@ -102,6 +110,43 @@ the controller will; `acc_out` comes straight from the PE registers.
 | BRAM tile / URAM | 0 / 0 | 0 / 0 | 144 / 64 | 0 % |
 
 Methodology: only TIMING-18 (no input/output delay on the OOC ports), expected out of context.
+This is a timing check for the target FPGA, not a test on the board.
+
+### Operator Engine and `tpu_top` with the engine, 200 MHz (5.000 ns)
+
+Each block is wrapped by `<block>_ooc` (`hw/synth/wrappers/`), which registers every input and
+output. Resources are those of the block instance (`utilization_hier.rpt`, without the wrapper
+registers); BRAM tiles from `utilization.rpt`. Every run: 0 failing setup, hold and pulse-width
+endpoints (TNS = THS = TPWS = 0).
+
+| Block | WNS (ns) | WHS (ns) | WPWS (ns) | LUT | FF | DSP | BRAM tiles | URAM |
+|---|---|---|---|---|---|---|---|---|
+| `op_row_buffer` (1536) | 1.186 | 0.011 | 1.738 | 539 | 456 | 0 | 4 | 0 |
+| `recip_unit` | 1.877 | 0.011 | 1.738 | 147 | 45 | 2 | 0.5 | 0 |
+| `rsqrt_unit` | 2.141 | 0.024 | 1.738 | 125 | 132 | 3 | 0.5 | 0 |
+| `gelu_unit` | 2.089 | 0.011 | 1.738 | 609 | 432 | 8 | 0 | 0 |
+| `quant_unit` | 0.797 | 0.011 | 1.738 | 2 148 | 1 339 | 10 | 4.5 | 0 |
+| `softmax_unit` | 1.416 | 0.010 | 1.738 | 1 238 | 931 | 6 | 5.5 | 0 |
+| `layernorm_unit` | 0.785 | 0.011 | 1.738 | 2 411 | 1 722 | 27 | 4.5 | 0 |
+| `op_engine` | 0.519 | 0.010 | 1.738 | 6 383 | 4 507 | 51 | 15.5 | 0 |
+| `axil_regs` (with OP registers) | 2.876 | 0.025 | 2.225 | 105 | 153 | 0 | 0 | 0 |
+| **`tpu_top`** (with the engine) | **0.459** | **0.002** | **1.700** | **20 569** | **18 217** | **355** | **15.5** | **8** |
+
+`tpu_top` uses 17.56 % of the LUTs (117 120), 7.78 % of the FFs (234 240), 28.45 % of the DSP
+slices (1 248), 10.76 % of the BRAM tiles (144) and 12.50 % of the URAM (64). Inside it the
+engine (`u_ops`) takes 6 519 LUTs, 4 498 FFs, 51 DSP and 12 RAMB36 + 5 RAMB18; the GEMM blocks are
+unchanged (`u_tile` 12 776 LUTs, 304 DSP). Critical path of `tpu_top`: in `u_ops/u_layernorm`, the
+bank select of the row buffer → `len * max` product (`lmax`, DSP), 0.459 ns; of `op_engine` alone:
+the Φ ROM of `gelu_unit` → its DSP product, 0.519 ns. Before the engine, `tpu_top` had WNS
+0.490 ns with 14 011 LUTs and 304 DSP (commit `7b41bfb`).
+
+The complete block design with this core (PS, `axi_dma`, SmartConnects, MMCM), built by
+`hw/bd/build_system.tcl` with the tag `ops` (reports in `hw/synth/reports/system_ops/`), meets
+200 MHz with WNS 0.268 ns, WHS 0.010 ns, WPWS 1.000 ns (0 failing endpoints) and uses 25 576 LUTs
+(21.84 %), 26 354 FFs (11.25 %), 355 DSP (28.45 %), 20.5 BRAM tiles (14.24 %), 8 URAM (12.50 %)
+and 1 MMCM. The board measurements of phase 1 use the build without the engine
+(`hw/synth/reports/system/`).
+
 This is a timing check for the target FPGA, not a test on the board.
 
 ## Spec template
