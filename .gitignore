@@ -55,3 +55,6 @@ __pycache__/
 # Pre-trained models downloaded from Hugging Face (large, reproducible external input)
 /pretrained/
 
+
+# Public evaluation datasets downloaded from Hugging Face (large, reproducible external input)
+/benchmarks/

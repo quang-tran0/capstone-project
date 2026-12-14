@@ -4,9 +4,10 @@
 #
 # Builds the block design, runs synthesis, place-and-route and the bitstream, then writes
 #   hw/bd/out/tpu_system.bit, hw/bd/out/tpu_system.xsa   (hardware for xsdb / Vitis)
-# and the reports required by AGENTS.md to hw/synth/reports/system/:
+# and the reports required by CLAUDE.md to hw/synth/reports/system/:
 #   timing_target.rpt   report_timing_summary after route (setup, hold, pulse width)
 #   utilization.rpt     report_utilization after route (flat), utilization_hier.rpt
+#   run_info.txt        OS, CPU, Vivado version, commit of the run (hw/synth/run_info.tcl)
 # The Vivado project goes to hw/bd/build/ (ignored by git).
 #
 # Address map (PS view):
@@ -182,6 +183,9 @@ report_timing_summary -max_paths 10 -report_unconstrained -warn_on_violation \
     -file $report_dir/timing_target.rpt
 report_utilization -file $report_dir/utilization.rpt
 report_utilization -hierarchical -hierarchical_depth 3 -file $report_dir/utilization_hier.rpt
+source $hw_dir/synth/run_info.tcl   ;# a plain variable: Vivado source keeps the braces of [list]
+write_run_info $report_dir/run_info.txt [file normalize "$hw_dir/.."] \
+    "run:       hw/bd/build_system.tcl ${mhz} MHz, $jobs jobs (complete block design)"
 
 file copy -force [lindex [glob $build_dir/tpu_system.runs/impl_1/*.bit] 0] $out_dir/tpu_system.bit
 write_hw_platform -fixed -include_bit -force -file $out_dir/tpu_system.xsa
