@@ -4,6 +4,27 @@ The report is written in the **voice of a scientific report**: it tells the prob
 and the results to a reader who does not know the project (committee, reviewer). It is not
 written as technical notes or an internal spec (`docs/hw/`).
 
+## Easy to read (team request, 2026-12-13)
+
+Besides a professional tone, the text must be easy to read and easy to understand, both for the
+team and for a lecturer who has not followed the project. A paragraph succeeds when a reader
+outside the team gets its point on the first reading.
+
+- Say the point first, then the detail: the first sentence of a paragraph states its message
+  ("The accelerator spends 82% of a sentence waiting for the PS"), the rest supports it.
+- One idea per sentence. Split a sentence that carries two clauses joined by "which", "while" or
+  a long parenthesis. Aim for sentences under about 25 words.
+- Explain a term or a number the first time it matters: what it measures and why the reader
+  should care ("95.8% of peak, that is, the array does useful work in 23 of every 24 cycles").
+- Give each number a comparison point (a baseline, the peak, the target) so the reader can tell
+  whether it is good.
+- Prefer plain words to jargon when both are exact: *use* rather than *leverage*, *about* rather
+  than *approximately* where precision is not lost. Keep the technical terms of the table below.
+- Lead the reader through a chain of reasoning with signposts ("First", "As a result", "This
+  means"), and end a section with what its result implies for the next one.
+- Before finishing a paragraph, reread it as an outsider: if a sentence needs a second reading,
+  rewrite it.
+
 ## Language
 
 - English, **American** spelling: *behavior, color, optimize, modeling, center, analyze*. Not
@@ -51,7 +72,7 @@ Use exactly one name throughout the report:
 | processing element (PE) | cell, MAC unit (when meaning the PE) |
 | GEMM job | task, operation (when meaning one GEMM run) |
 | programmable logic (PL), processing system (PS) | FPGA side, ARM side (in formal text) |
-| golden model | reference model, software model (when meaning `model/numpy/`) |
+| golden model | reference model, software model (when meaning `model/golden/`) |
 | scale $m \cdot 2^{-n}$ | a scaling factor of unstated form |
 | Q.16 | Q16.16, fixed-point 16 (when meaning wide tensors) |
 | per-token / per-channel scale | a vague "dynamic scale" |

@@ -9,13 +9,13 @@ budget that estimates the latency of one sentence before the design runs on the 
 
 \section{System Overview}\label{sec:design-overview}
 
-\Cref{fig:system} shows the complete system on the KV260. The \ac{ps} runs the application, which
-the requirements place in Python with PYNQ on Kria Ubuntu (Q7); in the phase reported here it runs
-as a bare-metal program instead (\cref{sec:impl-software}), with the same division of work. It
-describes each matrix product to the accelerator, the TPU top
-(\module{tpu_top}), through AXI4-Lite registers, and learns from \reg{STATUS.DONE} when the product
-is finished: the job-done interrupt is wired to the \ac{ps}, but the bare-metal software of this
-phase polls the status register instead.
+\Cref{fig:system} shows the complete system on the KV260. The \ac{ps} runs the application. The
+requirements place it in Python with PYNQ on Kria Ubuntu (Q7); in the phase reported here it is a
+bare-metal program instead (\cref{sec:impl-software}), with the same division of work. For each
+matrix product, the \ac{ps} writes a description of the product into the AXI4-Lite registers of the
+accelerator, the TPU top (\module{tpu_top}). It then waits until \reg{STATUS.DONE} shows that the
+product is finished. A job-done interrupt is also wired to the \ac{ps}, but the bare-metal software
+of this phase simply polls the status register.
 Operands and results move through an AXI \ac{dma}~\cite{amd_pg021} with 128-bit streams, which
 reaches the \ac{ddr}4 memory through the high-performance port \texttt{S\_AXI\_HP0\_FPD}. The memory
 holds the weights of the model in a pre-formatted \emph{weight blob} and two job buffers, one for
@@ -97,17 +97,18 @@ This partition has two further advantages. First, a single generic engine replac
 datapaths, which keeps the hardware small and its verification focused. Second, the nonlinear
 operators, whose integer algorithms are the most intricate part of the golden model, remain in
 software, where they can be changed without rebuilding the bitstream. The price is that the
-\ac{ps} must quantize the activations between every two products; the performance budget of
-\cref{sec:design-budget} shows that, as a consequence, the \ac{ps} and not the \ac{pl} bounds the
+\ac{ps} must quantize the activations between every two products. As the performance budget of
+\cref{sec:design-budget} shows, this makes the \ac{ps}, not the \ac{pl}, the part that limits the
 latency of the \ac{mvp}. Moving the nonlinear operators into the \ac{pl} is the main stretch goal.
 
 \section{Number Representation}\label{sec:design-numbers}
 
 The accelerator uses only the few integer formats listed in \cref{tab:formats}. Matrix operands
-are narrow INT8 codes, which keeps the multipliers small, and the scales that give these codes a
-real value are kept outside the matrix product and applied once per result (\cref{eq:factor}).
-All other values, including the results, use one wide fixed-point format, \qf{16} in 32 bits, so
-that they can be added directly; a residual addition, for example, is a plain integer addition.
+are narrow INT8 codes, which keeps the multipliers small. The scales that give these codes a real
+value stay outside the matrix product and are applied once per result (\cref{eq:factor}). All
+other values, including the results, share one wide fixed-point format, \qf{16} in 32 bits. Because
+they share it, they can be added directly: a residual addition, for example, is a plain integer
+addition.
 
 \begin{table}[H]
   \centering
@@ -179,8 +180,8 @@ $s^{row}+n^{col} \in [-16, 61]$, which fixes the widths of the rescale datapath
 (\cref{sec:impl-rescale}).
 
 The equivalence between \cref{eq:job} and the golden model was checked before any hardware was
-built. The function \texttt{gemm\_job} in \file{model/numpy/gemm_job.py} computes \cref{eq:job} from
-exactly these fields, and the script \file{model/numpy/check_gemm_job.py} recomputes every $Q$, $K$,
+built. The function \texttt{gemm\_job} in \file{model/golden/gemm_job.py} computes \cref{eq:job} from
+exactly these fields, and the script \file{model/golden/check_gemm_job.py} recomputes every $Q$, $K$,
 $V$, score, context, attention-output and \ac{ffn} product of the golden model on real sentences
 through all 12 layers. All \num{3844368} results are equal bit for bit, and no 32-bit overflow
 occurs (\cref{sec:eval-accuracy}).
@@ -224,8 +225,10 @@ of weight traffic, which is the whole bandwidth of the port.
 \paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles, as broken down in
 \cref{tab:tile-cycles}. This figure was measured on the \ac{rtl} of the GEMM Tile
 (\cref{sec:impl-gemm-tile}). Only the $K$ streaming cycles perform useful work; the other 49
-cycles are a fixed overhead per tile, which is why short products, such as the attention scores
-with $K = 32$, use the array less efficiently.
+cycles are a fixed overhead per tile. The overhead matters little when $K$ is large: with
+$K = 384$, the array does useful work in $384/433 = \SI{89}{\percent}$ of the cycles. Short
+products suffer more. For the attention scores, with $K = 32$, the share falls to
+$32/81 = \SI{40}{\percent}$.
 
 \begin{table}[H]
   \centering
@@ -277,8 +280,8 @@ so that they are double-buffered with it.
 transfers of 128-bit beats. An $A$ beat is one column of an $A$ row tile, and a $B$ beat is one row
 of a $B$ column tile, so the beats enter the array unchanged apart from the skew. The stream
 carries no headers or lengths: its structure follows entirely from the job dimensions written to
-the registers. The input of a job consists of the ROW packets, one per row tile of $A$ with its row
-scales, followed by the COL packets, one per column tile of $B$ with its column scales and bias
+the registers. The input of a job starts with the ROW packets, one per row tile of $A$ with its row
+scales. The COL packets follow, one per column tile of $B$ with its column scales and bias
 (\cref{tab:stream-in}). The output follows the loop order, column tile outer and row tile inner;
 each tile produces 16 rows of four beats, each row holding 16 \qf{16} values.
 

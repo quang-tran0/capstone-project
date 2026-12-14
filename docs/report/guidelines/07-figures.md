@@ -162,6 +162,21 @@ From the IEEE author graphics guidelines and the usual practice of IC / FPGA acc
   names, bus widths, detail lines). No `\tiny` (rule 25).
 - One comment line at the top of each figure says what it shows and where it is included.
 
+## Charts (pgfplots)
+
+Charts of measured data are pgfplots axes in `figures/*.tex`, rendered like the other figures.
+
+- Data comes only from `figures/data/*.csv`, written by `sw/host/plot_results.py` from
+  `results/`; never type numbers into a chart. Rerun the script after a new measurement.
+- Data file names use hyphens, not underscores (`board-latency.csv`): the `underscore` package
+  breaks file names with `_` inside pgfplots. pgfplots is loaded before `underscore` in
+  `preamble/packages.tex` and `tools/figure.tex` for the same reason.
+- Styles are in `preamble/figstyle.tex`: `chart` and `halfchart` (two charts side by side,
+  68 mm each) and one style per platform, the same in every chart (`s board` indigo = KV260
+  PS+PL, `s arm` grey = ARM only, `s cpu*` orange = host CPU, `s gpu*` teal = host GPU).
+- With six or more series the legend goes below the axis (`at={(0.5,-0.26)}, anchor=north`) so
+  that it never covers data; check this on the rendered image.
+
 ## Lesson log
 
 Each entry: date, figure, what was asked, the rule it produced.

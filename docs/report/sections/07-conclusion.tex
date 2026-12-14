@@ -20,7 +20,7 @@ operators. The work makes the following contributions.
   \item A complete \ac{pl} core in SystemVerilog, built around a $16\times16$ output-stationary
         systolic array, verified block by block against exact values and integrated with the
         \ac{ps} and an AXI \ac{dma}. The complete design meets \SI{200}{\mega\hertz} after place and
-        route with \SI{0.240}{\nano\second} of setup slack and uses \SI{16.2}{\percent} of the
+        route with \SI{0.465}{\nano\second} of setup slack and uses \SI{16.2}{\percent} of the
         \acp{lut} and \SI{24.4}{\percent} of the \ac{dsp} slices of the device.
   \item Bare-metal software that runs the complete model on the board, with every integer operator
         of the golden model in C, the tokenizer of the model, and a console that answers questions
@@ -29,7 +29,9 @@ operators. The work makes the following contributions.
         golden model on all sentences tested. A sentence of 127 tokens takes
         \SI{390}{\milli\second}, of which \SI{72}{\milli\second} in the \ac{pl}, within the targets of \SI{500}{\milli\second}
         and \SI{100}{\milli\second}; the \ac{pl} executes the matrix products about 100 times
-        faster than one Cortex-A53 core.
+        faster than one Cortex-A53 core. On two public multilingual benchmarks, the integer
+        arithmetic scores within 0.12 points of the float32 model; on the similarity benchmark it
+        stays closer to float32 than two common INT8 libraries.
 \end{itemize}
 
 \section{Limitations}\label{sec:limitations}
@@ -45,14 +47,17 @@ The results above are subject to the following limitations.
         core in scalar C and take \SIrange{68}{82}{\percent} of the time of a sentence, while the
         \ac{cpu} waits during every \ac{gemm} job.
   \item \textbf{Accuracy of long sentences.} Requirement Q6 asks for a cosine of at least 0.998
-        with the float32 model. It holds on the sentences of the first evaluation, but 21 of the 79
-        sentences run on the board, most of them longer than 80 tokens, reach only 0.995 to 0.998,
-        although the retrieval ranking is unaffected. The fixed set of 100 sentences of Q6 has not
-        been assembled yet (\cref{sec:eval-accuracy}).
+        with the float32 model. It holds for \SI{99.7}{\percent} of the \num{18506} sentences of
+        two public benchmarks, but these sentences are short. Of the 79 sentences run on the board,
+        21 reach only 0.995 to 0.998, most of them longer than 80 tokens, although the retrieval
+        ranking is unaffected (\cref{sec:eval-accuracy}). Long sentences are therefore the weak
+        point of the integer arithmetic.
   \item \textbf{Speed against a desktop processor.} On the sentences measured, a laptop
-        processor runs the whole model faster than the board, even on one thread
-        (\cref{sec:eval-cpu}). The power consumption of the board, which is where an edge device
-        is expected to have the advantage, has not been measured.
+        processor runs the whole model faster than the board, even on one thread, and a laptop
+        \ac{gpu} is faster by more than an order of magnitude (\cref{sec:eval-cpu}). The module
+        draws only \SI{3.9}{\watt}, but because a sentence takes so long, it spends
+        \SI{1.52}{\joule} per sentence of 128 tokens, more than the laptop \ac{gpu} running
+        batches (\cref{tab:power}).
   \item \textbf{Tokenizer.} The tokenizer approximates the Unicode grapheme clusters (no Hangul
         syllable or prepend rules). It is identical to the reference on the 207 texts tested, but
         not proven for every script.
@@ -104,7 +109,7 @@ are to be confirmed on the board.
     7 & Evaluation & The fixed set of 100 sentences of Q6, and the error of long sentences: locate in
         the golden model the operator whose error grows with length (candidates are the softmax
         probabilities in INT8 and the quantization of long rows) and widen it; retrieval quality on a larger document
-        collection; power consumption of the board; a baseline of the same model under Linux on
+        collection; power of the board with the operators in the \ac{pl}; a baseline of the same model under Linux on
         the Cortex-A53 cores of the KV260 itself, for a comparison on the same silicon.\\
     8 & Verification & The unit tests of the \ac{pe}; a UVM bench of the TPU top with sequences and
         a scoreboard on top of the AXI agents already written.\\

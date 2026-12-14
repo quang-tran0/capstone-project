@@ -1,0 +1,22 @@
+% Time per step of a PS+PL sentence vs its length, stacked; in 06-evaluation.tex.
+\begin{tikzpicture}
+  \begin{axis}[chart, height=55mm, stack plots=y, area style, xmin=2, xmax=128, xtick={2,16,32,48,64,80,96,112,128},
+      ymin=0, ymax=400, xlabel={Sentence length (tokens)}, ylabel={Time (ms)},
+      legend style={at={(0.5,-0.3)}, anchor=north}, legend columns=4, reverse legend,
+      every axis plot/.append style={draw=black!60, line width=0.3pt}]
+    \addplot[fill=peedge!75] table[x=tokens, y=pl_gemm] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{GEMM jobs on the PL}
+    \addplot[fill=orange!70] table[x=tokens, y=quantize] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{Quantization (PS)}
+    \addplot[fill=orange!40] table[x=tokens, y=streams] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{Streams and cache (PS)}
+    \addplot[fill=teal!55] table[x=tokens, y=softmax] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{Softmax (PS)}
+    \addplot[fill=teal!25] table[x=tokens, y=layernorm] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{LayerNorm (PS)}
+    \addplot[fill=gray!45] table[x=tokens, y=gelu] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{GELU (PS)}
+    \addplot[fill=gray!12] table[x=tokens, y=other] {figures/data/board-breakdown.csv} \closedcycle;
+    \addlegendentry{Other (PS)}
+  \end{axis}
+\end{tikzpicture}

@@ -91,3 +91,30 @@
 \tikzset{timing/.style={x=3.88ex, y=2ex}, timing/rowdist=3ex, timing/coldist=1ex,
          timing/name/.style={font=\scriptsize\ttfamily},
          timing/d/text/.style={font=\scriptsize, fill=white, inner sep=0.4pt}}
+
+% ---------------- Charts (pgfplots) ----------------
+% Data come from figures/data/*.csv, written by sw/host/plot_results.py from results/.
+% One hue per platform, used in every chart: indigo = KV260 PS+PL, grey = KV260 ARM only,
+% orange = laptop CPU, teal = laptop GPU. Markers and dashes tell the series apart in greyscale.
+\pgfplotsset{
+  chart/.style={
+    width=150mm, height=62mm, scale only axis=false,
+    grid=major, major grid style={gray!25, thin},
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    title style={font=\scriptsize},
+    legend style={font=\scriptsize, draw=gray!50, fill=white, fill opacity=0.9,
+                  text opacity=1, inner sep=1.5pt, row sep=-1pt},
+    legend cell align=left,
+    every axis plot/.append style={line width=0.8pt},
+    table/col sep=comma,
+  },
+  halfchart/.style={chart, width=68mm, height=56mm},
+  s board/.style={color=peedge, mark=*, mark size=1.1pt},
+  s arm/.style={color=gray!70!black, mark=square*, mark size=1.1pt, densely dashed},
+  s cpu/.style={color=orange!80!black, mark=triangle*, mark size=1.4pt},
+  s cpu2/.style={color=orange!80!black, mark=triangle, mark size=1.4pt, densely dashed},
+  s cpu3/.style={color=orange!55!black, mark=diamond*, mark size=1.4pt, dotted},
+  s gpu/.style={color=teal!80!black, mark=pentagon*, mark size=1.3pt},
+  s gpu2/.style={color=teal!80!black, mark=pentagon, mark size=1.3pt, densely dashed},
+  s gpu3/.style={color=teal!55!black, mark=star, mark size=1.5pt, dotted},
+}

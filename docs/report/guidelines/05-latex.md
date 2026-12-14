@@ -43,7 +43,7 @@ The macros are in `preamble/macros.tex` (loaded by `main.tex`):
 | `\sig{}` | port, signal | `\sig{step_en}` |
 | `\param{}` | RTL parameter | `\param{ROWS}` |
 | `\reg{}` | register, register field | `\reg{CTRL.START}` |
-| `\file{}` | path in the repo | `\file{model/numpy/}` |
+| `\file{}` | path in the repo | `\file{model/golden/}` |
 | `\hex{}` | hexadecimal number | `\hex{1F}` |
 | `\qf{}` | fixed-point format | `\qf{16}` → Q.16 |
 

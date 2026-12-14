@@ -10,8 +10,8 @@ These are hard rules. Breaking them is worse than any presentation mistake.
 | Resources (LUT, FF, DSP, BRAM, URAM) | `hw/synth/reports/<block>/utilization.rpt`, `utilization_hier.rpt` |
 | Module status | `docs/hw/00 - Hardware Index.md` |
 | Accuracy (cosine, error) | `model/report.md`, by running `model/main.py` |
-| Number formats, bit widths | `model/numpy/` (golden model), `docs/guide/` |
-| MiniLM model parameters | `docs/hw/02 - Architecture.md`, `model/numpy/README.md`, model card (cited as `hf2021minilmmodel`) |
+| Number formats, bit widths | `model/golden/` (golden model), `docs/guide/` |
+| MiniLM model parameters | `docs/hw/02 - Architecture.md`, `model/golden/README.md`, model card (cited as `hf2021minilmmodel`) |
 | Timing and resources of the whole system (PS + DMA + core) | `hw/synth/reports/system/` (built with `hw/bd/build_system.tcl`) |
 | Measured on the board (latency, bit-exact, cosine), comparison with the laptop CPU | `sw/results/*.json`, `sw/results/*.txt` (made by `sw/host/bench.py`, `rag_demo.py`, `console_setup.py`) |
 | Numbers of other works | Exactly as the original paper publishes them, with the measurement conditions (table `tab:related-results`) |

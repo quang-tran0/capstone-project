@@ -10,9 +10,10 @@ efficiently. The chapter ends with the target platform.
 
 A sentence embedding is a fixed-length vector that represents the meaning of a sentence, such that
 sentences with similar meanings have vectors pointing in similar directions. Sentence-BERT~%
-\cite{reimers2019sbert} obtains such vectors by fine-tuning a pre-trained transformer encoder on
-pairs of sentences and taking the mean of the output token vectors, so that the cosine similarity
-of two embeddings measures how close the two sentences are in meaning. Reimers and Gurevych later
+\cite{reimers2019sbert} obtains such vectors in two steps. It fine-tunes a pre-trained transformer
+encoder on pairs of sentences, and it takes the mean of the output token vectors as the embedding.
+The cosine similarity of two embeddings then measures how close the two sentences are in meaning:
+1 when the vectors point in the same direction, near 0 when the sentences are unrelated. Reimers and Gurevych later
 extended the approach to many languages by multilingual knowledge
 distillation~\cite{reimers2020multilingual}: a student model learns to map a sentence and its
 translations to the same vector as an English teacher model.
@@ -20,10 +21,9 @@ translations to the same vector as an English teacher model.
 In a \ac{rag} system~\cite{lewis2020rag}, these embeddings drive the retrieval step. Every passage
 of the document collection is embedded once and stored in an index. When a question arrives, it is
 embedded with the same model, the passages with the highest cosine similarity are retrieved, and
-they are given to a language model together with the question. The quality of the retrieval
-depends on the ranking of the passages, not on the exact values of the cosines; this is why an
-approximate, integer version of the model is acceptable as long as it keeps the embeddings very
-close to those of the original model.
+they are given to a language model together with the question. What matters for retrieval is the ranking of the passages, not the exact values of the cosines.
+An approximate, integer version of the model is therefore acceptable, as long as its embeddings
+stay very close to those of the original model.
 
 \section{Transformer Encoder Architecture}\label{sec:bg-transformer}
 
@@ -94,9 +94,10 @@ for transformers, because a few channels of the activations carry values far lar
 rest; with one scale, the ordinary values use only a few of the 255 codes. LLM.int8()~\cite{dettmers2022llmint8}
 showed that \emph{vector-wise} scales, one per row of the activation matrix and one per column of
 the weight matrix, retain far more accuracy. The golden model of this project follows the same
-idea: one scale per token for activations, $Q$ and $K$, one per output channel for weights and for
-$V$. On the golden model, this choice raises the cosine similarity between the integer and the
-floating-point embeddings from about 0.85 with per-tensor scales to about 0.998.
+idea: one scale per token for activations, $Q$ and $K$, and one per output channel for weights and
+for $V$. The gain is large. With one scale per tensor, the integer embeddings of the golden model
+reach a cosine of only about 0.85 with the floating-point ones; with these finer scales they reach
+about 0.998.
 
 \paragraph{Why the scales factor out.} The essential property of these scales is that they lie
 outside the sum of the matrix product. If all codes of row $i$ of $A$ share the scale $S^{row}_i$ and
@@ -180,10 +181,9 @@ The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986} is built around a Zynq
   \end{tabularx}
 \end{table}
 
-The \ac{ps} and the \ac{pl} communicate through \ac{axi} ports. In this design, the \ac{ps} configures
-the accelerator through a memory-mapped AXI4-Lite interface, and the operands and results move as
-AXI4-Stream transfers through an AMD AXI \ac{dma}~\cite{amd_pg021}, which reads from and writes to
-\ac{ddr} memory through a high-performance port. Under Kria Ubuntu, PYNQ provides the Python
-drivers for the \ac{dma} and the allocation of physically contiguous buffers; the bare-metal
-software of this phase programs the \ac{dma} and the accelerator registers directly
-(\cref{sec:impl-software}).
+The \ac{ps} and the \ac{pl} communicate through \ac{axi} ports. This design uses two kinds of port. The \ac{ps} configures the accelerator through a
+memory-mapped AXI4-Lite interface, like writing to registers. The operands and the results move
+as AXI4-Stream transfers through an AMD AXI \ac{dma}~\cite{amd_pg021}, which reads and writes
+\ac{ddr} memory through a high-performance port. Under Kria Ubuntu, PYNQ would provide the Python
+drivers for the \ac{dma} and the memory buffers. The bare-metal software of this phase programs
+the \ac{dma} and the accelerator registers directly instead (\cref{sec:impl-software}).

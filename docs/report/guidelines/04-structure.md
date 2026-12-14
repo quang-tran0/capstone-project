@@ -14,7 +14,7 @@ source.
 | 2 Background (`02-background.tex`) | Sentence embeddings and RAG, the BERT/MiniLM encoder architecture, integer quantization, systolic arrays, the KV260 platform | `docs/guide/`, `docs/hw/02 - Architecture.md`. Needs new writing, because the draft assumed the reader already knew this. |
 | 3 Related Work (`03-related-work.tex`) | Transformer accelerators on FPGA, transformer quantization, summary and positioning of the project | The Related Work section and table `tab:related` of the draft's chapter 1, `bib/references.bib` |
 | 4 System Design (`04-system-design.tex`) | System overview, HW/SW partitioning, number representation, datapath architecture, memory organization | `docs/hw/01 - Interface.md`, `docs/hw/02 - Architecture.md` |
-| 5 Implementation (`05-implementation.tex`) | Golden model, RTL modules, software | Each block's spec in `docs/hw/`, `docs/hw/04 - Programming Model.md`, `model/numpy/README.md` |
+| 5 Implementation (`05-implementation.tex`) | Golden model, RTL modules, software | Each block's spec in `docs/hw/`, `docs/hw/04 - Programming Model.md`, `model/golden/README.md` |
 | 6 Verification and Evaluation (`06-evaluation.tex`) | Verification method, accuracy, timing and resources, performance, discussion | `docs/hw/05 - Verification Plan.md`, `model/report.md`, `hw/synth/reports/` |
 | 7 Conclusion (`07-conclusion.tex`) | Summary, limitations, future work | Written fresh. `docs/hw/06 - Open Issues.md` is the source for Limitations and Future Work. |
 | Appendix A Register Map (`appendix/a-register-map.tex`) | Register table and fields | `docs/hw/03 - Register Map.md` |

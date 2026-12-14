@@ -24,9 +24,10 @@ LLM.int8()~\cite{dettmers2022llmint8} studied large language models and found th
 activation channels carry values so large that a single scale per tensor destroys the precision of
 all other channels. Its \emph{vector-wise} quantization, with one scale per row of the activations
 and one per column of the weights, corresponds to the per-token and per-channel scales of this
-project. LLM.int8() additionally routes the outlier features through a 16-bit path; this design
-keeps every operand in INT8 and relies on the fine-grained scales alone, which keeps the cosine of
-the embeddings of MiniLM above 0.998.
+project. LLM.int8() additionally routes the outlier features through a 16-bit path. This design
+keeps every operand in INT8 and relies on the fine-grained scales alone. For MiniLM this is
+enough: the embeddings reach a mean cosine of 0.9994 with the float32 model on public benchmarks
+(\cref{sec:eval-accuracy}).
 
 \section{Transformer Accelerators on FPGA}\label{sec:rw-fpga}
 
@@ -77,10 +78,10 @@ four times lower power than \acp{cpu}.
 
 \paragraph{Reported results.} \Cref{tab:related-results} collects the figures that the works
 closest to this project report, together with the conditions under which they were obtained. The
-models, sequence lengths, precisions and boards differ, and none of the papers gives enough data to
-normalize its results to the model of this project, so the figures are reproduced as published and
-are not converted. The results of this work are those of \cref{sec:evaluation}; they are listed
-here so that the conditions can be compared.
+models, sequence lengths, precisions and boards differ. None of the papers gives enough data to
+convert its results to the model of this project, so the figures are reproduced as published. The
+row of this work repeats results of \cref{sec:evaluation}, so that the conditions can be compared
+side by side.
 
 \begin{table}[H]
   \centering
@@ -109,22 +110,23 @@ here so that the conditions can be compared.
     This work & KV260, \SI{200}{\mega\hertz}, bare metal & \modelname{} (12 layers), up to 128
       tokens, batch 1; INT8 with per-token and per-channel scales; 304 \acs{dsp} slices &
       \SI{390}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} at 127 tokens;
-      embeddings bit-exact with the golden model\\
+      \SI{3.90}{\watt} for the K26 module (INA260 sensor) at 128 tokens; embeddings bit-exact
+      with the golden model\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 Three points stand out. First, the two \ac{fpga} designs that report the latency of a whole
-BERT model, FQ-BERT and NPE, use far larger devices and most of their \ac{dsp} slices, and FQ-BERT
-also runs the nonlinear operators in the \ac{fpga}; this project uses a quarter of the \ac{dsp}
-slices of a smaller device and leaves those operators to one core of the \ac{ps}, which is where
-its latency goes. Second, the closest work on the same board accelerates only three of the
-products of one model and observes a much smaller gain end to end than for the products alone,
-the same effect that makes the software on the \ac{ps} the bottleneck here. Third, the sentence
-embeddings computed by an edge \ac{npu} in INT8 deviate noticeably from the float32 model, with a
-median cosine of 0.917, whereas the per-token and per-channel scales of this project keep the
-embeddings at a cosine of at least 0.995 on the 79 sentences measured on the board
-(\cref{sec:eval-accuracy}).
+BERT model, FQ-BERT and NPE, use far larger devices and most of their \ac{dsp} slices. FQ-BERT
+also runs the nonlinear operators in the \ac{fpga}. This project, in contrast, uses a quarter of
+the \ac{dsp} slices of a smaller device and leaves those operators to one core of the \ac{ps},
+which is where most of its latency goes. Second, the closest work on the same board accelerates
+only three of the products of one model. Its gain end to end is much smaller than for the products
+alone, the same effect that makes the software on the \ac{ps} the bottleneck here. Third, an edge
+\ac{npu} running sentence embeddings in INT8 deviates noticeably from the float32 model, with a
+median cosine of 0.917. The per-token and per-channel scales of this project keep the embeddings
+much closer: a mean cosine of 0.9994 on public benchmarks, and at least 0.995 on the 79 sentences
+measured on the board (\cref{sec:eval-accuracy}).
 
 \paragraph{Hardware for retrieval.} Chameleon~\cite{jiang2024chameleon} accelerates the vector
 search of a \ac{rag} system on \acp{fpga}, while the language model runs on \acp{gpu}. It speeds up

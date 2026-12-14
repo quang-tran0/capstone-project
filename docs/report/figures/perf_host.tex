@@ -1,0 +1,39 @@
+% Board vs this laptop's CPU and GPU: latency vs length and throughput vs batch; in 06-evaluation.tex.
+% Data: sw/host/plot_results.py from results/2026-12-12-kv260-board and 2026-12-13-host-cpu-gpu.
+\begin{tikzpicture}
+  \begin{axis}[halfchart, name=lat, ymode=log, xmin=0, xmax=130, xtick={0,32,64,96,128},
+      ymin=2, ymax=1000, xlabel={Sentence length (tokens)}, ylabel={Latency (ms)},
+      title={(a) Latency of one sentence},
+      legend style={font=\tiny, at={(0.5,-0.26)}, anchor=north, draw=none}, legend cell align=left]
+    \addplot[s board] table[x=tokens, y=pspl_ms] {figures/data/host-latency.csv};
+    \addlegendentry{KV260 PS+PL}
+    \addplot[s cpu] table[x=tokens, y=cpu_ort_int8_1t] {figures/data/host-latency.csv};
+    \addlegendentry{CPU ORT INT8, 1 thread}
+    \addplot[s cpu2] table[x=tokens, y=cpu_ort_int8_6t] {figures/data/host-latency.csv};
+    \addlegendentry{CPU ORT INT8, 6 threads}
+    \addplot[s cpu3] table[x=tokens, y=cpu_torch_fp32_6t] {figures/data/host-latency.csv};
+    \addlegendentry{CPU PyTorch FP32, 6 threads}
+    \addplot[s gpu] table[x=tokens, y=ort_cuda_fp32] {figures/data/host-latency.csv};
+    \addlegendentry{GPU ORT CUDA FP32}
+    \addplot[s gpu2] table[x=tokens, y=gpu_fp32] {figures/data/host-latency.csv};
+    \addlegendentry{GPU PyTorch FP32}
+  \end{axis}
+  \begin{axis}[halfchart, at={(lat.north east)}, anchor=north west, xshift=16mm, xmode=log, log basis x=2,
+      ymode=log, xmin=0.8, xmax=80, xtick={1,2,4,8,16,32,64}, xticklabels={1,2,4,8,16,32,64},
+      ymin=1, ymax=500, xlabel={Batch (sentences of 128 tokens)},
+      ylabel={Throughput (sentences/s)}, title={(b) Throughput},
+      legend style={font=\tiny, at={(0.5,-0.26)}, anchor=north, draw=none}, legend cell align=left]
+    \addplot[s gpu] table[x=batch, y=ort_cuda_fp32] {figures/data/host-throughput.csv};
+    \addlegendentry{GPU ORT CUDA FP32}
+    \addplot[s gpu2] table[x=batch, y=gpu_fp32] {figures/data/host-throughput.csv};
+    \addlegendentry{GPU PyTorch FP32}
+    \addplot[s gpu3] table[x=batch, y=gpu_fp16] {figures/data/host-throughput.csv};
+    \addlegendentry{GPU PyTorch FP16}
+    \addplot[s cpu] table[x=batch, y=cpu_ort_int8] {figures/data/host-throughput.csv};
+    \addlegendentry{CPU ORT INT8}
+    \addplot[s cpu3] table[x=batch, y=cpu_torch_fp32] {figures/data/host-throughput.csv};
+    \addlegendentry{CPU PyTorch FP32}
+    \addplot[s board, mark=none, domain=1:64, samples=2] {1000/390.798};
+    \addlegendentry{KV260 PS+PL (one at a time)}
+  \end{axis}
+\end{tikzpicture}
