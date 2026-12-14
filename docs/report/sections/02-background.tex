@@ -95,9 +95,10 @@ rest; with one scale, the ordinary values use only a few of the 255 codes. LLM.i
 showed that \emph{vector-wise} scales, one per row of the activation matrix and one per column of
 the weight matrix, retain far more accuracy. The golden model of this project follows the same
 idea: one scale per token for activations, $Q$ and $K$, and one per output channel for weights and
-for $V$. The gain is large. With one scale per tensor, the integer embeddings of the golden model
-reach a cosine of only about 0.85 with the floating-point ones; with these finer scales they reach
-about 0.998.
+for $V$. The gain is large. On the \num{18506} benchmark sentences of \cref{sec:eval-bench}, a
+variant of the golden model with one scale per tensor reaches a mean cosine of 0.9745 with the
+floating-point embeddings, and 0.709 at worst; with the finer scales the mean is 0.9994 and the
+worst 0.9935.
 
 \paragraph{Why the scales factor out.} The essential property of these scales is that they lie
 outside the sum of the matrix product. If all codes of row $i$ of $A$ share the scale $S^{row}_i$ and

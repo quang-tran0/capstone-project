@@ -160,8 +160,9 @@ and the retrieval scores differ from the float32 ones by at most 0.022. Q6 is th
 sentences of \file{model/report.md} but not on the long chunks of this document; the error budget
 of long sentences is discussed with the plan for phase 2 (\cref{sec:future-work}).
 
-\paragraph{Public benchmarks.} The sentences above were chosen by the team, and there are only about
-a hundred of them. To check that the small numerical differences do not change the outcome of real
+\paragraph{Public benchmarks.}\label{sec:eval-bench} The sentences above were chosen by the team,
+and there are only about a hundred of them.
+To check that the small numerical differences do not change the outcome of real
 tasks, the integer arithmetic was also scored on two public multilingual benchmarks with
 \num{18506} distinct sentences in total. They were run with the golden model on a PC\@. Since the board
 is bit-exact with the golden model on every sentence tested on it, these are the scores the board
@@ -215,9 +216,19 @@ The cosine with float32 explains why. Over all \num{18506} sentences, the embedd
 design reach a cosine of 0.9994 on average, and \SI{99.7}{\percent} of them meet the 0.998 of Q6;
 the lowest is 0.9935. The average gap to float32 ($1 - \text{cosine}$) is therefore about six times
 smaller than that of ONNX Runtime INT8 (mean 0.9962), which keeps only \SI{21.6}{\percent} of the
-sentences above 0.998. The most likely reason is the choice of scales: this design gives each
-token and each channel its own scale (\cref{sec:impl-golden}), whereas both libraries use one scale
-for a whole activation tensor.
+sentences above 0.998.
+
+Most of this margin comes from the choice of scales: this design gives each token and each channel
+its own scale (\cref{sec:impl-golden}). To check it, the golden model was run again on the same
+sentences with a single scale for each activation, $Q$, $K$, $V$ and weight tensor, everything else
+unchanged (the embedding tables keep one scale per row). Its mean cosine with float32 falls from
+0.9994 to 0.9745 and its lowest from 0.9935 to 0.709, and no sentence reaches 0.998 any more. This
+is close to PyTorch INT8 (mean 0.9724), which in its default settings also uses one scale per
+tensor. On the \ac{sts} benchmark the per-tensor variant ranges from 0.73 points below float32 to
+0.16 above, against 0.04 to 0.12 below for this design; on Tatoeba it loses up to 0.70 points of
+Recall@1. ONNX Runtime INT8 (mean 0.9962) does better than the per-tensor variant: its graph uses
+unsigned 8-bit activations with a zero point, a different scheme that this work did not examine,
+so the granularity of the scales does not explain the whole gap to that library.
 
 One limit must be kept in mind. The benchmark sentences are short: 16 tokens on average, 105 at
 most, and only 7 of them have 64 tokens or more. The benchmarks therefore confirm the accuracy on

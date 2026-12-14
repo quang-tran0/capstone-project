@@ -32,6 +32,7 @@ Each entry gives:
 | D012 | 2026-12-13 | `06f2284`+ | Final board run: bench, latency vs length, repeatability, GEMM sweeps, all GEMMs of one sentence, RAG; runner rebuilt from current sources | `results/2026-12-13-kv260-board/` | All bit-exact; 128 tokens 390.815 ms (n = 100), every repeat mean within 0.012 % of D006; best GEMM 95.79 %, 49.04 GMAC/s as D008; RAG 77 embeddings, cosine min 0.99518 |
 | D013 | 2026-12-13 | `06f2284`+ | **Measured** SOM power (INA260 on the K26, read over JTAG): idle, 6 GEMM job shapes × 8 batches of 1023 jobs, 128-token sentence PS+PL × 20 and ARM only × 3 | `results/2026-12-13-kv260-board/power/` | Idle 3.734 W; GEMM 4.12–4.26 W (+0.38 to +0.53 W), FFN down 45.3 GMAC/s at 4.115 W; sentence 1.52 J (PS+PL) vs 27.5 J (ARM only) |
 | D014 | 2026-12-13 | `06f2284`+ | Accuracy on public benchmarks (golden model = board arithmetic, run on the PC): STS-B multilingual en/de/es/fr/zh (1379 pairs each) and Tatoeba vie/deu/cmn–eng (1000 pairs each), against fp32, ONNX Runtime INT8 and PyTorch dynamic INT8 | `results/2026-12-13-accuracy-benchmarks/` | STS Spearman within 0.04–0.12 points of fp32 (ORT INT8 0.24–0.59, PyTorch INT8 0.14–1.06 below); Tatoeba Recall@1 within 0.10 points; cosine with fp32 mean 0.99940, min 0.99354, 0.3 % of 18,506 sentences below 0.998 (ORT INT8 78.4 %) |
+| D015 | 2026-12-14 | `06f2284`+ | Ablation: D014 benchmarks with a per-tensor-scale variant of the golden model (one scale per activation, Q, K, V and weight tensor; embedding rows unchanged), PC only | `results/2026-12-14-accuracy-per-tensor/` | Cosine with fp32 mean 0.97450, min 0.70921, 100 % of sentences below 0.998 (design: 0.99940, 0.99354, 0.3 %); STS Spearman −0.73 to +0.16 points vs fp32; Tatoeba Recall@1 up to 0.70 points below; close to PyTorch INT8, below ORT INT8 |
 
 ## Entry details
 
@@ -96,6 +97,19 @@ Each entry gives:
   they do not cover the long chunks where D002/D012 found cosines below 0.998. Tatoeba
   differences between engines are a few searches out of 2000. The citations of the two
   benchmarks are still to be verified before the paper uses them.
+
+### D015: per-tensor-scale ablation on the benchmarks, 2026-12-14
+
+- **Commit:** `06f2284` on `dev` when the run started (`model/golden/` unchanged since
+  `0f854b1`), with `sw/host/accuracy_per_tensor.py` (md5 `679431c2fc29249fca63e0401729ed9f`)
+  committed together with the raw output; `sw/host/accuracy.py` as in D014.
+- **Build:** no board build. The variant is a software experiment, not the board's arithmetic.
+- **Setup:** as D014 (same machine, software, data and engines); only the golden-model workers
+  are patched to use one scale per tensor for activations, Q, K, V and `Linear` weights.
+- **Commands and files:** listed in
+  [`results/2026-12-14-accuracy-per-tensor/README.md`](../../results/2026-12-14-accuracy-per-tensor/README.md).
+- **Caveats:** same short sentences as D014. ONNX Runtime INT8 uses unsigned activations with a
+  zero point, which this ablation does not test, so it does not explain the gap to that library.
 
 ## Wanted
 

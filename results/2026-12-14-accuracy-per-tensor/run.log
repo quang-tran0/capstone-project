@@ -1,0 +1,100 @@
+8 sets, 18506 distinct sentences
+<repo>\model\.venv\Lib\site-packages\torch\ao\nn\quantized\modules\utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\quantized\Quantizer.cpp:116.)
+  qweight = torch.quantize_per_tensor(
+float and INT8 references: 1415 s
+  golden 500/18506  266 s, eta 9595 s
+  golden 1000/18506  377 s, eta 6605 s
+  golden 1500/18506  507 s, eta 5751 s
+  golden 2000/18506  641 s, eta 5290 s
+  golden 2500/18506  780 s, eta 4995 s
+  golden 3000/18506  954 s, eta 4933 s
+  golden 3500/18506  1094 s, eta 4688 s
+  golden 4000/18506  1216 s, eta 4411 s
+  golden 4500/18506  1383 s, eta 4305 s
+  golden 5000/18506  1530 s, eta 4133 s
+  golden 5500/18506  1648 s, eta 3898 s
+  golden 6000/18506  1744 s, eta 3635 s
+  golden 6500/18506  1841 s, eta 3400 s
+  golden 7000/18506  1966 s, eta 3231 s
+  golden 7500/18506  2144 s, eta 3146 s
+  golden 8000/18506  2334 s, eta 3065 s
+  golden 8500/18506  2556 s, eta 3008 s
+  golden 9000/18506  2752 s, eta 2907 s
+  golden 9500/18506  2928 s, eta 2776 s
+  golden 10000/18506  3127 s, eta 2660 s
+  golden 10500/18506  3335 s, eta 2543 s
+  golden 11000/18506  3532 s, eta 2410 s
+  golden 11500/18506  3697 s, eta 2252 s
+  golden 12000/18506  3860 s, eta 2093 s
+  golden 12500/18506  4029 s, eta 1936 s
+  golden 13000/18506  4183 s, eta 1772 s
+  golden 13500/18506  4354 s, eta 1615 s
+  golden 14000/18506  4534 s, eta 1459 s
+  golden 14500/18506  4681 s, eta 1293 s
+  golden 15000/18506  4840 s, eta 1131 s
+  golden 15500/18506  4988 s, eta 967 s
+  golden 16000/18506  5161 s, eta 808 s
+  golden 16500/18506  5319 s, eta 647 s
+  golden 17000/18506  5507 s, eta 488 s
+  golden 17500/18506  5645 s, eta 324 s
+  golden 18000/18506  5836 s, eta 164 s
+  golden 18500/18506  6014 s, eta 2 s
+golden model: 6014 s
+{'dataset': 'stsb_multi_mt-de-test', 'engine': 'golden', 'pairs': 1379, 'spearman': 0.784, 'pearson': 0.7712}
+{'dataset': 'stsb_multi_mt-de-test', 'engine': 'fp32', 'pairs': 1379, 'spearman': 0.7887, 'pearson': 0.7787}
+{'dataset': 'stsb_multi_mt-de-test', 'engine': 'torch_int8', 'pairs': 1379, 'spearman': 0.7784, 'pearson': 0.7679}
+{'dataset': 'stsb_multi_mt-de-test', 'engine': 'ort_int8', 'pairs': 1379, 'spearman': 0.7864, 'pearson': 0.7772}
+{'dataset': 'stsb_multi_mt-en-test', 'engine': 'golden', 'pairs': 1379, 'spearman': 0.8458, 'pearson': 0.8325}
+{'dataset': 'stsb_multi_mt-en-test', 'engine': 'fp32', 'pairs': 1379, 'spearman': 0.8442, 'pearson': 0.8342}
+{'dataset': 'stsb_multi_mt-en-test', 'engine': 'torch_int8', 'pairs': 1379, 'spearman': 0.8421, 'pearson': 0.8304}
+{'dataset': 'stsb_multi_mt-en-test', 'engine': 'ort_int8', 'pairs': 1379, 'spearman': 0.8416, 'pearson': 0.8328}
+{'dataset': 'stsb_multi_mt-es-test', 'engine': 'golden', 'pairs': 1379, 'spearman': 0.8056, 'pearson': 0.7922}
+{'dataset': 'stsb_multi_mt-es-test', 'engine': 'fp32', 'pairs': 1379, 'spearman': 0.811, 'pearson': 0.7995}
+{'dataset': 'stsb_multi_mt-es-test', 'engine': 'torch_int8', 'pairs': 1379, 'spearman': 0.8033, 'pearson': 0.7899}
+{'dataset': 'stsb_multi_mt-es-test', 'engine': 'ort_int8', 'pairs': 1379, 'spearman': 0.8075, 'pearson': 0.7966}
+{'dataset': 'stsb_multi_mt-fr-test', 'engine': 'golden', 'pairs': 1379, 'spearman': 0.7917, 'pearson': 0.7817}
+{'dataset': 'stsb_multi_mt-fr-test', 'engine': 'fp32', 'pairs': 1379, 'spearman': 0.799, 'pearson': 0.7911}
+{'dataset': 'stsb_multi_mt-fr-test', 'engine': 'torch_int8', 'pairs': 1379, 'spearman': 0.7884, 'pearson': 0.7785}
+{'dataset': 'stsb_multi_mt-fr-test', 'engine': 'ort_int8', 'pairs': 1379, 'spearman': 0.7957, 'pearson': 0.7892}
+{'dataset': 'stsb_multi_mt-zh-test', 'engine': 'golden', 'pairs': 1379, 'spearman': 0.8036, 'pearson': 0.7964}
+{'dataset': 'stsb_multi_mt-zh-test', 'engine': 'fp32', 'pairs': 1379, 'spearman': 0.8047, 'pearson': 0.8004}
+{'dataset': 'stsb_multi_mt-zh-test', 'engine': 'torch_int8', 'pairs': 1379, 'spearman': 0.8033, 'pearson': 0.7971}
+{'dataset': 'stsb_multi_mt-zh-test', 'engine': 'ort_int8', 'pairs': 1379, 'spearman': 0.7988, 'pearson': 0.7956}
+{'dataset': 'tatoeba-cmn-eng-test', 'engine': 'golden', 'pairs': 1000, 'x2eng_r1': 0.954, 'x2eng_r5': 0.991, 'x2eng_r10': 0.996, 'x2eng_mrr': 0.9713, 'eng2x_r1': 0.957, 'eng2x_r5': 0.995, 'eng2x_r10': 0.998, 'eng2x_mrr': 0.9747}
+{'dataset': 'tatoeba-cmn-eng-test', 'engine': 'fp32', 'pairs': 1000, 'x2eng_r1': 0.961, 'x2eng_r5': 0.994, 'x2eng_r10': 0.996, 'x2eng_mrr': 0.9753, 'eng2x_r1': 0.964, 'eng2x_r5': 0.998, 'eng2x_r10': 0.999, 'eng2x_mrr': 0.979}
+{'dataset': 'tatoeba-cmn-eng-test', 'engine': 'torch_int8', 'pairs': 1000, 'x2eng_r1': 0.955, 'x2eng_r5': 0.989, 'x2eng_r10': 0.994, 'x2eng_mrr': 0.9709, 'eng2x_r1': 0.958, 'eng2x_r5': 0.996, 'eng2x_r10': 0.997, 'eng2x_mrr': 0.9746}
+{'dataset': 'tatoeba-cmn-eng-test', 'engine': 'ort_int8', 'pairs': 1000, 'x2eng_r1': 0.961, 'x2eng_r5': 0.992, 'x2eng_r10': 0.995, 'x2eng_mrr': 0.9755, 'eng2x_r1': 0.966, 'eng2x_r5': 0.995, 'eng2x_r10': 0.999, 'eng2x_mrr': 0.9797}
+{'dataset': 'tatoeba-deu-eng-test', 'engine': 'golden', 'pairs': 1000, 'x2eng_r1': 0.973, 'x2eng_r5': 0.996, 'x2eng_r10': 0.997, 'x2eng_mrr': 0.9822, 'eng2x_r1': 0.983, 'eng2x_r5': 0.995, 'eng2x_r10': 0.998, 'eng2x_mrr': 0.9885}
+{'dataset': 'tatoeba-deu-eng-test', 'engine': 'fp32', 'pairs': 1000, 'x2eng_r1': 0.977, 'x2eng_r5': 0.994, 'x2eng_r10': 0.995, 'x2eng_mrr': 0.985, 'eng2x_r1': 0.984, 'eng2x_r5': 0.995, 'eng2x_r10': 0.996, 'eng2x_mrr': 0.9895}
+{'dataset': 'tatoeba-deu-eng-test', 'engine': 'torch_int8', 'pairs': 1000, 'x2eng_r1': 0.977, 'x2eng_r5': 0.996, 'x2eng_r10': 0.996, 'x2eng_mrr': 0.9846, 'eng2x_r1': 0.98, 'eng2x_r5': 0.996, 'eng2x_r10': 0.998, 'eng2x_mrr': 0.9867}
+{'dataset': 'tatoeba-deu-eng-test', 'engine': 'ort_int8', 'pairs': 1000, 'x2eng_r1': 0.976, 'x2eng_r5': 0.994, 'x2eng_r10': 0.996, 'x2eng_mrr': 0.9843, 'eng2x_r1': 0.981, 'eng2x_r5': 0.996, 'eng2x_r10': 0.997, 'eng2x_mrr': 0.9877}
+{'dataset': 'tatoeba-vie-eng-test', 'engine': 'golden', 'pairs': 1000, 'x2eng_r1': 0.965, 'x2eng_r5': 0.99, 'x2eng_r10': 0.994, 'x2eng_mrr': 0.9765, 'eng2x_r1': 0.972, 'eng2x_r5': 0.991, 'eng2x_r10': 0.995, 'eng2x_mrr': 0.9812}
+{'dataset': 'tatoeba-vie-eng-test', 'engine': 'fp32', 'pairs': 1000, 'x2eng_r1': 0.963, 'x2eng_r5': 0.991, 'x2eng_r10': 0.993, 'x2eng_mrr': 0.9759, 'eng2x_r1': 0.971, 'eng2x_r5': 0.991, 'eng2x_r10': 0.994, 'eng2x_mrr': 0.9812}
+{'dataset': 'tatoeba-vie-eng-test', 'engine': 'torch_int8', 'pairs': 1000, 'x2eng_r1': 0.957, 'x2eng_r5': 0.987, 'x2eng_r10': 0.992, 'x2eng_mrr': 0.9724, 'eng2x_r1': 0.973, 'eng2x_r5': 0.991, 'eng2x_r10': 0.994, 'eng2x_mrr': 0.9812}
+{'dataset': 'tatoeba-vie-eng-test', 'engine': 'ort_int8', 'pairs': 1000, 'x2eng_r1': 0.964, 'x2eng_r5': 0.993, 'x2eng_r10': 0.993, 'x2eng_mrr': 0.9765, 'eng2x_r1': 0.974, 'eng2x_r5': 0.991, 'eng2x_r10': 0.994, 'eng2x_mrr': 0.9824}
+cosine with fp32: {
+ "golden": {
+  "min": 0.7092106849777704,
+  "mean": 0.9745012628560987,
+  "p01": 0.9133140439720847,
+  "below_0998": 18506
+ },
+ "fp32": {
+  "min": 0.9999999999999996,
+  "mean": 1.0,
+  "p01": 0.9999999999999998,
+  "below_0998": 0
+ },
+ "torch_int8": {
+  "min": 0.6480435841465442,
+  "mean": 0.9724368038897664,
+  "p01": 0.9059575747695827,
+  "below_0998": 18506
+ },
+ "ort_int8": {
+  "min": 0.9272047049923174,
+  "mean": 0.9961967171813626,
+  "p01": 0.9849081112139231,
+  "below_0998": 14512
+ }
+}
