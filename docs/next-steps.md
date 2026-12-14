@@ -69,7 +69,9 @@ main result of the paper's co-design part.
 - **TFTP boot ([decision 0004](decisions/0004-load-board-over-tftp.md))** waits for the U-Boot
   command output from the board. First change needed: `mmu_init` must support EL2. Phase-2 plan
   in section E.
-- **Q7 (PYNQ under Linux)** is not met as specified; the report says so and moves it to phase 2.
+- **Q7** is now bare-metal C on the Cortex-A53 and is met by the runner; PYNQ is not a
+  requirement of this phase, and whether phase 2 moves to Linux, with or without PYNQ, is open
+  ([decision 0010](decisions/0010-q7-bare-metal-pynq-open.md)).
 - **Module status table** (`docs/hw/00 - Hardware Index.md`) still shows `pe` as "being
   rewritten", while everything else says done; check whether that row is stale.
 - **No figure of board measurements** (for example latency against number of tokens) in chapter
@@ -109,8 +111,9 @@ changing the load flow just before the deadline puts a working, clean-reset flow
    and Linux also enables two other phase-2 items: the ONNX Runtime baseline on the A53 (B5)
    and SOM power from `xmutil platformstats` (the same INA260 that `sw/host/power.py` reads over
    JTAG). The cost is that the PS software must run under Linux (UIO or a driver for the
-   `axi_dma`, plus PYNQ requirement Q7). Choose between 2 and 3 with a decision record before
-   starting.
+   `axi_dma`, or PYNQ, which is not a requirement since
+   [decision 0010](decisions/0010-q7-bare-metal-pynq-open.md)). Choose between 2 and 3 with a
+   decision record before starting.
 
 Paper evidence: steps 2 and 3 give end-to-end RAG latency and throughput over the network, and
 step 3 gives the ARM ONNX Runtime baseline. Step 1 gives no new number, only faster runs.
