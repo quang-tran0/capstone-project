@@ -5,6 +5,11 @@
 # (decision 0007), so every report folder says where its numbers came from.
 # Sourced by hw/synth/run_ooc.tcl and hw/bd/build_system.tcl. No host name or
 # user name is written; the Vivado report headers already carry the host.
+#
+# write_run_info also hides the local path of the checkout in the .rpt files of
+# the same folder (team decision, 2026-12-14): Vivado writes it in the Command
+# line of every report header, and it holds the user's home folder. The path
+# becomes <repo>; the host name in the headers is kept.
 
 proc run_info_try {script default} {
     if {[catch {uplevel 1 $script} result] || $result eq ""} {
@@ -68,6 +73,22 @@ proc run_info_ram {} {
     return [format "%.1f GiB" [expr {$bytes / double(1 << 30)}]]
 }
 
+proc hide_repo_path {dir repo_dir} {
+    # Both spellings Vivado may use on Windows: C:/Users/... and C:\\Users\\...
+    set map [list $repo_dir <repo> [file nativename $repo_dir] <repo>]
+    foreach rpt [glob -nocomplain -directory $dir *.rpt] {
+        set f [open $rpt rb]
+        set text [read $f]
+        close $f
+        set hidden [string map $map $text]
+        if {$hidden ne $text} {
+            set f [open $rpt wb]
+            puts -nonewline $f $hidden
+            close $f
+        }
+    }
+}
+
 proc write_run_info {path repo_dir args} {
     global tcl_platform
     set commit [run_info_try {exec git -C $repo_dir rev-parse --short HEAD} unknown]
@@ -87,4 +108,5 @@ proc write_run_info {path repo_dir args} {
     puts $f "commit:    $commit[expr {$dirty eq "" ? "" : " + uncommitted changes in hw/"}]"
     foreach line $args { puts $f $line }
     close $f
+    hide_repo_path [file dirname $path] $repo_dir
 }

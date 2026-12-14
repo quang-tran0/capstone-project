@@ -3,7 +3,7 @@ Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanc
 | Tool Version      : Vivado v.2025.1 (win64) Build 6140274 Thu May 22 00:12:29 MDT 2025
 | Date              : Sun Dec 13 01:36:12 2026
 | Host              : TienHwng running 64-bit major release  (build 9200)
-| Command           : report_timing_summary -max_paths 10 -report_unconstrained -warn_on_violation -file {C:/Users/Hwng/code/HCMUT/Capstone Project/hw/synth/reports/a_buffer/timing_target.rpt}
+| Command           : report_timing_summary -max_paths 10 -report_unconstrained -warn_on_violation -file {<repo>/hw/synth/reports/a_buffer/timing_target.rpt}
 | Design            : a_buffer_ooc
 | Device            : xck26-sfvc784
 | Speed File        : -2LV  PRODUCTION 1.30 05-15-2022

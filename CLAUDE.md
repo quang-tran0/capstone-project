@@ -60,6 +60,10 @@ not covered yet). Before reporting the work as done:
   reply, and in the spec or `docs/hw/00 - Hardware Index.md` when the numbers are recorded:
   who ran it, on which machine and OS, when, at which commit, whether it finished (any `ERROR`
   or `CRITICAL WARNING`, failed runs included), and the timing and resources it gave.
+- Committed `.rpt` files show `<repo>` instead of the local path of the checkout; the host name
+  stays. `write_run_info` does it for both scripts; a report made any other way goes through
+  `hide_repo_path` (`hw/synth/run_info.tcl`) before it is committed
+  (`docs/decisions/0008-hide-checkout-path-in-reports.md`).
 - If the run could not be done, say why and do not claim that timing is met.
 - This is a timing check for the target FPGA, not a test on the board.
 

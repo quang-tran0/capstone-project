@@ -21,6 +21,7 @@ and set the old one's status to `Superseded by NNNN`.
 | [0005](0005-aim-for-publication.md) | Develop the capstone into a research paper; novelty claims and paper data need records in `docs/research/` | Accepted |
 | [0006](0006-lint-and-format-tools.md) | Ruff for Python, clang-format/clang-tidy for C, Verible rules aligned with the RTL naming; `make lint-py`, `lint-c` | Accepted |
 | [0007](0007-record-synth-run-machine.md) | Every Vivado run writes `run_info.txt` (OS, CPU, threads, Vivado, commit) next to its reports; post-route numbers vary between machines | Accepted |
+| [0008](0008-hide-checkout-path-in-reports.md) | The local checkout path in the `Command` line of committed Vivado reports becomes `<repo>` (`hide_repo_path` in `run_info.tcl`); the host name is kept | Accepted |
 
 Add a row here in the same commit as the new record.
 
