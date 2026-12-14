@@ -55,6 +55,10 @@ Name conventions: names of lecturers and committee members are written **without
 titles in English (PGS. TS. → Assoc. Prof. Dr.; ThS. → M.Sc.; CN. → B.Sc.). Student names are
 written **with diacritics**. No email addresses on the cover.
 
+In the Acknowledgement, the names of the people thanked keep their **diacritics**, even when the
+same person appears without diacritics on the cover (team decision of 2026-12-14). The laboratory
+has no name; it is called only "the laboratory", without its room number.
+
 Committee information: Committee 5CC, Computer Engineering Project, defense at 07:30 on
 2027-01-05 at campus CS1, 5 projects.
 
