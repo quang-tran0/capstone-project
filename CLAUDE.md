@@ -9,8 +9,10 @@ accelerator for the sentence-embedding model `paraphrase-multilingual-MiniLM-L12
 encoder layers, hidden size 384, sequence length up to 128) on the Kria KV260
 (`xck26-sfvc784-2LV-c`, target clock 200 MHz), used for RAG scoring.
 
-The PS (ARM, PYNQ on Ubuntu) runs the model and sends every matrix product to the PL as a **GEMM
-job** over AXI4-Stream (through a Xilinx `axi_dma`), configured over AXI4-Lite. The PL computes
+The PS (ARM Cortex-A53) runs the model and sends every matrix product to the PL as a **GEMM
+job** over AXI4-Stream (through a Xilinx `axi_dma`), configured over AXI4-Lite. In this phase the
+PS software is a bare-metal C program (the runner in `sw/`) loaded over JTAG; PYNQ on Kria Ubuntu,
+the platform of requirement Q7, is moved to phase 2. The PL computes
 `C = rescale(A × B) + bias` in INT8 with Q.16 outputs; LayerNorm, softmax, GELU and quantization
 stay in software for the MVP (moving them to the PL is a stretch goal).
 
