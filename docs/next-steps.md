@@ -67,12 +67,53 @@ main result of the paper's co-design part.
 ## D. Infrastructure and unfinished work
 
 - **TFTP boot ([decision 0004](decisions/0004-load-board-over-tftp.md))** waits for the U-Boot
-  command output from the board. First change needed: `mmu_init` must support EL2.
+  command output from the board. First change needed: `mmu_init` must support EL2. Phase-2 plan
+  in section E.
 - **Q7 (PYNQ under Linux)** is not met as specified; the report says so and moves it to phase 2.
 - **Module status table** (`docs/hw/00 - Hardware Index.md`) still shows `pe` as "being
   rewritten", while everything else says done; check whether that row is stale.
 - **No figure of board measurements** (for example latency against number of tokens) in chapter
   6, only tables; one figure would read much better.
+
+## E. Phase 2: replace JTAG with Ethernet (added 2026-12-13)
+
+Everything between the laptop and the board goes over JTAG today, at about 0.73 MB/s. Two
+costs follow. Writing the 126 MB model image takes about 170 s. That happens once per session,
+plus once after `check_model.py`, which writes its jobs over the weights. Every command of a
+sweep also costs 1–2 s of JTAG round trip (writing the tokens, polling the mailbox, reading the
+result). That round trip, times hundreds of runs, is why one board measurement campaign takes
+1–2 hours. Board latencies never include JTAG: they come from the PS timer and the PL `CYCLES`
+register. So Ethernet makes measuring faster, not the results different.
+
+It was left for phase 2 because the final measurements for the report were running, and because
+changing the load flow just before the deadline puts a working, clean-reset flow at risk.
+
+1. **U-Boot + TFTP (decision 0004, option 1).** U-Boot in the QSPI loads the bitstream, the
+   runner and the model image from a TFTP server on the laptop and starts the runner. Close the
+   gaps listed in 0004: U-Boot features (`tftpboot`, `fpga load`), `mmu_init` at EL2, the PS
+   configuration under the Kria boot firmware (`pl_clk0`, PS-PL isolation, HPM0/HP0 ports), and
+   a model check and chunk index at boot without JTAG. Gain: model load in seconds instead of
+   about 170 s. The per-command JTAG round trip stays, because the host tools still use the
+   mailbox over JTAG. Measure the load time and log it.
+2. **Ethernet inside the runner (0004, option 4: lwIP on the GEM).** The host sends tokens and
+   receives embeddings over UDP or TCP instead of the JTAG mailbox. Gains:
+   - the 1–2 s per command disappears, so sweeps run many times faster;
+   - the real end-to-end latency of a RAG query (network + board) can be measured, which is the
+     number a paper reader expects for a RAG accelerator.
+
+   Port `sw/host/tpu_jtag.py` users (`bench.py`, `sweep.py`, `rag_demo.py`, `check_model.py`,
+   `power.py`) to a transport layer that can use either JTAG or the network, and keep JTAG as
+   the fallback. 0004 rejected this option before the defense only because of the time it takes.
+   Adopting it is a new decision record that supersedes the relevant part of 0004.
+3. **Or Linux on the board (0004, option 3: Kria Ubuntu or PYNQ).** Networking comes for free,
+   and Linux also enables two other phase-2 items: the ONNX Runtime baseline on the A53 (B5)
+   and SOM power from `xmutil platformstats` (the same INA260 that `sw/host/power.py` reads over
+   JTAG). The cost is that the PS software must run under Linux (UIO or a driver for the
+   `axi_dma`, plus PYNQ requirement Q7). Choose between 2 and 3 with a decision record before
+   starting.
+
+Paper evidence: steps 2 and 3 give end-to-end RAG latency and throughput over the network, and
+step 3 gives the ARM ONNX Runtime baseline. Step 1 gives no new number, only faster runs.
 
 ## Suggested order
 
