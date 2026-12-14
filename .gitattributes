@@ -95,3 +95,6 @@ latexmkrc text eol=lf
 *.npz     binary
 *.onnx    binary
 *.safetensors binary
+
+# Git hooks run under sh/bash on every OS: keep LF (a CRLF shebang breaks them on Linux).
+.githooks/*  text eol=lf

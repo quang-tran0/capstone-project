@@ -36,6 +36,13 @@ ifeq ($(OS),Windows_NT)
   endif
 endif
 
+# Git hooks of the repo (.githooks/, decision 0009): the pre-commit hook hides this machine's
+# paths in every committed file. Enabled the first time make runs in a clone; a hooksPath the
+# user set already is left alone.
+ifeq ($(shell git config --get core.hooksPath 2>/dev/null),)
+  $(shell git config core.hooksPath .githooks 2>/dev/null)
+endif
+
 SIM_DIR    := hw/sim
 SYNTH_DIR  := hw/synth
 RTL_DIR    := hw/rtl

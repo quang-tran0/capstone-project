@@ -61,9 +61,8 @@ not covered yet). Before reporting the work as done:
   who ran it, on which machine and OS, when, at which commit, whether it finished (any `ERROR`
   or `CRITICAL WARNING`, failed runs included), and the timing and resources it gave.
 - Committed `.rpt` files show `<repo>` instead of the local path of the checkout; the host name
-  stays. `write_run_info` does it for both scripts; a report made any other way goes through
-  `hide_repo_path` (`hw/synth/run_info.tcl`) before it is committed
-  (`docs/decisions/0008-hide-checkout-path-in-reports.md`).
+  stays. `write_run_info` does it for both scripts (decision 0008), and the pre-commit hook does
+  it for every file (see Commits and pull requests).
 - If the run could not be done, say why and do not claim that timing is met.
 - This is a timing check for the target FPGA, not a test on the board.
 
@@ -86,6 +85,13 @@ modules are verified, synthesized and reported as above.
 The repo owner (the configured git user) is the only author. Do not add `Co-Authored-By` or any
 AI attribution line (such as "Generated with Claude Code") to commit messages or PR descriptions.
 Commit or push only when asked.
+
+The pre-commit hook in `.githooks/` replaces this machine's paths in every staged text file: the
+checkout becomes `<repo>`, the home folder `~` (host names are kept;
+`docs/decisions/0009-hide-local-paths-on-commit.md`). `make` enables it on its first run in a
+clone; without make, run `git config core.hooksPath .githooks` once. Check that
+`git config core.hooksPath` prints `.githooks` before committing, and never bypass the hook with
+`--no-verify`.
 
 ### Write down what others must be able to redo
 

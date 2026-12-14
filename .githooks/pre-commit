@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# pre-commit: hide the local paths of this machine in every file being committed
+# (docs/decisions/0009-hide-local-paths-on-commit.md). Enabled by
+#   git config core.hooksPath .githooks
+# which `make` sets on its first run in a clone.
+#
+# In every staged text file, the absolute path of the checkout becomes <repo> and the
+# user's home folder becomes ~, in each spelling a tool may write on this machine:
+#   C:/Users/x/...  C:\Users\x\...  C:\\Users\\x\\... (JSON)  /c/Users/x/...  /home/x/...
+# Both the staged content and the working file are rewritten, so `git status` stays clean.
+# Host names are not touched, and only this machine's own paths are replaced: a file that
+# quotes some other example path is left alone.
+set -euo pipefail
+
+top=$(git rev-parse --show-toplevel)
+home=${HOME:-}
+# A home of "/" or "/root"-like single component would match far too much: require two.
+case $home in /*/*|?:[/\\]*[/\\]*) ;; *) home="" ;; esac
+
+spellings() {
+    local p=$1
+    [ -n "$p" ] || return 0
+    printf '%s\n' "$p"
+    if command -v cygpath >/dev/null 2>&1; then        # Git for Windows, MSYS2
+        local w
+        w=$(cygpath -w "$p")                            # C:\Users\x
+        printf '%s\n%s\n%s\n' "$(cygpath -m "$p")" "$w" "$(cygpath -u "$p")"
+        printf '%s\n' "${w//\\/\\\\}"                   # C:\\Users\\x (escaped, as in JSON)
+    fi
+}
+
+export HIDE_REPO HIDE_HOME
+HIDE_REPO=$(spellings "$top" | awk 'NF && !seen[$0]++')
+HIDE_HOME=$(spellings "$home" | awk 'NF && !seen[$0]++')
+
+hide() {   # stdin -> stdout; the repo before the home folder, longest spelling first
+    perl -0777 -pe '
+        BEGIN {
+            @r = sort { length($b) <=> length($a) } grep { length } split /\n/, $ENV{HIDE_REPO};
+            @h = sort { length($b) <=> length($a) } grep { length } split /\n/, $ENV{HIDE_HOME};
+        }
+        for my $p (@r) { s/\Q$p\E/<repo>/gi }
+        for my $p (@h) { s/\Q$p\E/~/gi }
+    '
+}
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp" "$tmp.new"' EXIT
+
+# Added, copied or modified paths, NUL-separated so that names with spaces survive.
+while IFS= read -r -d '' f; do
+    # Binary files: numstat prints "-".
+    [ "$(git diff --cached --numstat -- "$f" | cut -f1)" = "-" ] && continue
+
+    git show ":$f" > "$tmp"
+    hide < "$tmp" > "$tmp.new"
+    if ! cmp -s "$tmp" "$tmp.new"; then
+        mode=$(git ls-files -s -- "$f" | cut -d' ' -f1)
+        hash=$(git hash-object -w --no-filters "$tmp.new")
+        git update-index --cacheinfo "$mode,$hash,$f"
+        echo "pre-commit: hid local paths in $f" >&2
+    fi
+
+    # The working file too (it may differ from the index in line endings or other edits).
+    if [ -f "$f" ] && [ ! -L "$f" ]; then
+        hide < "$f" > "$tmp.new"
+        cmp -s "$f" "$tmp.new" || cat "$tmp.new" > "$f"
+    fi
+done < <(git diff --cached --name-only -z --diff-filter=ACM)
+exit 0
