@@ -362,7 +362,10 @@ work of the \ac{ps} and the \ac{gemm} jobs. With the \ac{pl}, a sentence of 127 
 the limit of 128, takes \SI{390}{\milli\second}, of which \SI{72}{\milli\second} are \ac{pl} jobs
 including the \ac{dma} transfers. Both figures are within the targets of Q8 (\SI{500}{\milli\second}
 end to end and \SI{100}{\milli\second} for the \ac{pl}), and the \ac{pl} time agrees with the
-estimate of \SI{71.1}{\milli\second} of \cref{tab:latency}. Executed on one Cortex-A53 core with
+estimate of \SI{71.1}{\milli\second} of \cref{tab:latency}. The end-to-end estimate of that table
+holds as well: it assumed about \SI{402}{\milli\second} for a sentence of 128 tokens with the
+\ac{ps} operators in C, and the measured sentence of 128 tokens takes \SI{390.8}{\milli\second},
+about \SI{3}{\percent} less. Executed on one Cortex-A53 core with
 \ac{simd} instructions, the same \ac{gemm} jobs take about 100 times longer, so that a sentence of
 127 tokens takes \SI{7.4}{\second} without the accelerator.
 
@@ -687,7 +690,8 @@ the float32 model than those of two general INT8 implementations. Second, defini
 against a bit-exact golden model paid off: every block was verified against exact values, and the
 complete system on the board reproduces the golden model without a single mismatch. Third, the
 estimates made before the design ran on the board held: the \ac{pl} time of a long sentence agrees
-with the budget of \cref{sec:design-budget} to within one percent. Fourth, the \ac{pl} is not the
+with the budget of \cref{sec:design-budget} to within one percent, and the end-to-end latency to
+within three percent. Fourth, the \ac{pl} is not the
 bottleneck: as predicted, the operators on the \ac{ps} dominate the latency, so the next gains
 are in software, not in a larger array.
 
