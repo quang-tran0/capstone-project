@@ -1,11 +1,13 @@
 \chapter{System Design}\label{sec:design}
 
-This chapter presents the design of the accelerator as a whole, before the individual blocks are
-described in \cref{sec:implementation}. It starts with an overview of the system and the partition
-of the work between the processor and the programmable logic. It then fixes the number formats,
-defines the \ac{gemm} job, the single operation that the hardware executes, and describes the
-datapath and the memory organization that follow from it. The chapter closes with a performance
-budget that estimates the latency of one sentence before the design runs on the board.
+This chapter presents the architecture of the accelerator as a whole, before the individual blocks
+are described in \cref{sec:implementation}. It starts with the top-level view of the system and
+the way the design was developed, and with the partition of the work between the processor and
+the programmable logic. It then fixes the number formats and defines the \ac{gemm} job, the single
+operation that the hardware executes. The datapath and the memory organization that follow from
+the job come next, then the interface between the \ac{ps} and the \ac{pl} and the structure of the
+software. The chapter closes with a performance budget that estimated the latency of one sentence
+before the design ran on the board.
 
 \section{System Overview}\label{sec:design-overview}
 
@@ -18,9 +20,8 @@ accelerator. It has three levels.
         that the board reads (\cref{sec:impl-sw-image}). The host loads the board over \ac{jtag},
         reads the \ac{uart} and collects the measurements. It is needed only to start the board
         and to measure it; the board computes the embeddings alone.
-  \item \textbf{\ac{ps}.} One Cortex-A53 core runs the application. The requirements place it in
-        Python with PYNQ on Kria Ubuntu (Q7); in the phase reported here it is a bare-metal
-        program instead (\cref{sec:impl-software}), with the same division of work. The
+  \item \textbf{\ac{ps}.} One Cortex-A53 core runs the application, a bare-metal program in C
+        without an operating system (Q7, \cref{sec:impl-software}). The
         \ac{ddr}4 memory holds the model image and two job buffers, one for the inputs and one
         for the results.
   \item \textbf{\ac{pl}.} The accelerator, the TPU top (\module{tpu_top}), sits behind an AXI
@@ -32,78 +33,53 @@ accelerator. It has three levels.
         clock-domain crossing.
 \end{itemize}
 
-\begin{figure}[H]
+\begin{figure}[p]
   \centering
   \input{figures/system_architecture}
   \caption[System architecture]{System architecture: host PC, \acs{ps} and \acs{pl} of the KV260,
-           down to the blocks of the TPU top and of the GEMM Tile. /$n$ is a bus width in bits.}
+           down to the buffers, multiplexers and buses of the TPU top. /$n$ is a bus width in
+           bits, $a\times b$ a vector of $a$ values of $b$ bits; dotted lines carry control and
+           addresses. The bridge marks where the read addresses cross the B operand bus.}
   \label{fig:system}
 \end{figure}
 
-\Cref{fig:job-flow} shows how the \ac{ps} and the \ac{pl} work together on one matrix product.
-The \ac{ps} quantizes the activations to INT8 codes and packs them, with their scales, into the
-input stream of the job (\cref{sec:design-memory}). It then cleans the stream from its data cache,
-writes the job dimensions into the AXI4-Lite registers and sets \reg{CTRL.START}. The \ac{dma}
-streams the inputs and then the weights into the TPU top, which loads them into its buffers,
-computes the result tiles and streams the result rows back to memory. Meanwhile the \ac{ps} waits
-until \reg{STATUS.DONE} shows that the product is finished; a job-done interrupt is also wired to
-the \ac{ps}, but the bare-metal software of this phase simply polls the status register. Finally,
-the \ac{ps} invalidates the result buffer in its cache and reads the \qf{16} results, which feed
-the next operator. A sentence repeats this exchange 72 times, six times per layer.
+\paragraph{Path of one job.} \Cref{fig:system} reads along the path of the data of one job.
+\begin{enumerate}
+  \item The \ac{ps} writes the dimensions and \texttt{START} over AXI4-Lite, then starts the
+        \ac{dma}, which reads the input stream from the \ac{ddr}4 memory through HP0 and delivers
+        it to the GEMM Loader as 128-bit AXI4-Stream beats.
+  \item The loader parses the stream. The four header beats of a ROW packet (512 bits, the row
+        scales of 16 rows) go to the Row Table, and its $K$ operand beats to the A Buffer, which
+        holds the whole $A$ of the job. The six header beats and the $K$ beats of a COL packet go
+        to the free bank of the B Tile Buffer: while one bank is read, the loader fills the other.
+  \item The GEMM Controller reads both buffers in the same cycle, one 128-bit beat each, with
+        read addresses of 14 and 11 bits. The 2:1 multiplexer selects the bank being read. A
+        tag that travels with each read drives the 1:2 demultiplexer: the six header beats of a
+        column tile go to the controller, which keeps their scales and biases, and the operand
+        beats go to the array.
+  \item For every tile, the controller sends one command of 1\,147 bits to the Tile Sequencer:
+        $K$ and the scales and biases of the 16 rows and 16 columns of the tile. The sequencer
+        drives the step enable and the accumulator clear of the array.
+  \item The skew buffers delay lane $i$ by $i$ steps, so that the 16 bytes of A and of B that
+        leave the buffers together meet in the right \ac{pe}. After $K$ steps, the drain reads
+        the 256 accumulators of 32 bits one row per cycle, and the 16 rescale units turn each
+        row into 16 values in \qf{16}. They use a copy of the scales taken when the drain starts,
+        so the next tile can already stream into the array.
+  \item The Output FIFO holds one tile: 16 rows of 513 bits, 16 values and an end-of-job flag.
+        The 4:1 multiplexer of the Output Packer cuts each row into four 128-bit beats, which the
+        \ac{dma} writes back to the \ac{ddr}4 memory. The \ac{ps} then reads \texttt{STATUS}.
+\end{enumerate}
 
-\begin{figure}[H]
-  \centering
-  \input{figures/job_flow}
-  \caption[One GEMM job across the PS and the PL]{One \acs{gemm} job across the \acs{ps} and the
-           \acs{pl}, in time order from left to right}
-  \label{fig:job-flow}
-\end{figure}
-
-Inside the TPU top, the work is shared among the blocks of \cref{fig:pl-submodules}. The GEMM
-Loader parses the input stream into two on-chip buffers, the GEMM Controller schedules the tiles of
-the product, the GEMM Tile computes one $16\times16$ block of the result at a time, and the Output
-Packer streams the results back. An AXI4-Lite register file holds the job description and raises
-the interrupt. Each block is described in \cref{sec:impl-rtl}.
-
-\begin{figure}[H]
-  \centering
-  \input{figures/pl_submodules}
-  \caption[PL submodules of the TPU top]{PL submodules of the TPU top. Solid borders: blocks
-           implemented in \acs{rtl}; dashed: stretch goals.}
-  \label{fig:pl-submodules}
-\end{figure}
-
-The TPU top is integrated in a Vivado block design together with the Zynq UltraScale+ \ac{ps}, the
-AXI \ac{dma} and two SmartConnect interconnects, as summarized in \cref{tab:bd}.
-
-\begin{table}[H]
-  \centering
-  \caption{Integration in the Vivado block design}
-  \label{tab:bd}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
-    \toprule
-    \textbf{Path} & \textbf{Connection}\\
-    \midrule
-    Control & \texttt{M\_AXI\_HPM0\_FPD} $\to$ SmartConnect $\to$ \module{tpu_top} AXI4-Lite at
-              \hex{A000_0000} and \texttt{axi\_dma} at \hex{A001_0000} (64~KiB each).\\
-    Data    & \texttt{axi\_dma} in simple mode (no scatter-gather: the software starts each
-              transfer, per job one or two on \acs{mm2s}, the inputs and then the weight packets,
-              and one on \acs{s2mm}; 128-bit stream) $\to$ SmartConnect $\to$ \texttt{S\_AXI\_HP0\_FPD}.\\
-    Interrupts & \sig{pl_ps_irq0[0]}: \acs{dma} \acs{mm2s}; \sig{[1]}: \acs{dma} \acs{s2mm};
-              \sig{[2]}: \module{tpu_top} job done.\\
-    Clock   & \sig{pl_clk0} at \SI{100}{\mega\hertz} $\to$ \acs{mmcm} $\to$ \SI{200}{\mega\hertz}
-              for the core, the \acs{dma}, the interconnects and both \acs{ps} ports.\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-The clock deserves a remark. The reference clock of the \ac{ps} is \SI{33.333}{\mega\hertz}, and
-its \acp{pll} run at frequencies from which no integer divider yields \SI{200}{\mega\hertz}; the
-closest \ac{pl} clock the \ac{ps} can provide is \SI{187.5}{\mega\hertz}. Rather than accept a
-lower clock, the block design takes \SI{100}{\mega\hertz} from the \ac{ps} and multiplies it to
-\SI{200}{\mega\hertz} in an \ac{mmcm} of the \ac{pl}. The design clock then no longer depends on
-how the boot firmware programs the \acp{pll} of the \ac{ps}.
+\paragraph{Design method.} The design was developed from the arithmetic down to the board, and
+each step was checked against the one before it. First, an integer golden model fixed every
+operation and every bit width of the encoder, and its accuracy was checked against the
+floating-point model (\cref{sec:eval-accuracy}). Second, the matrix products of the golden model
+were rewritten as \ac{gemm} jobs (\cref{sec:design-job}), and a reference of one job was checked
+against the golden model on real sentences. Third, each hardware block was written in
+SystemVerilog, tested against vectors exported from that reference, and placed and routed on its
+own at \SI{200}{\mega\hertz}. Finally, the blocks were assembled into the TPU top and the block
+design, and the software on the board compared every embedding with the golden model. Because
+each step is bit-exact with the previous one, a mismatch on the board points to a single step.
 
 \section{Hardware/Software Partitioning}\label{sec:design-partitioning}
 
@@ -121,6 +97,21 @@ everything else:
         activations to INT8 between products, softmax, LayerNorm, \ac{gelu}, the residual
         additions, mean pooling and the cosine.
 \end{itemize}
+
+\Cref{fig:sentence-flow} shows what this partition means for one sentence of $L$ tokens. Each
+encoder layer alternates between the two sides six times: the \ac{ps} prepares INT8 operands, the
+\ac{pl} multiplies them, and the \ac{ps} turns the \qf{16} results into the operands of the next
+product. The projections $Q$, $K$ and $V$ share one job, and the 12 attention heads of the scores
+and of the context are each batched into one job, so a layer needs six jobs and a sentence 72.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/sentence_flow}
+  \caption[Flow of one sentence]{Flow of one sentence through the encoder. Shaded: \acs{gemm} jobs
+           on the \acs{pl}, with their inner dimension $K$ and output width $N$ ($M = L$ rows);
+           white: operators on the \acs{ps}. Edge labels give the tensor shape.}
+  \label{fig:sentence-flow}
+\end{figure}
 
 This partition has two further advantages. First, a single generic engine replaces six dedicated
 datapaths, which keeps the hardware small and its verification focused. Second, the nonlinear
@@ -209,15 +200,29 @@ $s^{row}+n^{col} \in [-16, 61]$, which fixes the widths of the rescale datapath
 (\cref{sec:impl-rescale}).
 
 The equivalence between \cref{eq:job} and the golden model was checked before any hardware was
-built. The function \texttt{gemm\_job} in \file{model/golden/gemm_job.py} computes \cref{eq:job} from
-exactly these fields, and the script \file{model/golden/check_gemm_job.py} recomputes every $Q$, $K$,
-$V$, score, context, attention-output and \ac{ffn} product of the golden model on real sentences
-through all 12 layers. All \num{3844368} results are equal bit for bit, and no 32-bit overflow
-occurs (\cref{sec:eval-accuracy}).
+built. A function of the golden model, the \emph{job reference}, computes \cref{eq:job} from
+exactly these fields, and a check program recomputes with it every $Q$, $K$, $V$, score, context,
+attention-output and \ac{ffn} product of the golden model on real sentences through all 12 layers.
+All \num{3844368} results are equal bit for bit, and no 32-bit overflow occurs
+(\cref{sec:eval-accuracy}).
 
-\section{Datapath Architecture}\label{sec:design-datapath}
+\section{PL Datapath Architecture}\label{sec:design-datapath}
 
-Within a job, data moves through the engine in three stages:
+Inside the TPU top, the work of a job is shared among the blocks of \cref{fig:pl-submodules}. The
+GEMM Loader parses the input stream into two on-chip buffers, the GEMM Controller schedules the
+tiles of the product, the GEMM Tile computes one $16\times16$ block of the result at a time, and
+the Output Packer streams the results back. An AXI4-Lite register file holds the job description
+and raises the interrupt. Each block is described in \cref{sec:impl-rtl}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/pl_submodules}
+  \caption[PL submodules of the TPU top]{PL submodules of the TPU top. Solid borders: blocks
+           implemented in \acs{rtl}; dashed: stretch goals.}
+  \label{fig:pl-submodules}
+\end{figure}
+
+Within a job, data moves through these blocks in three stages:
 \begin{enumerate}
   \item The GEMM Loader parses the input stream into the A Buffer, the B Tile Buffer and the
         scale and bias storage.
@@ -235,21 +240,54 @@ underlying \ac{pe} and array modules remain parameterized and are tested at othe
 performance budget (\cref{sec:design-budget}) shows that a larger array would not shorten the
 latency of the \ac{mvp} noticeably.
 
-\paragraph{Loop order.} A job is generally larger than the array, so it is split into tiles. The
-engine iterates over column tiles of $B$ in the outer loop and over row tiles of $A$ in the inner
-loop:
-\begin{lstlisting}[basicstyle=\small\ttfamily, frame=single, columns=fullflexible]
-load all row tiles of A into a_buffer            # once per job
-for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
-  for rt in 0 .. MT-1:
-    clear; K steps; 30 flush steps; drain 16 rows -> rescale -> out
-\end{lstlisting}
+\paragraph{Loop order.} A job is generally larger than the array, so it is split into tiles of
+$16\times16$ results. The engine visits the column tiles of $B$ in the outer loop and the row
+tiles of $A$ in the inner loop. \Cref{fig:tile-order} shows this order on a small job.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/tile_order}
+  \caption[Order of the output tiles in a job]{Order of the output tiles in a job of three row
+           tiles and four column tiles. The numbers give the order in which the tiles are
+           computed.}
+  \label{fig:tile-order}
+\end{figure}
+
 With this order, the activation matrix $A$, which is small (at most $128\times1536$ codes), stays
 on chip for the whole job, and each weight tile of $B$ is used once for all row tiles and then
 discarded. Every weight byte is therefore read from \ac{ddr} memory exactly once per job, or
 \SI{21.48}{\mega\byte} per sentence, independently of the sentence length. The opposite order
 would read the weights again for every row tile and require about \SI{3.2}{\giga\byte\per\second}
-of weight traffic, which is the whole bandwidth of the port.
+of weight traffic, which is the whole bandwidth of the port. \Cref{alg:job} gives the complete loop
+nest of one job, as the GEMM Controller and the GEMM Tile execute it.
+
+\begin{algorithm}[H]
+  \caption{One \acs{gemm} job in the \acs{pl}}
+  \label{alg:job}
+  \small
+  \begin{algorithmic}[1]
+    \Require registers \reg{DIM_K}, \reg{DIM_MT}, \reg{DIM_NT}, \reg{BATCH}; input stream
+    \For{$b \gets 0$ \textbf{to} $\mathit{BATCH}-1$} \Comment{sub-jobs, e.g.\ the 12 heads}
+      \State load the $MT$ row tiles of $A$ and their row fields into the A Buffer
+      \For{$ct \gets 0$ \textbf{to} $NT-1$} \Comment{outer loop: column tiles of $B$}
+        \State wait until $B$ tile $ct$ is in a bank of the B Tile Buffer
+          \Comment{loaded during $ct-1$}
+        \State read the column fields and the bias of tile $ct$
+        \For{$rt \gets 0$ \textbf{to} $MT-1$} \Comment{inner loop: row tiles of $A$}
+          \State clear the 256 accumulators
+          \For{$k \gets 0$ \textbf{to} $K-1$} \Comment{one step per cycle}
+            \State feed beat $A[rt,k]$ and beat $B[k,ct]$ through the skew buffers
+          \EndFor
+          \State flush the array for 30 steps
+          \State drain 16 rows $\to$ 16 Rescale Units $\to$ Output \acs{fifo}
+            \Comment{overlaps the next tile}
+        \EndFor
+        \State release the bank of tile $ct$ \Comment{the loader fills it with tile $ct+2$}
+      \EndFor
+      \State release the A Buffer \Comment{the next sub-job may load its $A$}
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
 
 \paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles, as broken down in
 \cref{tab:tile-cycles}. This figure was measured on the \ac{rtl} of the GEMM Tile
@@ -339,7 +377,119 @@ are batched: one job carries the 12 heads as 12 sub-jobs streamed back to back.
 \paragraph{External memory.} The weights of the 12 layers (\SI{21.48}{\mega\byte} as
 pre-formatted COL packets) and the word-embedding table do not fit on chip and stay in \ac{ddr}
 memory. The weights are prepared offline in the order in which the engine consumes them, so that a
-weight job streams them with a single zero-copy \ac{dma} transfer (\cref{sec:impl-software}).
+weight job streams them with a single zero-copy \ac{dma} transfer (\cref{sec:impl-sw-image}).
+\Cref{tab:ddr-map} shows how the software divides the \ac{ddr} memory. Only the region of the
+mailbox is mapped as non-cacheable, because the host reads and writes it over \ac{jtag} while the
+program runs; every other region is cached, and the software keeps the caches coherent with the
+\ac{dma} itself (\cref{sec:impl-sw-load}).
+
+\begin{table}[H]
+  \centering
+  \caption{Use of the DDR memory}
+  \label{tab:ddr-map}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+    \toprule
+    \textbf{Address} & \textbf{Content} & \textbf{Read by}\\
+    \midrule
+    \hex{1000_0000} & Program code, data and stack                               & \acs{ps}\\
+    \hex{1080_0000} & Mailbox, job table and copy of the \acs{uart} output (non-cacheable) & \acs{ps}, host\\
+    \hex{1F00_0000} & Description of the model image and of the tokenizer        & \acs{ps}\\
+    \hex{2000_0000} & Weight blob: COL packets of the 12 layers                  & \acs{dma}\\
+    \hex{2200_0000} & Embedding tables, INT8 with a scale per row                & \acs{ps}\\
+    \hex{2800_0000} & LayerNorm constants and lookup tables                      & \acs{ps}\\
+    \hex{2C00_0000} & Tokenizer tables                                           & \acs{ps}\\
+    \hex{2E00_0000} & Text chunks of the document and their embeddings           & \acs{ps}\\
+    \hex{3000_0000} & Work area: activations, input and output streams of a job & \acs{ps}, \acs{dma}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Interface Between PS and PL}\label{sec:design-interface}
+
+The TPU top is integrated in a Vivado block design together with the Zynq UltraScale+ \ac{ps}, the
+AXI \ac{dma} and two SmartConnect interconnects. The design uses two separate paths, summarized in
+\cref{tab:bd}: a narrow control path, through which the \ac{ps} writes the registers, and a wide
+data path, through which the \ac{dma} moves operands and results between \ac{ddr} and the TPU top.
+
+\begin{table}[H]
+  \centering
+  \caption{Integration in the Vivado block design}
+  \label{tab:bd}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Path} & \textbf{Connection}\\
+    \midrule
+    Control & \texttt{M\_AXI\_HPM0\_FPD} $\to$ SmartConnect $\to$ \module{tpu_top} AXI4-Lite at
+              \hex{A000_0000} and \texttt{axi\_dma} at \hex{A001_0000} (64~KiB each).\\
+    Data    & \texttt{axi\_dma} in simple mode (no scatter-gather: the software starts each
+              transfer, per job one or two on \acs{mm2s}, the inputs and then the weight packets,
+              and one on \acs{s2mm}; 128-bit stream) $\to$ SmartConnect $\to$ \texttt{S\_AXI\_HP0\_FPD}.\\
+    Interrupts & \sig{pl_ps_irq0[0]}: \acs{dma} \acs{mm2s}; \sig{[1]}: \acs{dma} \acs{s2mm};
+              \sig{[2]}: \module{tpu_top} job done.\\
+    Clock   & \sig{pl_clk0} at \SI{100}{\mega\hertz} $\to$ \acs{mmcm} $\to$ \SI{200}{\mega\hertz}
+              for the core, the \acs{dma}, the interconnects and both \acs{ps} ports.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The clock deserves a remark. The reference clock of the \ac{ps} is \SI{33.333}{\mega\hertz}, and
+its \acp{pll} run at frequencies from which no integer divider yields \SI{200}{\mega\hertz}; the
+closest \ac{pl} clock the \ac{ps} can provide is \SI{187.5}{\mega\hertz}. Rather than accept a
+lower clock, the block design takes \SI{100}{\mega\hertz} from the \ac{ps} and multiplies it to
+\SI{200}{\mega\hertz} in an \ac{mmcm} of the \ac{pl}. The design clock then no longer depends on
+how the boot firmware programs the \acp{pll} of the \ac{ps}.
+
+\paragraph{Registers.} The TPU top has eight 32-bit registers (\cref{app:registers}). Four hold
+the job dimensions: the inner dimension $K$, the numbers of row and column tiles, and the number
+of sub-jobs. The control register starts or aborts a job, the status register reports completion
+and errors, a cycle counter measures the length of the last job, and a version register identifies
+the bitstream. A job is fully described by these four dimensions: everything else arrives in the
+stream.
+
+\paragraph{One job, step by step.} \Cref{fig:job-flow} shows how the \ac{ps} and the \ac{pl} work
+together on one matrix product. The \ac{ps} first packs the INT8 codes and their scales into the
+input stream in \ac{ddr} (step~1) and cleans this buffer from its data cache, because the \ac{dma}
+does not see the caches (step~2). It then writes the four dimension registers and sets
+\reg{CTRL.START} (step~3), and starts the two channels of the \ac{dma} (step~4). The \ac{dma}
+streams the ROW packets with $A$ (step~5) and, for a weight product, the COL packets with $B$
+straight from the weight blob (step~6); for the score and context products, both operands come
+from the input buffer. While the operands arrive, the TPU top computes the tiles and streams the
+\qf{16} result rows back to \ac{ddr} (step~7). The \ac{ps} waits for the end of both \ac{dma}
+transfers and for \reg{STATUS.DONE} (step~8); a job-done interrupt is also wired, but the
+bare-metal software simply polls. Finally, it invalidates the result buffer in its cache and
+reads the results, which feed the next operator (step~9).
+
+\begin{figure}[H]
+  \centering
+  \input{figures/job_flow}
+  \caption[One GEMM job across the PS and the PL]{One \acs{gemm} job across the \acs{ps} and the
+           \acs{pl}. Time runs downwards; dotted: polling.}
+  \label{fig:job-flow}
+\end{figure}
+
+\section{Software Architecture}\label{sec:design-software}
+
+The software of this phase is one bare-metal C program on one Cortex-A53 core, the \emph{runner},
+organized in the layers of \cref{fig:sw-stack}. At the bottom, small drivers program the TPU top,
+the \ac{dma} and the \ac{uart}, and the platform code enables the \ac{mmu} and the caches. Above
+them, the kernels implement the integer operators of the golden model and the \ac{gemm} job: packing
+the operands into the stream format, running the job and unpacking the results. A second
+implementation of the job on the \ac{cpu}, vectorized with NEON, is used only for the comparisons
+of \cref{sec:eval-performance}. The model layer contains the tokenizer and the MiniLM encoder,
+which chains the operators and the jobs of \cref{fig:sentence-flow}. On top, a command loop
+serves the host over a mailbox in \ac{ddr}, and a question console on the \ac{uart} lets a user
+query a document on the board without the host. The host only builds the model image, loads the
+board and runs the measurements. \Cref{sec:impl-software} describes each layer.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/sw_stack}
+  \caption[Software and hardware stack]{Software and hardware stack. Green: tools on the host PC\@;
+           the runner on the \acs{ps} in layers, above the hardware that its drivers control.}
+  \label{fig:sw-stack}
+\end{figure}
 
 \section{Performance Budget}\label{sec:design-budget}
 

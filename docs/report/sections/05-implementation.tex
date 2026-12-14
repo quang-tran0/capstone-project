@@ -4,13 +4,12 @@ This chapter describes how the design of \cref{sec:design} is implemented. It st
 integer golden model, which defines every bit that the hardware must produce. It then presents the
 hardware blocks of the \ac{pl} core, from the processing element up to the TPU top, each with its
 role, its operation and its main implementation result. The chapter ends with the software flow on
-the \ac{ps}. The detailed interface of every block, its functional requirements and the register
-map are specified in the hardware specifications of the project (\file{docs/hw/}); the register
-map is also reproduced in \cref{app:registers}.
+the \ac{ps}. The register map through which the software controls the accelerator is given in
+\cref{app:registers}.
 
 \section{Golden Model}\label{sec:impl-golden}
 
-The golden model in \file{model/golden/} executes the whole encoder, from token identifiers to the
+The golden model executes the whole encoder, from token identifiers to the
 sentence embedding, with integer operations only: addition, subtraction, multiplication, shifts,
 comparisons and table lookups. Floating point, division, square roots, $\exp$ and $\mathrm{erf}$
 appear only in the offline preparation of the weights, the constants and the lookup tables. The
@@ -26,32 +25,100 @@ $m\cdot2^{-n}$ and implements the rescale of \cref{eq:job}. Because no run-time 
 64-bit integer, an overflow anywhere in the model is detected instead of being silently absorbed.
 
 \paragraph{Quantization.} Weights are quantized offline, one scale per output channel. Activations
-are quantized at run time, with one scale per token. The peak magnitude of the row is found and
-divided by 127, through a multiplication by a constant. Then the largest exponent $n$ for which the
-mantissa still fits in 7 bits is selected, as a priority encoder would do in hardware. The codes are then obtained by multiplying
-with a 128-entry reciprocal table instead of dividing.
+are quantized at run time, with one scale per token, by \cref{alg:quantize}. The idea is to choose
+the scale $m\cdot2^{-n}$ just large enough for the largest value of the row, and then to divide
+every value by it without a divider. The peak is divided by 127 through a multiplication by a
+constant. The largest exponent $n$ for which the mantissa $m$ still fits in 7 bits is then
+selected, as a priority encoder would do in hardware. Finally, the division by $m$ becomes a
+multiplication with an entry of a 128-entry reciprocal table and a shift.
+
+\begin{algorithm}[H]
+  \caption{Quantization of one row of activations}
+  \label{alg:quantize}
+  \small
+  \begin{algorithmic}[1]
+    \Require row $x_0,\dots,x_{W-1}$ in \qf{16}
+    \Ensure codes $q_i \in [-127,127]$ and the scale $m\cdot2^{-n}$ of the row
+    \State $p \gets \max_i |x_i|$
+    \State $n \gets$ the largest $n \in [0,31]$ with
+      $m = \lceil p\cdot2^{n} / (127\cdot2^{16}) \rceil \le 127$
+      \Comment{$p/127$ as $p\cdot\lceil2^{24}/127\rceil$}
+    \State $r \gets R[m]$ \Comment{table of $2^{22}/m$, 128 entries}
+    \For{$i \gets 0$ \textbf{to} $W-1$}
+      \State $q_i \gets \operatorname{clip}\big(\operatorname{rshift}(x_i\cdot r,\ 38-n),\ -127,\ 127\big)$
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
 
 \paragraph{Nonlinear operators.} The operators that the \ac{ps} executes in the \ac{mvp} are also
-integer-only in the golden model:
-\begin{itemize}
-  \item \textbf{Softmax} subtracts the row maximum, converts $e^{-t}$ into $2^{-w}$ with a
-        fixed-point constant for $\log_2 e$, and reads the fractional power of two from a
-        257-entry table; the reciprocal of the sum is folded into the row field of the context job
-        (\cref{tab:job-fields}).
-  \item \textbf{LayerNorm} avoids the division by the hidden size by normalizing
-        $d_i = N x_i - \sum_j x_j$, scales the row to 18 bits so that each square fits a DSP48E2
-        multiplier, and computes the reciprocal square root of the sum of squares once per row.
-  \item \textbf{\ac{gelu}} multiplies its input by $\Phi(x)$ read from a 1024-entry table over
-        $-8 \le x < 8$.
-  \item \textbf{Reciprocal and reciprocal square root} normalize their input with a leading-one
-        detector, read an initial value from a table and refine it with one Newton step, with a
-        relative error below $10^{-4}$.
-\end{itemize}
+integer-only in the golden model. Each one replaces a function that would need floating point
+($\exp$, division, square root) by a table and a few multiplications and shifts.
 
-\paragraph{Reference for one job.} The function \texttt{gemm\_job} computes \cref{eq:job} from the
-job fields alone and is the reference used by the hardware tests. The script
-\file{check_gemm_job.py} checks it against the layers of the golden model and exports real tiles,
-with their inputs and expected outputs, as test vectors for the \ac{rtl}.
+\textbf{Softmax} (\cref{alg:softmax}) uses the identity $e^{-t} = 2^{-t\log_2 e}$. After the row
+maximum is subtracted, every exponent is negative, so $2^{-w}$ splits into a shift by the integer
+part of $w$ and a table lookup for its fractional part. The operator stops before the division by
+the sum $S$: the codes it produces are not normalized, and the reciprocal of $S$ becomes the row
+field of the context job (\cref{tab:job-fields}), so the division is done for free by the
+rescale of the \ac{pl}.
+
+\begin{algorithm}[H]
+  \caption{Integer softmax of one row of attention scores}
+  \label{alg:softmax}
+  \small
+  \begin{algorithmic}[1]
+    \Require scores $z_0,\dots,z_{L-1}$ in \qf{16}
+    \Ensure codes $P_j \in [0,127]$ and the row field of the context job
+    \State $z^{*} \gets \max_j z_j$; \ $S \gets 0$
+    \For{$j \gets 0$ \textbf{to} $L-1$}
+      \State $w \gets \operatorname{rshift}\big((z^{*}-z_j)\cdot47\,274,\ 15\big)$
+        \Comment{$w = (z^{*}-z_j)\log_2 e$ in \qf{16}}
+      \State $e_j \gets E[\text{fraction of } w] \gg \lfloor w\rfloor$, \ or 0 if $\lfloor w\rfloor \ge 16$
+        \Comment{$2^{-w}$; $E$: 257 entries}
+      \State $S \gets S + e_j$
+      \State $P_j \gets \operatorname{rshift}(127\cdot e_j,\ 15)$
+    \EndFor
+    \State $(m^{row}, s^{row}) \gets$ reciprocal of $127\cdot S$
+      \Comment{applied by the \acs{pl} in the context job}
+  \end{algorithmic}
+\end{algorithm}
+
+\textbf{LayerNorm} (\cref{alg:layernorm}) must divide by the number of elements $N = 384$ for the
+mean and by a square root for the standard deviation. It avoids the first division by working with
+$d_i = N x_i - \sum_j x_j$, which is $N$ times the deviation from the mean. Since
+$(x_i-\mu)/\sigma = \sqrt{N}\,d_i/\lVert d\rVert$, the constant $\sqrt{N}$ is folded offline into
+the gain $\gamma$, and only one reciprocal square root is left per row. The row is first scaled
+to 18 bits, so that each square $d_i^2$ fits the $27\times18$ multiplier of a DSP48E2 slice should
+the operator later move to the \ac{pl}.
+
+\begin{algorithm}[H]
+  \caption{Integer LayerNorm of one row}
+  \label{alg:layernorm}
+  \small
+  \begin{algorithmic}[1]
+    \Require row $x_0,\dots,x_{N-1}$ in \qf{16}; gain $G_i = \gamma_i\sqrt{N}$ in \qf{10};
+      bias $\beta_i$ in \qf{16}
+    \Ensure normalized row $y_0,\dots,y_{N-1}$ in \qf{16}
+    \State $d_i \gets N\cdot x_i - \sum_j x_j$ \ for all $i$ \Comment{no division by $N$}
+    \State $d_i \gets d_i \gg s$, with $s$ the smallest shift for which $\max_i|d_i| < 2^{17}$
+    \State $(r, e) \gets$ reciprocal square root of $\sum_i d_i^2$
+      \Comment{table and one Newton step}
+    \For{$i \gets 0$ \textbf{to} $N-1$}
+      \State $u_i \gets \operatorname{rshift}(d_i\cdot r,\ e-17)$
+        \Comment{$d_i/\lVert d\rVert$ in \qf{17}}
+      \State $y_i \gets \operatorname{rshift}(u_i\cdot G_i,\ 11) + \beta_i$
+    \EndFor
+  \end{algorithmic}
+\end{algorithm}
+
+The remaining operators are simpler. \textbf{\ac{gelu}} multiplies its input by $\Phi(x)$, read
+from a 1024-entry table over $-8 \le x < 8$. The \textbf{reciprocal} and the \textbf{reciprocal
+square root} used above normalize their input with a leading-one detector, read an initial value
+from a table and refine it with one Newton step, with a relative error below $10^{-4}$.
+
+\paragraph{Reference for one job.} The job reference computes \cref{eq:job} from the job fields
+alone and is the reference used by the hardware tests. It is checked against the layers of
+the golden model (\cref{sec:design-job}), and real tiles of the model, with their inputs and
+expected outputs, are exported from it as test vectors for the \ac{rtl}.
 
 \section{RTL Modules}\label{sec:impl-rtl}
 
@@ -65,27 +132,27 @@ contents, are deliberately not reset. Their content is never used while the matc
 
 \begin{table}[H]
   \centering
-  \caption{Modules of the PL core (paths under \file{hw/rtl/})}
+  \caption{Modules of the PL core}
   \label{tab:modules}
   \small
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
     \toprule
-    \textbf{Module} & \textbf{File} & \textbf{Role}\\
+    \textbf{Module} & \textbf{Role}\\
     \midrule
-    \module{pe}             & \file{gemm/pe.sv}             & INT8 \acs{mac} cell.\\
-    \module{systolic_array} & \file{gemm/systolic_array.sv} & $16\times16$ mesh of \acsp{pe}.\\
-    \module{sync_fifo}      & \file{common/sync_fifo.sv}    & Single-clock show-ahead \acs{fifo}.\\
-    \module{skew_buffer}    & \file{gemm/skew_buffer.sv}    & Lane $i$ delayed by $i$ steps.\\
-    \module{array_drain}    & \file{gemm/array_drain.sv}    & Reads the accumulators one row per cycle.\\
-    \module{rescale_unit}   & \file{gemm/rescale_unit.sv}   & Rescale to \qf{16} (16 instances).\\
-    \module{a_buffer}       & \file{mem/a_buffer.sv}        & Whole $A$ of a job, \acs{uram}.\\
-    \module{b_tile_buffer}  & \file{mem/b_tile_buffer.sv}   & Ping-pong $B$ tiles, \acs{uram}.\\
-    \module{gemm_tile}      & \file{gemm/gemm_tile.sv}      & Sequencer, skew, array, drain and rescale.\\
-    \module{gemm_loader}    & \file{axi/gemm_loader.sv}     & AXI4-Stream input to the buffers.\\
-    \module{out_packer}     & \file{axi/out_packer.sv}      & Result rows to the AXI4-Stream output.\\
-    \module{gemm_ctrl}      & \file{ctrl/gemm_ctrl.sv}      & Tile loops, buffer reads, tile commands.\\
-    \module{axil_regs}      & \file{axi/axil_regs.sv}       & AXI4-Lite register file and interrupt.\\
-    \module{tpu_top}        & \file{top/tpu_top.sv}         & The whole \acs{pl} core.\\
+    \module{pe}             & INT8 \acs{mac} cell.\\
+    \module{systolic_array} & $16\times16$ mesh of \acsp{pe}.\\
+    \module{sync_fifo}      & Single-clock show-ahead \acs{fifo}.\\
+    \module{skew_buffer}    & Lane $i$ delayed by $i$ steps.\\
+    \module{array_drain}    & Reads the accumulators one row per cycle.\\
+    \module{rescale_unit}   & Rescale to \qf{16} (16 instances).\\
+    \module{a_buffer}       & Whole $A$ of a job, \acs{uram}.\\
+    \module{b_tile_buffer}  & Ping-pong $B$ tiles, \acs{uram}.\\
+    \module{gemm_tile}      & Sequencer, skew, array, drain and rescale.\\
+    \module{gemm_loader}    & AXI4-Stream input to the buffers.\\
+    \module{out_packer}     & Result rows to the AXI4-Stream output.\\
+    \module{gemm_ctrl}      & Tile loops, buffer reads, tile commands.\\
+    \module{axil_regs}      & AXI4-Lite register file and interrupt.\\
+    \module{tpu_top}        & The whole \acs{pl} core.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -409,13 +476,12 @@ of \SI{0.610}{\nano\second} and uses 14\,002 \acp{lut}, 13\,067 \acp{ff}, 304 \a
 
 \section{Software}\label{sec:impl-software}
 
-The software of this phase runs on the \ac{ps} without an operating system. The board was used
-without a boot medium for Kria Ubuntu, so the design of \cref{sec:design-overview}, with Python and
-PYNQ, was replaced by a bare-metal program in C, the \emph{runner}, which is loaded over the
-\ac{jtag} port of the board. The runner executes the complete model: it computes every integer
+The software of this phase runs on the \ac{ps} without an operating system (Q7). It is a
+bare-metal program in C, the \emph{runner}, which is loaded over the \ac{jtag} port of the
+board. The runner executes the complete model: it computes every integer
 operator of the golden model on one Cortex-A53 core and sends every matrix product to the \ac{pl}
 as a \ac{gemm} job. A host PC is needed only to load the board and, in the measurements, to send
-token identifiers and read the results back. The source code is in \file{sw/}.
+token identifiers and read the results back.
 
 \subsection{Loading the Board}\label{sec:impl-sw-load}
 
@@ -502,31 +568,24 @@ with $N = 1152$.
 \subsection{Integer Operators in C}\label{sec:impl-sw-ops}
 
 The operators of the \ac{ps} are a direct translation of the golden model into C\@: the embedding
-lookup, the runtime quantization with the reciprocal table of the scale mantissa, the integer
-LayerNorm with its $1/\sqrt{x}$ table and Newton step, the integer softmax with its $2^{-f}$ table,
-the reciprocal $1/(127E)$ that becomes the row field of the context job, the \ac{gelu} with its
-$\Phi$ table, the residual additions, the mean pooling and the integer cosine. All of them use
-64-bit integer arithmetic only. Between the operators, the runner packs the INT8 operands into the
-stream format of \cref{sec:design-job}, starts the job and reads the \qf{16} results back from the
-output stream. One sentence takes 72 jobs, six per layer, as shown in \cref{fig:sentence-flow}.
-
-\begin{figure}[H]
-  \centering
-  \input{figures/sentence_flow}
-  \caption{Flow of one sentence (PL jobs shaded)}
-  \label{fig:sentence-flow}
-\end{figure}
+lookup, the runtime quantization of \cref{alg:quantize}, the softmax and the LayerNorm of
+\cref{alg:softmax,alg:layernorm}, the \ac{gelu} with its $\Phi$ table, the residual additions,
+the mean pooling and the integer cosine. All of them use 64-bit integer arithmetic only. Between
+the operators, the runner packs the INT8 operands into the stream format of
+\cref{sec:design-memory}, runs the job as in \cref{fig:job-flow} and reads the \qf{16} results
+back from the output stream. One sentence takes 72 jobs, six per layer, in the order of
+\cref{fig:sentence-flow}.
 
 The C code is checked twice. On the host, it is compiled natively and run with a software model of
 the \ac{pl}. This model decodes the input stream exactly as the hardware does, so the packing of
 the streams is checked as well. Its embeddings and cosines match the golden model bit for bit on
-five sentences of 3 to 27 tokens (\file{sw/results/test_minilm.txt}). On the board, the embeddings are compared
+five sentences of 3 to 27 tokens. On the board, the embeddings are compared
 with the golden model sentence by sentence (\cref{sec:eval-system}).
 
 For the comparison of \cref{sec:eval-performance}, the runner can also execute the \ac{gemm} jobs on
 the \ac{cpu}: a C function reads the same streams and computes the same results, with the
 multiply-accumulate vectorized for the Arm \ac{simd} unit (NEON) by the compiler. It is likewise
-bit-exact (\file{sw/results/test_minilm_cpu_gemm.txt}).
+bit-exact.
 
 \subsection{Tokenizer and Question Console}\label{sec:impl-sw-console}
 
@@ -536,7 +595,7 @@ SentencePiece Unigram model with 250\,002 pieces, written in C as the HuggingFac
 of the model, applied per grapheme cluster, splitting at white space, a Viterbi search over the
 piece scores, and the special tokens at both ends. On 207 texts, including Vietnamese in composed
 and decomposed form, full-width characters, emoji sequences and source code, its token identifiers
-are identical to those of the reference tokenizer (\file{sw/results/test_tokenizer.txt}).
+are identical to those of the reference tokenizer.
 
 On top of the tokenizer and the model, a console on the \ac{uart} of the board turns the runner
 into a small retrieval system. A document is split on the host into chunks of at most 128 tokens,

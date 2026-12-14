@@ -1,137 +1,176 @@
-% End-to-end architecture: host PC, PS and PL of the KV260, down to the blocks of the TPU top
-% and the inside of the GEMM Tile. Style of a full-system macro-datapath.
-% Facts from hw/bd/build_system.tcl (ports, clock, DMA), hw/synth/reports/tpu_top (URAM, DSP)
-% and sw/ (runner, host tools). Used as fig:system in chapter 4.
-% Grid: 4 columns x 8 rows, named below (07-figures.md, rule 2).
+% End-to-end macro-datapath: host PC, PS and PL of the KV260, down to the registers, buffers,
+% multiplexers and buses of the TPU top. Used as fig:system in chapter 4.
+% Facts: hw/bd/build_system.tcl (HPM0 32 bit, HP0 128 bit, DMA simple mode 128 bit, SmartConnects,
+% MMCM), hw/rtl/top/tpu_top.sv and its blocks (bus widths, URAM counts, FIFO depth, header/operand
+% split by the read tag, ping-pong banks, 4:1 beat select), hw/synth/reports/tpu_top (DSP).
+% Bus widths: cmd = K (11) + 16 x (m_row 20 + s_row 7 + m_col 7 + n_col 5 + bias 32) = 1147;
+% drain copy of the fields = 16 x 71 = 1136; row fields = 16 x 27 = 432; FIFO word = 16 x 32 + last.
+% Grid: columns \cA..\cE, rows \tA..\tD inside the TPU top (07-figures.md, rule 2). The two
+% address paths cross the B operand bus once, drawn with a bridge.
 \begin{tikzpicture}[x=1mm, y=1mm,
-    b/.style={blk, minimum width=32mm, minimum height=10.5mm},
-    bm/.style={mem, minimum width=32mm, minimum height=10.5mm},
-    t/.style={blk, minimum width=30mm, minimum height=10.5mm}]
+    b/.style={blk, font=\footnotesize, minimum width=22mm, minimum height=10mm, inner sep=1pt},
+    bm/.style={b, fill=blkorange},
+    hb/.style={blk, font=\footnotesize, minimum width=28mm, minimum height=9mm, inner sep=1pt},
+    ctl/.style={->, densely dotted},
+    muxs/.style={draw, fill=white, line join=round},
+    w/.style={font=\scriptsize, inner sep=0.8pt}]
   % ---------------- grid ----------------
-  \def\cA{20} \def\cB{60} \def\cC{100} \def\cD{140}      % columns
-  \def\rH{0}                                           % host
-  \def\rP{-36}                                         % PS
-  \def\rD{-72}                                         % DMA, MMCM
-  \def\rT{-98}                                         % TPU top: interface row
-  \def\rM{-116}                                        % TPU top: memory row
-  \def\rS{-142}                                        % GEMM Tile: skew row
-  \def\rA{-161}                                        % GEMM Tile: array row
-  \def\tr{107}                                          % y gap: loader fan-out
+  \def\cA{24} \def\cB{51} \def\cC{82} \def\cD{116} \def\cE{148}   % TPU columns
+  \def\tA{-91} \def\tB{-113} \def\tC{-137} \def\tD{-161}          % TPU rows
+  \def\lane{134}                                                  % fields lane
 
-  % ---------------- host ----------------
-  \node[b]  (gold)  at (\cA,\rH) {Golden Model\bdetail{NumPy, bit-exact}};
-  \node[b]  (img)   at (\cB,\rH) {Image Builder\bdetail{INT8 weights, LUTs}};
-  \node[b]  (acc)   at (\cC,\rH) {Board Access\bdetail{xsdb (JTAG), UART}};
-  \node[vc, minimum width=32mm, minimum height=10.5mm] (meas) at (\cD,\rH)
-    {Measurements\bdetail{latency, bit-exact, cosine}};
+  % =============== host ===============
+  \draw[group] (1,0) rectangle (159,-17);
+  \node[grouplabel] at (2,-0.6) {Host PC (laptop)};
+  \node[hb]  (gold) at (27,-9.5)  {Golden Model\bdetail{NumPy, bit-exact}};
+  \node[hb]  (img)  at (61,-9.5)  {Image Builder\bdetail{INT8 weights, LUTs}};
+  \node[hb]  (acc)  at (96,-9.5)  {Board Access\bdetail{xsdb (JTAG), UART}};
+  \node[hb, fill=blkgreen] (meas) at (138,-9.5) {Measurements\bdetail{latency, bit-exact}};
   \draw[->] (gold) -- (img);
   \draw[->] (img) -- (acc);
   \draw[->] (acc) -- (meas);
-  \draw[group] (1,13) rectangle (159,-9.25);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (2,12.3) {Host PC (\texttt{model/golden}, \texttt{sw/host})};
 
-  % ---------------- PS ----------------
-  \node[bm] (ddr)  at (\cA,\rP) {DDR4\bdetail{model image, job buffers}};
-  \node[b]  (ddrc) at (\cB,\rP) {DDR Controller\bdetail{port HP0 (slave)}};
-  \node[b]  (cpu)  at (\cC,\rP) {Cortex-A53 \#0\bdetail{bare-metal runner (C)}};
-  \node[b]  (crl)  at (\cD,\rP) {Clock \& Reset\bdetail{\texttt{pl\_clk0}, \texttt{pl\_resetn0}}};
-  \draw[<->] (ddr) -- (ddrc);
-  \draw[<->] (cpu) -- (ddrc);
-  \draw[group] (1,-23.25) rectangle (159,-45.25);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (2,-24) {PS: Zynq UltraScale+ (XCK26)};
-  % host <-> runner
-  \draw[<->] (acc) -- node[right, lbl, xshift=1mm] {JTAG, UART (J4)} (cpu);
+  % =============== PS ===============
+  \draw[group] (1,-21) rectangle (159,-43);
+  \node[grouplabel] at (2,-21.6) {PS: Zynq UltraScale+ (XCK26)};
+  \node[bm, minimum width=32mm] (ddr) at (27,-32) {DDR4 (4\,GB)\bdetail{model image, job buffers}};
+  \node[b, minimum width=36mm]  (cpu) at (106,-32) {Quad Cortex-A53\bdetail{core 0: bare-metal runner}};
+  \node[b, minimum width=22mm]  (gic) at (146,-32) {IRQ \& Clock\bdetail{\texttt{pl\_ps\_irq0}}};
+  \draw[<->] (ddr) -- node[w, above] {PS interconnect} (cpu);
+  \draw[<->] (acc.south -| cpu) -- node[w, right, pos=0.77] {JTAG, UART} (cpu);
 
-  % ---------------- PL: system level ----------------
-  \node[b, minimum width=72mm] (dma) at (40,\rD) {AXI DMA\bdetail{MM2S + S2MM, simple mode}};
-  \node[b]  (mmcm) at (\cD,\rD) {MMCM\bdetail{100\,$\to$\,200\,MHz, all PL}};
-  \draw[->] (crl) -- node[pos=0.43, right, lbl, xshift=1mm] {100\,MHz} (mmcm);
-  % weights and job buffers between DDR and the DMA
-  \draw[<->] (ddrc) -- node[pos=0.43, right, lbl, xshift=1.4mm] {HP0} pic[pos=0.43]{bwl=128}
-             (\cB,\rD+5.25);
-  \draw[group] (1,-59.25) rectangle (159,-184);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (2,-60) {PL: one 200\,MHz clock};
+  % =============== PL: system level ===============
+  \draw[group] (1,-47) rectangle (159,-186);
+  \node[grouplabel, anchor=south west] at (2,-185.6)
+    {PL: one 200\,MHz clock (MMCM, from \texttt{pl\_clk0} at 100\,MHz)};
+  % data SmartConnect: 2:1, MM2S reads and S2MM writes -> HP0
+  \draw[muxs] (21,-59) -- (33,-59) -- (30,-51) -- (24,-51) -- cycle;
+  \node[w, anchor=west] at (34,-55) {SmartConnect 2:1};
+  \draw[<->] (27,-51) -- node[w, right, pos=0.79] {HP0 /128} (ddr.south);
+  % AXI DMA
+  \node[b, minimum width=56mm] (dma) at (38,-68)
+    {AXI DMA\bdetail{simple mode, MM2S + S2MM, 128 bit}};
+  \draw[<-] (24,-59) -- (24,-63);
+  \draw[->] (30,-59) -- (30,-63);
+  % control SmartConnect: HPM0 -> DMA registers and TPU registers
+  \node[b, minimum width=24mm, minimum height=7mm, font=\scriptsize] (ic) at (106,-55)
+    {SmartConnect 1:2};
+  \draw[->] (cpu.south) -- node[w, right, pos=0.2] {HPM0 /32} (ic.north);
+  \draw[->] (ic.west) -- (58,-55) -- node[w, right, pos=0.5] {AXI4-Lite} (58,-63);
+  \draw[->] (ic.east) -- (\cE,-55) -- node[w, left, pos=0.42] {AXI4-Lite /32} (\cE,\tA+5);
+  % interrupt (wired; the runner polls STATUS)
+  \draw[ctl] (\cE+6,\tA+5) -- node[w, left, pos=0.5] {irq} (\cE+6,-37);
 
-  % ---------------- TPU top ----------------
-  \node[b]  (pack) at (\cA,\rT) {Output Packer\bdetail{row $\to$ 4 beats}};
-  \node[b]  (load) at (\cB,\rT) {GEMM Loader\bdetail{stream parser}};
-  \node[b]  (regs) at (\cC,\rT) {Register File\bdetail{START, STATUS, CYCLES}};
-  \node[b]  (ctrl) at (\cD,\rT) {GEMM Controller\bdetail{tile loops, buffer reads}};
-  \node[bm] (fifo) at (\cA,\rM) {Output FIFO\bdetail{16 rows, LUTRAM}};
-  \node[bm] (abuf) at (\cB,\rM) {A Buffer\bdetail{whole $A$, 6 URAM}};
-  \node[bm] (bbuf) at (\cC,\rM) {B Tile Buffer\bdetail{ping-pong, 2 URAM}};
-  \draw[rounded corners=4pt, thick] (2.5,-88.75) rectangle (157.5,-181);
-  \node[anchor=south west, font=\small\bfseries] at (3.5,-180.5) {TPU Top};
+  % =============== TPU top ===============
+  \draw[rounded corners=4pt, thick] (5,-77) rectangle (157,-178);
+  \node[anchor=south west, font=\footnotesize\bfseries] at (6,-177.6) {TPU Top};
 
-  % control path PS -> PL: AXI4-Lite trunk with a branch to the DMA registers
-  \draw[->] (\cC-8,\rP-5.25) -- node[pos=0.214, left, lbl, xshift=-1.4mm] {HPM0}
-            pic[pos=0.214]{bwr=32} (\cC-8,\rT+5.25);
-  \draw[->] (\cC-8,\rD) -- (dma.east |- 0,\rD);
-  \fill (\cC-8,\rD) circle (0.6);
-  \node[lbl, anchor=south] at (84,\rD+0.4) {AXI4-Lite};
-  % interrupt back to the PS (wired, polled by the runner)
-  \draw[->, densely dotted] (\cC+8,\rT+5.25) -- node[pos=0.786, right, lbl, xshift=1mm] {IRQ}
-            (\cC+8,\rP-5.25);
-  % streams between DMA and TPU top
-  \draw[->] (\cB,\rD-5.25) -- node[pos=0.5, right, lbl, xshift=1.4mm] {AXIS in}
-            pic[pos=0.5]{bwl=128} (load);
-  \draw[->] (pack) -- node[pos=0.5, right, lbl, xshift=1.4mm] {AXIS out}
-            pic[pos=0.5]{bwl=128} (\cA,\rD-5.25);
-  % register file drives loader and controller
-  \draw[->, densely dotted] (regs) -- (load);
-  \draw[->, densely dotted] (regs) -- (ctrl);
-  % loader fan-out to the two buffers
-  \draw (load) -- (\cB,-\tr);
-  \draw[->] (\cB,-\tr) -- (abuf);
-  \draw[->] (\cB,-\tr) -| (bbuf);
-  \fill (\cB,-\tr) circle (0.6);
-  % results back out
-  \draw[->] (fifo) -- (pack);
-
-  % ---------------- GEMM Tile ----------------
-  \node[t] (skewa) at (\cB,\rS) {Skew Buffer A\bdetail{lane $i$ delayed $i$}};
-  \node[t] (skewb) at (\cC,\rS) {Skew Buffer B\bdetail{lane $j$ delayed $j$}};
-  \node[t] (resc)  at (\cA,\rS) {Rescale $\times$16\bdetail{$\times m$, $\gg n$, $+$bias}};
-  \node[t] (seq)   at (\cD,\rS) {Sequencer\bdetail{\texttt{step\_en}, \texttt{acc\_clear}}};
-  \node[t] (drain) at (\cA,\rA) {Array Drain\bdetail{one row per cycle}};
-  % systolic array with a small PE grid
-  \node[blk, fill=arraybg, draw=arrayedge, minimum width=70mm, minimum height=16mm] (sa)
-    at (80,\rA) {};
-  \node[anchor=west, align=left, font=\small, text=peedge] at (47,\rA)
-    {Systolic Array\bdetail{16\,$\times$\,16 INT8 PE}\bdetail{256 DSP}};
+  % ---- row A: parser, row table, controller, sequencer, registers ----
+  \node[b, minimum width=20mm]  (load) at (\cA,\tA) {GEMM Loader\bdetail{stream parser}};
+  \node[bm, minimum width=18mm] (rtab) at (\cB,\tA) {Row Table\bdetail{8$\times$512}};
+  \node[b]  (ctrl) at (\cC,\tA) {GEMM Controller\bdetail{$ct$, $rt$ loops}};
+  \node[b]  (seq)  at (\cD,\tA) {Tile Sequencer\bdetail{fields, \texttt{step\_en}}};
+  \node[b, minimum width=16mm] (regs) at (\cE,\tA) {Registers\bdetail{8$\times$32 bit}};
+  % ---- row B: B tile buffer, bank select, header/operand split, skew B ----
+  \node[bm, minimum width=20mm] (bbuf) at (\cA,\tB) {B Tile Buffer\bdetail{2 banks, 2 URAM}};
+  \draw[muxs] (\cB-4,\tB+7) -- (\cB+4,\tB+4) -- (\cB+4,\tB-4) -- (\cB-4,\tB-7) -- cycle;
+  \node[w] at (\cB,\tB) {2:1};
+  \node[w, anchor=north] at (\cB,\tB-7.4) {bank};
+  \draw[muxs] (\cC-3.5,\tB+3) -- (\cC+3.5,\tB+6) -- (\cC+3.5,\tB-6) -- (\cC-3.5,\tB-3) -- cycle;
+  \node[w] at (\cC,\tB) {1:2};
+  \node[w, anchor=north] at (\cC,\tB-6.4) {tag};
+  \node[b]  (skb) at (\cD,\tB) {Skew Buffer B\bdetail{lane $j$ delayed $j$}};
+  % ---- row C: A buffer, skew A, systolic array ----
+  \node[bm, minimum width=20mm] (abuf) at (\cA,\tC) {A Buffer\bdetail{whole $A$, 6 URAM}};
+  \node[b]  (ska)  at (\cC,\tC) {Skew Buffer A\bdetail{lane $i$ delayed $i$}};
+  \node[blk, fill=arraybg, draw=arrayedge, minimum width=28mm, minimum height=16mm] (sa)
+    at (\cD,\tC) {};
+  \node[anchor=north, align=center, font=\footnotesize, text=peedge, inner sep=0pt]
+    at (\cD,\tC+7) {Systolic Array\bdetail{16$\times$16 PE, 256 DSP}};
   \foreach \c in {0,...,5}
     \foreach \r in {0,1}
-      \draw[draw=peedge, fill=pefill, rounded corners=0.5pt]
-        ({82+\c*5.2},{\rA+2.5-\r*4.6}) rectangle ++(3.8,-3.2);
-  \draw[dashed, rounded corners=4pt] (4,-130.75) rectangle (156,-173);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (5,-131.3) {GEMM Tile (304 DSP in all)};
-  % operands
-  \draw[->] (abuf) -- (skewa);
-  \draw[->] (bbuf) -- (skewb);
-  \draw[->] (skewa) -- (skewa |- sa.north);
-  \draw[->] (skewb) -- (skewb |- sa.north);
-  % results
-  \draw[->] (sa) -- (drain);
-  \draw[->] (drain) -- (resc);
-  \draw[->] (resc) -- (fifo);
-  % control
-  \draw[->, densely dotted] (ctrl) -- (seq);
-  \draw[->, densely dotted] (seq) |- (sa.east);
+      \draw[draw=peedge, fill=pefill, rounded corners=0.4pt]
+        ({\cD-10.6+\c*3.7},{\tC-1.6-\r*3}) rectangle ++(2.8,-2.2);
+  % ---- row D: beat select, output FIFO, rescale, drain ----
+  \draw[muxs] (\cA-4,\tD+3) -- (\cA+4,\tD+6) -- (\cA+4,\tD-6) -- (\cA-4,\tD-3) -- cycle;
+  \node[w] at (\cA,\tD) {4:1};
+  \node[font=\footnotesize, anchor=south] at (\cA,\tD+6.6) {Output Packer};
+  \node[bm, minimum width=18mm] (fifo) at (\cB,\tD) {Output FIFO\bdetail{16$\times$513}};
+  \node[b]  (resc) at (\cC,\tD) {Rescale $\times$16\bdetail{7 stages, 48 DSP}};
+  \node[b]  (drn)  at (\cD,\tD) {Array Drain\bdetail{one row per cycle}};
 
-  % ---------------- legend ----------------
-  \begin{scope}[shift={(1,-189)},
+  % ---- GEMM tile outline (L shape: sequencer, skews, array, drain, rescale) ----
+  \draw[dashed, rounded corners=4pt] (103,-84) -- (137,-84) -- (137,-172.5) -- (69.5,-172.5)
+    -- (69.5,-127.5) -- (103,-127.5) -- cycle;
+  \node[grouplabel] at (70,-128) {GEMM Tile};
+
+  % ---- input stream ----
+  \draw[->] (\cA-5,-73) -- (\cA-5,\tA+5);
+  \node[w, anchor=east] at (\cA-6,-83) {AXIS in /128};
+  % loader -> row table, B tile buffer, A buffer
+  \draw[->] (load) -- node[w, above] {/512} (rtab);
+  \draw[->] (load) -- node[w, left] {/128} (bbuf);
+  \draw[->] (load.west) -- (9,\tA) -- (9,\tC) -- (abuf.west);
+  \node[w, anchor=west] at (9.5,-125) {/128};
+  % B read: two banks -> bank select -> header / operand split
+  \draw[->] (bbuf.east |- 0,\tB+3) -- (\cB-4,\tB+3);
+  \draw[->] (bbuf.east |- 0,\tB-3) -- (\cB-4,\tB-3);
+  \draw[->] (\cB+4,\tB) -- node[w, above, pos=0.4] {/128} (\cC-3.5,\tB);
+  \draw[->] (\cC+3.5,\tB+3) -- (89,\tB+3) -- node[w, right, pos=0.45] {header} (89,\tA-5);
+  \draw[->] (\cC+3.5,\tB-3) -- node[w, below, pos=0.45] {/128} (skb.west |- 0,\tB-3);
+  % A read
+  \draw[->] (abuf) -- node[w, above] {/128} (ska);
+  % operands into the array
+  \draw[->] (skb) -- node[w, right] {16$\times$8} (sa.north);
+  \draw[->] (ska) -- node[w, above] {16$\times$8} (sa.west);
+  % results
+  \draw[->] (sa.south) -- node[w, right] {256$\times$32} (drn.north);
+  \draw[->] (drn) -- node[w, above] {/512} (resc);
+  \draw[->] (resc) -- (fifo);
+  \node[w, above] at (64.75,\tD) {/512};
+  \draw[->] (fifo) -- node[w, above] {/513} (\cA+4,\tD);
+  \draw[->] (\cA-4,\tD) -- (3,\tD) -- (3,-68) -- (dma.west);
+  \node[w, anchor=north, align=center] at (13,\tD-1) {AXIS out\\/128};
+
+  % ---- control and fields ----
+  % row fields and tile commands
+  \draw[->] (rtab) -- node[w, above] {/432} (ctrl);
+  \draw[->] (ctrl) -- node[w, above] {/1147} node[w, below] {cmd} (seq);
+  % drain copy of the fields to the rescale units
+  \draw[->] (seq.east) -- (\lane,\tA) -- (\lane,-169.5) -- node[w, above, pos=0.7] {fields /1136}
+    (\cC,-169.5) -- (resc.south);
+  % sequencer -> skew B, array (step enable, clear)
+  \draw[ctl] (seq) -- node[w, right, align=left] {\texttt{step\_en},\\\texttt{acc\_clear}} (skb);
+  % read addresses: one trunk, branch to B, bridge over the B operand bus, branch to A
+  \draw[ctl] (76,\tA-5) -- (76,-102) -- (\cA+6,-102) -- node[w, right, pos=0.4] {/11}
+    (\cA+6,\tB+5);
+  \fill (76,-102) circle (0.6);
+  \draw[densely dotted] (76,-102) -- (76,\tB+2) arc[start angle=90, end angle=270, radius=2]
+    -- (76,-124) -- (\cA+6,-124);
+  \draw[ctl] (\cA+6,-124) -- node[w, right, pos=0.4] {/14} (\cA+6,\tC+5);
+  \node[w, anchor=south] at (\cB,-102) {read address};
+  % registers -> loader, controller (start, dimensions; busy, done back)
+  \draw[ctl] (\cE-6,\tA+5) -- (\cE-6,-81) -- (\cA+6,-81) -- (\cA+6,\tA+5);
+  \draw[ctl] (\cC,-81) -- (\cC,\tA+5);
+  \fill (\cC,-81) circle (0.6);
+  \node[w, anchor=south] at (116,-81) {start, dimensions; busy, done};
+  % registers -> output packer (start, dimensions; overflow back)
+  \draw[ctl] (regs.south) -- (\cE,-175) -- (\cA,-175) -- (\cA,\tD-4.5);
+
+  % =============== legend ===============
+  \begin{scope}[shift={(1,-190)},
       every node/.append style={text height=1.5ex, text depth=0.25ex}]
     \draw[fill=blkblue] (0,0) rectangle ++(6,-4);
     \node[lbl, anchor=west] at (7,-2) {logic};
-    \draw[fill=blkorange] (22,0) rectangle ++(6,-4);
-    \node[lbl, anchor=west] at (29,-2) {memory};
-    \draw[fill=blkgreen] (48,0) rectangle ++(6,-4);
-    \node[lbl, anchor=west] at (55,-2) {verification};
-    \draw[->] (78,-2) -- ++(8,0);
-    \node[lbl, anchor=west] at (87,-2) {data};
-    \draw[->, densely dotted] (100,-2) -- ++(8,0);
-    \node[lbl, anchor=west] at (109,-2) {control};
-    \draw[-] (126,-2) -- ++(8,0) pic[pos=0.5]{bw=n};
-    \node[lbl, anchor=west] at (135,-2) {$n$-bit bus};
+    \draw[fill=blkorange] (20,0) rectangle ++(6,-4);
+    \node[lbl, anchor=west] at (27,-2) {memory};
+    \draw[fill=blkgreen] (44,0) rectangle ++(6,-4);
+    \node[lbl, anchor=west] at (51,-2) {verification};
+    \draw[muxs] (73,0) -- (79,-1) -- (79,-3) -- (73,-4) -- cycle;
+    \node[lbl, anchor=west] at (80,-2) {(de)multiplexer};
+    \draw[->] (106,-2) -- ++(8,0);
+    \node[lbl, anchor=west] at (115,-2) {data /bits};
+    \draw[->, densely dotted] (134,-2) -- ++(8,0);
+    \node[lbl, anchor=west] at (143,-2) {control};
   \end{scope}
 \end{tikzpicture}

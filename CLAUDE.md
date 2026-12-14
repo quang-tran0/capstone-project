@@ -11,8 +11,9 @@ encoder layers, hidden size 384, sequence length up to 128) on the Kria KV260
 
 The PS (ARM Cortex-A53) runs the model and sends every matrix product to the PL as a **GEMM
 job** over AXI4-Stream (through a Xilinx `axi_dma`), configured over AXI4-Lite. In this phase the
-PS software is a bare-metal C program (the runner in `sw/`) loaded over JTAG; PYNQ on Kria Ubuntu,
-the platform of requirement Q7, is moved to phase 2. The PL computes
+PS software is a bare-metal C program (the runner in `sw/`) loaded over JTAG, which is what
+requirement Q7 asks for; PYNQ is not a requirement of this phase, and whether phase 2 moves to
+Kria Ubuntu, with or without PYNQ, is open (`docs/decisions/0010-q7-bare-metal-pynq-open.md`). The PL computes
 `C = rescale(A × B) + bias` in INT8 with Q.16 outputs; LayerNorm, softmax, GELU and quantization
 stay in software for the MVP (moving them to the PL is a stretch goal).
 
@@ -315,6 +316,10 @@ Before writing or editing it, read `docs/report/CLAUDE.md` and the guidelines it
 `docs/report/guidelines/` (integrity, appearance, style, structure, LaTeX, checklist, figures). They record
 the team's decisions on layout, font, cover, header, footer, front matter and writing style; a new
 standing decision from the team goes into those files in the same change.
+
+The report is about the accelerator (`docs/decisions/0011-report-focus-on-accelerator.md`). The
+PS software, the RAG demo, the host tools and the CPU/GPU comparisons are still reported, but
+briefly; charts are common types only (bar, line, scatter) and never repeat a table.
 
 ### Integrity (report and specs)
 

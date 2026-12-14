@@ -1,42 +1,63 @@
-% MVP software flow for one sentence; shaded boxes run in the PL. Details in 06-programming.
-% Edge labels give the tensor shape per sentence (as in ML accelerator papers).
-% The boxes outside the layer loop stand 9 mm off it, so the loop border touches no box.
-\begin{tikzpicture}[node distance=5mm,
-    ps/.style={blk, fill=white, minimum width=48mm, minimum height=7mm},
-    pl/.style={blk, minimum width=48mm, minimum height=7mm}]
-  \node[ps] (tok) {Tokenize \& Embed};
-  \node[ps, below=9mm of tok] (q1)  {Quantize};
-  \node[pl, below=of q1]  (qkv) {QKV Projection};
-  \node[ps, below=of qkv] (qq)  {Quantize};
-  \node[pl, below=of qq]  (sc)  {Attention Scores};
-  \node[ps, below=of sc]  (sm)  {Softmax};
-  \node[pl, below=of sm]  (cx)  {Attention Context};
-  \node[ps, below=of cx]  (q2)  {Quantize};
-  \node[pl, below=of q2]  (ao)  {Attention Output};
-  \node[ps, below=of ao]  (ln1) {Residual \& LayerNorm};
-  \node[pl, below=of ln1] (f1)  {FFN 1};
-  \node[ps, below=of f1]  (g)   {GELU};
-  \node[pl, below=of g]   (f2)  {FFN 2};
-  \node[ps, below=of f2]  (ln2) {Residual \& LayerNorm};
-  \node[ps, below=9mm of ln2] (pool){Pooling \& Cosine};
+% Flow of one sentence (fig:sentence-flow, chapter 4), as ml_embed / encoder_layer in
+% sw/src/minilm.c run it. Shaded boxes are GEMM jobs on the PL, with the job dimensions
+% (M = L tokens); white boxes run on the PS, with how they are computed. Edge labels give the
+% tensor shape. Two columns: the attention half of a layer on the left, the feed-forward half
+% on the right; the dashed frame is one encoder layer, repeated 12 times.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    ps/.style={blk, fill=white, minimum width=56mm, minimum height=10mm},
+    pl/.style={blk, minimum width=56mm, minimum height=10mm},
+    shp/.style={lbl, right, inner sep=1.5pt}]
+  % ---------------- grid ----------------
+  \def\cL{32} \def\cR{104}                                  % columns
+  \def\rO{0} \def\rS{-16}                                   % outside row, row step
+  \def\y#1{\rO-22-(#1-1)*16}                                % y of layer row 1..7
 
-  % every edge carries the shape of the tensor on it (L tokens, 12 heads)
-  \foreach \src/\dst/\shp in {q1/qkv/{L\times384}, qkv/qq/{L\times1152},
-      qq/sc/{L\times1152}, sc/sm/{12\times L\times L}, sm/cx/{12\times L\times L},
-      cx/q2/{L\times384}, q2/ao/{L\times384}, ao/ln1/{L\times384}, ln1/f1/{L\times384},
+  % ---------------- outside the layer ----------------
+  \node[ps] (tok)  at (\cL,\rO) {Tokenize \& embed\bdetail{INT8 rows of three tables, LayerNorm}};
+
+  % ---------------- attention half ----------------
+  \node[ps] (q1)  at (\cL,{\y1}) {Quantize\bdetail{one scale per token}};
+  \node[pl] (qkv) at (\cL,{\y2}) {QKV projection\bdetail{job 1: $K{=}384$, $N{=}1152$}};
+  \node[ps] (qq)  at (\cL,{\y3}) {Quantize\bdetail{$Q$, $K$ per token and head; $V$ per channel}};
+  \node[pl] (sc)  at (\cL,{\y4}) {Attention scores $QK^\top$\bdetail{job 2: 12 heads, $K{=}32$, $N{=}L$}};
+  \node[ps] (sm)  at (\cL,{\y5}) {Softmax\bdetail{$2^{-f}$ table, codes in $[0,127]$}};
+  \node[pl] (cx)  at (\cL,{\y6}) {Attention context $PV$\bdetail{job 3: 12 heads, $K{=}L$, $N{=}32$}};
+
+  % ---------------- feed-forward half ----------------
+  \node[ps] (q2)  at (\cR,{\y1}) {Quantize\bdetail{one scale per token}};
+  \node[pl] (ao)  at (\cR,{\y2}) {Attention output\bdetail{job 4: $K{=}384$, $N{=}384$}};
+  \node[ps] (ln1) at (\cR,{\y3}) {Residual \& LayerNorm\bdetail{integer add; $1/\sqrt{x}$ table}};
+  \node[pl] (f1)  at (\cR,{\y4}) {FFN 1\bdetail{job 5: $K{=}384$, $N{=}1536$}};
+  \node[ps] (g)   at (\cR,{\y5}) {GELU, quantize\bdetail{$\Phi$ table, 1024 entries}};
+  \node[pl] (f2)  at (\cR,{\y6}) {FFN 2\bdetail{job 6: $K{=}1536$, $N{=}384$}};
+  \node[ps] (ln2) at (\cR,{\y7}) {Residual \& LayerNorm\bdetail{as above}};
+
+  \node[ps] (pool) at (\cR,{\y7-22}) {Mean pooling \& cosine\bdetail{embedding: 384 values in \qf{16}}};
+
+  % ---------------- edges with tensor shapes ----------------
+  \foreach \src/\dst/\s in {q1/qkv/{L\times384}, qkv/qq/{L\times1152}, qq/sc/{L\times1152},
+      sc/sm/{12\times L\times L}, sm/cx/{12\times L\times L},
+      q2/ao/{L\times384}, ao/ln1/{L\times384}, ln1/f1/{L\times384},
       f1/g/{L\times1536}, g/f2/{L\times1536}, f2/ln2/{L\times384}}
-    \draw[->] (\src) -- node[right, lbl, inner sep=1.5pt] {$\shp$} (\dst);
-  % the two edges that cross the loop border: label on the stretch outside it
-  \draw[->] (tok) -- node[pos=0.25, right, lbl, inner sep=1.5pt] {$L\times384$} (q1);
-  \draw[->] (ln2) -- node[pos=0.75, right, lbl, inner sep=1.5pt] {$L\times384$} (pool);
+    \draw[->] (\src) -- node[shp] {$\s$} (\dst);
 
-  \node[group, fit=(q1)(ln2)] (layer) {};
-  \draw[->] (ln2.east) -- ++(9mm,0) |- (q1.east)
-       node[pos=0.25, right, lbl] {$\times 12$};
+  % layer frame
+  \node[group, fit=(q1)(cx)(q2)(ln2), inner xsep=8mm, inner ysep=5.5mm] (layer) {};
+  \node[font=\scriptsize, text=gray, anchor=north west] at (layer.north west)
+    {one encoder layer};
+
+  % into the layer, between the halves, out of the layer
+  \draw[->] (tok) -- node[shp, pos=0.3] {$L\times384$} (q1);
+  \draw[->] (cx.south) -- ++(0,-6) -| (\cL+36,{\y1}) -- (q2.west);
+  \node[lbl, above] at (\cL+18,{\y6-11}) {$L\times384$};
+  \draw[->] (ln2) -- node[shp, pos=0.75] {$L\times384$} (pool);
+  % repeat 12 times: from the end of the layer back to its start, below and left of the halves
+  \draw[->] (ln2.west) -- (\cL-34,{\y7}) -- (\cL-34,{\y1}) -- (q1.west);
+  \node[lbl, below] at (\cL,{\y7}) {next layer, 12 layers in all};
 
   % legend
-  \node[ps, minimum width=8mm, minimum height=4mm, right=14mm of tok.east, anchor=west] (lps) {};
-  \node[lbl, anchor=west] at (lps.east) {PS};
-  \node[pl, minimum width=8mm, minimum height=4mm, below=2mm of lps] (lpl) {};
-  \node[lbl, anchor=west] at (lpl.east) {PL};
+  \node[ps, minimum width=8mm, minimum height=4mm] (lps) at (\cR-14,\rO+2.5) {};
+  \node[lbl, anchor=west] at (lps.east) {PS (C code)};
+  \node[pl, minimum width=8mm, minimum height=4mm] (lpl) at (\cR-14,\rO-3) {};
+  \node[lbl, anchor=west] at (lpl.east) {PL (GEMM job)};
 \end{tikzpicture}

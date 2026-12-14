@@ -1,0 +1,22 @@
+% Cosine with float32 against sentence length: (a) one text cut at 69 lengths (final board run),
+% (b) the 79 embeddings of the RAG run; in 06-evaluation.tex. Data: sw/host/plot_results.py.
+% The 0.998 line is requirement Q6.
+\begin{tikzpicture}
+  \begin{axis}[halfchart, name=a, xmin=0, xmax=130, xtick={0,32,64,96,128},
+      ymin=0.990, ymax=1.0004, ytick={0.990,0.992,0.994,0.996,0.998,1.000},
+      yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=3},
+      xlabel={Sentence length (tokens)}, ylabel={Cosine with float32},
+      title={(a) One text cut at 69 lengths}, legend pos=south east]
+    \addplot[s board, only marks] table[x=tokens, y=cos] {figures/data/acc-length-sweep.csv};
+    \addlegendentry{board (= golden model)}
+    \addplot[red!70!black, densely dashed, domain=0:130, samples=2] {0.998};
+    \addlegendentry{Q6 target 0.998}
+  \end{axis}
+  \begin{axis}[halfchart, at={(a.east)}, anchor=west, xshift=16mm, xmin=0, xmax=130,
+      xtick={0,32,64,96,128}, ymin=0.990, ymax=1.0004, ytick={0.990,0.992,0.994,0.996,0.998,1.000},
+      yticklabel style={/pgf/number format/.cd, fixed, fixed zerofill, precision=3},
+      xlabel={Sentence length (tokens)}, title={(b) RAG run: 76 chunks, 3 questions}]
+    \addplot[s cpu, only marks] table[x=tokens, y=cos] {figures/data/acc-length-rag.csv};
+    \addplot[red!70!black, densely dashed, domain=0:130, samples=2] {0.998};
+  \end{axis}
+\end{tikzpicture}

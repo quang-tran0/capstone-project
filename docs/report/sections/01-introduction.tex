@@ -66,9 +66,9 @@ implements and verifies both parts. The work is divided into a \ac{mvp} and stre
   \item[Minimum viable product] One generic matrix-multiplication engine in the \ac{pl} that
         executes every matrix product of the encoder together with its rescale to fixed point.
         Everything else runs on the \ac{ps}: activation quantization, softmax, LayerNorm,
-        \ac{gelu}, the residual additions, mean pooling and the cosine. The plan was Python with
-        PYNQ on Kria Ubuntu; in the phase reported here this software is a bare-metal C program
-        instead (\cref{sec:impl-software}).
+        \ac{gelu}, the residual additions, mean pooling and the cosine. In this phase this
+        software is a bare-metal C program (\cref{sec:impl-software}); whether a later phase moves
+        it under Linux is still open (\cref{sec:future-work}).
   \item[Stretch goals] The nonlinear operators in the \ac{pl}, and overlapping consecutive tiles of
         the engine. These are started only after the \ac{mvp} has been measured on the board.
 \end{description}
@@ -93,11 +93,11 @@ Q9 the schedule. \Cref{sec:eval-discussion} reports how far each requirement has
     Q3 & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs{pl} clock at \SI{200}{\mega\hertz}.\\  % chktex 8
     Q4 & The \acs{pl} computes every matrix multiplication and its rescale to \qf{16} (plus bias);
          the \acs{ps} computes everything else.\\
-    Q5 & Embeddings computed on the board are bit-exact with the golden model in
-         \file{model/golden/}.\\
+    Q5 & Embeddings computed on the board are bit-exact with the golden model
+         (\cref{sec:impl-golden}).\\
     Q6 & Cosine similarity between the embeddings and those of PyTorch float32 is at least 0.998 on
          a fixed set of 100 sentences.\\
-    Q7 & \acs{ps} software on Kria Ubuntu with PYNQ.\\
+    Q7 & \acs{ps} software in C, bare metal (without an operating system) on the Cortex-A53.\\
     Q8 & Latency at $L = 128$: \acs{pl} engine (all jobs including \acs{dma}) at most
          \SI{100}{\milli\second}; end to end at most \SI{500}{\milli\second}.\\
     Q9 & \acs{mvp} completed by 2026-12-31; nonlinear operators in the \acs{pl} are a stretch  % chktex 8
@@ -141,8 +141,9 @@ them. Its contributions are the following:
 The rest of this report is organized as follows. \Cref{sec:background} introduces the background
 on sentence embeddings, the transformer encoder, integer quantization, systolic arrays and the
 target platform. \Cref{sec:related-work} reviews related work and positions the project.
-\Cref{sec:design} presents the system design: the partition between hardware and software, the
-number formats, the \ac{gemm} job, the datapath and the memory organization. \Cref{sec:implementation}
+\Cref{sec:design} presents the system design: the top-level architecture, the partition between
+hardware and software, the number formats, the \ac{gemm} job, the datapath, the memory
+organization, the interface between the \ac{ps} and the \ac{pl} and the software stack. \Cref{sec:implementation}
 describes the implementation of the golden model, of every hardware block and of the software flow.
 \Cref{sec:evaluation} reports the verification, the accuracy, the timing and resource results and
 the performance measured on the board. \Cref{sec:conclusion} concludes the report and sets out the

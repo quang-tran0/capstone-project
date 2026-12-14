@@ -1,0 +1,51 @@
+% Order in which a job visits its output tiles (fig:tile-order, chapter 4), for a job of
+% MT = 3 row tiles and NT = 4 column tiles. Column tiles of B in the outer loop, row tiles
+% of A in the inner loop, as gemm_ctrl does it. A stays on chip; B tiles alternate between
+% the two banks of the B Tile Buffer.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    tileC/.style={draw, fill=pefill, minimum size=10mm, inner sep=0pt, font=\small\bfseries},
+    tileA/.style={draw, fill=blkorange, minimum width=22mm, minimum height=10mm, inner sep=0pt,
+                  font=\scriptsize},
+    tileB/.style={draw, minimum width=10mm, minimum height=22mm, inner sep=0pt,
+                  font=\scriptsize},
+    note/.style={font=\scriptsize, align=left, anchor=north west, text width=58mm}]
+  % ---------------- grid ----------------
+  \def\cx{40}  \def\cy{0}      % centre of C tile (rt=0, ct=0)
+  \def\ax{24}                  % centre of the A tiles
+  \def\by{17}                  % centre of the B tiles
+  \colorlet{bankA}{blkorange}
+  \colorlet{bankB}{orange!35}
+
+  % ---------------- A: three row tiles, all on chip ----------------
+  \foreach \r in {0,1,2}
+    \node[tileA] at (\ax,\cy-10*\r) {$A$ row tile \r};
+  \node[font=\scriptsize, anchor=south] at (\ax,\cy+5.5) {$A$ ($M\times K$)};
+
+  % ---------------- B: four column tiles, two banks ----------------
+  \foreach \c/\bank/\b in {0/bankA/0, 1/bankB/1, 2/bankA/0, 3/bankB/1}
+    \node[tileB, fill=\bank] at (\cx+10*\c,\by) {\rotatebox{90}{$B$ tile \c}};
+  \node[font=\scriptsize, anchor=east] at (\cx-6,\by+7) {$B$ ($K\times N$)};
+
+  % ---------------- C: tiles numbered in the order they are computed ----------------
+  \foreach \c in {0,1,2,3}
+    \foreach \r in {0,1,2} {
+      \pgfmathtruncatemacro{\n}{3*\c+\r+1}
+      \node[tileC] (t\c\r) at (\cx+10*\c,\cy-10*\r) {\n};
+    }
+  \node[font=\scriptsize, anchor=north] at (\cx+15,\cy-26) {$C$ ($M\times N$), 12 output tiles};
+
+  % inner loop (down a column) and outer loop (to the next column)
+  \draw[->, thick, peedge] (\cx+10*3+7,\cy+4) -- node[right, lbl, text=black] {inner: $rt$}
+       (\cx+10*3+7,\cy-24);
+  \draw[->, thick, peedge] (\cx-4,\by+13) -- node[above, lbl, text=black] {outer: $ct$}
+       (\cx+10*3+4,\by+13);
+
+  % ---------------- notes ----------------
+  \node[note] at (90,\by+11) {%
+    \textbf{Matrix $A$} is loaded once per job and stays in the A Buffer for all column tiles.\\[1.5mm]
+    \textbf{Matrix $B$} enters one column tile at a time. While tile $ct$ is used, tile $ct{+}1$
+    is loaded into the other bank of the B Tile Buffer (light and dark: bank 0 and
+    bank 1). Tile $ct$ is discarded after its last row tile.\\[1.5mm]
+    \textbf{Each output tile} takes $K + 49$ cycles in the array; its 16 result rows leave
+    while the next tile is computed.};
+\end{tikzpicture}

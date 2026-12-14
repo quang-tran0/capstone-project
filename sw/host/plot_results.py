@@ -6,7 +6,9 @@ Reads the board run (results/2026-12-12-kv260-board/), the measured power of the
 (results/2026-12-13-kv260-board/power/) and the host run (results/2026-12-13-host-cpu-gpu/, if
 present) and writes small CSV files in docs/report/figures/data/, which the pgfplots figures of
 chapter 6 read, and the tables docs/report/tables/latency-host.tex, power-board.tex and
-accuracy-bench.tex (benchmark accuracy, results/2026-12-13-accuracy-benchmarks/). Every
+accuracy-bench.tex (benchmark accuracy, results/2026-12-13-accuracy-benchmarks/). It also
+reads the token sweep of the final board run (results/2026-12-13-kv260-board/) for the chart of
+accuracy against sentence length. Every
 number in a chart therefore comes from a file in results/, through this script only (no
 hand-typed values).
 """
@@ -296,6 +298,23 @@ def accuracy_table():
     print(f"wrote {out.relative_to(ROOT)} ({len(sts)} STS sets, {len(tat)} Tatoeba sets)")
 
 
+# ---------------- accuracy against sentence length (chapter 6) ----------------
+
+FINAL = ROOT / "results/2026-12-13-kv260-board"
+
+
+def accuracy_length():
+    """Cosine with float32 against sentence length: token sweep (final run) and RAG chunks."""
+    by = defaultdict(list)
+    for r in read(FINAL / "sweep_tokens.csv"):
+        if r["mode"] == "pspl" and r["cos_fp32"]:
+            by[int(r["tokens"])].append(float(r["cos_fp32"]))
+    write("acc-length-sweep.csv", ["tokens", "cos"], [[n, min(v)] for n, v in sorted(by.items())])
+    acc = json.loads((BOARD / "rag_process.json").read_text(encoding="utf-8"))["accuracy"]
+    rows = sorted(zip(acc["tokens_per_text"], acc["cos_per_text"]))
+    write("acc-length-rag.csv", ["tokens", "cos"], [[int(n), float(c)] for n, c in rows])
+
+
 if __name__ == "__main__":
     board_latency()
     gemm_efficiency()
@@ -303,3 +322,4 @@ if __name__ == "__main__":
     host_table()
     power_table()
     accuracy_table()
+    accuracy_length()

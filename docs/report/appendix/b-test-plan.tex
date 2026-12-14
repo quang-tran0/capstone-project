@@ -1,8 +1,8 @@
 \chapter{Test Plan}\label{app:testplan}
 
-\Cref{tab:testplan} lists every test of the verification plan, with the requirements of the
-hardware specification that it checks. Requirement identifiers such as R1 or GT4 refer to the
-requirement tables of the specification of each block in \file{docs/hw/}.
+\Cref{tab:testplan} lists every test of the verification plan with the requirements that it
+checks. Requirement identifiers such as R1 or GT4 name the functional requirements of each block;
+each test checks the listed requirements one by one.
 
 \begin{small}
 \begin{longtable}{@{}l l p{0.55\linewidth} l@{}}
@@ -28,7 +28,7 @@ requirement tables of the specification of each block in \file{docs/hw/}.
   T08 & \module{sync_fifo} & FI1--FI7: reset with pending requests, read when empty, write when
         full, read and write while full, pointer wrap, random traffic with periodic reset. &
         passed\\
-  T09 & reference & \texttt{gemm\_job} reproduces the \texttt{Linear}, score and context outputs of
+  T09 & reference & The job reference reproduces the \texttt{Linear}, score and context outputs of
         the golden model bit for bit (\num{3844368} results, no mismatch). & passed\\
   T10 & \module{skew_buffer} & SK1--SK5: reset, lane $i$ delayed by exactly $i$ steps, stalls,
         per-lane valids, random; 1, 2, 5 and 16 lanes. & passed\\

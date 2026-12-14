@@ -117,4 +117,16 @@
   s gpu/.style={color=teal!80!black, mark=pentagon*, mark size=1.3pt},
   s gpu2/.style={color=teal!80!black, mark=pentagon, mark size=1.3pt, densely dashed},
   s gpu3/.style={color=teal!55!black, mark=star, mark size=1.5pt, dotted},
+  % Implementations in the accuracy charts: this design (indigo, as the board), its per-tensor
+  % ablation (light indigo, hatched in grey print by the lighter tone), ONNX Runtime INT8 (orange),
+  % PyTorch INT8 (teal), float32 reference (grey).
+  e design/.style={fill=peedge!80, draw=peedge},
+  e pt/.style={fill=peedge!25, draw=peedge},
+  e ort/.style={fill=orange!70, draw=orange!60!black},
+  e torch/.style={fill=teal!45, draw=teal!70!black},
+  e fp32/.style={fill=gray!35, draw=gray!70!black},
+  % value labels on bars
+  values/.style={nodes near coords, every node near coord/.append style={font=\scriptsize,
+    /pgf/number format/fixed, /pgf/number format/precision=#1}},
+  values/.default=2,
 }

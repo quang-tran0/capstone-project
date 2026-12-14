@@ -1,0 +1,60 @@
+% Software and hardware stack (fig:sw-stack, chapter 4), from the files of sw/: host tools
+% (sw/host), the runner layers (src/console.c, main.c mailbox; tokenizer.c, minilm.c; ops.c,
+% gemm_job.c, gemm_cpu.c; drivers/, mmu.c, startup.S) and the hardware they drive.
+% Five columns of 27.2 mm; the host on top, the hardware at the bottom.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    L/.style={blk, minimum height=10mm, font=\small},
+    hostb/.style={blk, fill=blkgreen, minimum width=34mm, minimum height=10mm, font=\small},
+    layer/.style={font=\scriptsize, text=gray, anchor=east, align=right}]
+  % ---------------- grid ----------------
+  \def\cA{35.6} \def\cB{62.8} \def\cC{90} \def\cD{117.2} \def\cE{144.4}   % 5 columns
+  \def\wF{25}                                     % width of a box of one column
+  \def\rH{24} \def\rA{0} \def\rB{-13} \def\rC{-26} \def\rD{-39} \def\rE{-58}  % rows
+
+  % ---------------- host ----------------
+  \node[hostb] (term) at (\cA+13.6,\rH) {Terminal\bdetail{questions}};
+  \node[hostb] (img)  at (\cC,\rH)      {Image builder\bdetail{weights, LUTs}};
+  \node[hostb] (load) at (\cD+13.6,\rH) {Loader, scripts\bdetail{xsdb, measurements}};
+  \draw[->] (img) -- (load);
+  \node[group, fit=(term)(load), inner sep=2.5mm] (host) {};
+  \node[layer] at (20,\rH) {Host PC};
+
+  % ---------------- runner ----------------
+  % application
+  \node[L, minimum width=52mm] (con) at (\cA+13.6,\rA) {Question console\bdetail{UART commands, top-$k$ chunks}};
+  \node[L, minimum width=52mm] (mb)  at (\cD+13.6,\rA) {Command loop\bdetail{mailbox: jobs, embed, index}};
+  % model
+  \node[L, minimum width=52mm] (tok) at (\cA+13.6,\rB) {Tokenizer\bdetail{SentencePiece Unigram, in C}};
+  \node[L, minimum width=52mm] (enc) at (\cD+13.6,\rB) {MiniLM encoder\bdetail{12 layers, pooling, cosine}};
+  % kernels
+  \node[L, minimum width=38mm] (ops) at (\cA+6.8,\rC)  {Integer operators\bdetail{quantize, softmax, LN}};
+  \node[L, minimum width=38mm] (job) at (\cC,\rC)      {GEMM jobs\bdetail{pack, run, unpack}};
+  \node[L, minimum width=38mm] (cpu) at (\cE-6.8,\rC)  {CPU GEMM\bdetail{NEON, comparison}};
+  % drivers and platform
+  \node[L, minimum width=\wF mm] (dmmu)  at (\cA,\rD) {MMU\bdetail{caches}};
+  \node[L, minimum width=\wF mm] (dtim)  at (\cB,\rD) {Start-up\bdetail{timer}};
+  \node[L, minimum width=\wF mm] (duart) at (\cC,\rD) {UART\bdetail{driver}};
+  \node[L, minimum width=\wF mm] (ddma)  at (\cD,\rD) {AXI DMA\bdetail{driver}};
+  \node[L, minimum width=\wF mm] (dtpu)  at (\cE,\rD) {TPU\bdetail{driver}};
+  \node[group, fit=(con)(mb)(dmmu)(dtpu), inner sep=2.5mm] (runner) {};
+  \node[font=\scriptsize, text=gray, align=center] at (\cC,\rA)
+    {Runner on\\Cortex-A53 \#0,\\bare metal};
+
+  % layer names, left of the stack
+  \foreach \y/\t in {\rA/Application, \rB/Model, \rC/Kernels, \rD/{Drivers,\\platform}}
+    \node[layer] at (20,\y) {\t};
+
+  % host links
+  \draw[<->] (term) -- node[right, lbl] {UART} (con);
+  \draw[->] (load) -- node[left, lbl] {JTAG} (mb);
+
+  % ---------------- hardware ----------------
+  \node[L, minimum width=\wF mm] (a53) at (\cA,\rE) {Cortex-A53\bdetail{NEON}};
+  \node[L, minimum width=\wF mm, fill=blkorange] (ddr) at (\cB,\rE) {DDR4\bdetail{model image}};
+  \node[L, minimum width=\wF mm] (uart) at (\cC,\rE) {UART\bdetail{PS}};
+  \node[L, minimum width=\wF mm] (hdma) at (\cD,\rE) {AXI DMA\bdetail{PL}};
+  \node[L, minimum width=\wF mm] (tpu)  at (\cE,\rE) {TPU Top\bdetail{PL}};
+  \node[layer] at (20,\rE) {Hardware};
+  \foreach \d/\h in {dmmu/a53, duart/uart, ddma/hdma, dtpu/tpu}
+    \draw[->] (\d) -- (\h);
+\end{tikzpicture}

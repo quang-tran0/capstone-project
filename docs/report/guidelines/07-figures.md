@@ -176,6 +176,29 @@ Charts of measured data are pgfplots axes in `figures/*.tex`, rendered like the 
   PS+PL, `s arm` grey = ARM only, `s cpu*` orange = host CPU, `s gpu*` teal = host GPU).
 - With six or more series the legend goes below the axis (`at={(0.5,-0.26)}, anchor=north`) so
   that it never covers data; check this on the rendered image.
+- Only common chart types that every reader knows (team request, 2026-12-14): bar charts, line
+  charts over a length or a size, scatter plots. No CDFs, roofline plots, box plots or dual y
+  axes: they look like a display of knowledge and need explaining. If a point needs such a
+  chart, say it in one sentence with the numbers instead. A log axis only when the values span
+  orders of magnitude (board against ARM only or a GPU), with plain numbers as tick labels.
+- Do not draw a chart that repeats a table of the same section; keep the one that reads better.
+- One measurement, two views (team request, 2026-12-14, after the sample report): most charts
+  are two `halfchart` panels titled `(a) ...` and `(b) ...` in one figure, for example the
+  summary and the detail, or the same data per item and per group. The caption names what each
+  panel shows; the text refers to them as "Panel (a) of \cref{...}" (chktex rejects a sentence
+  that starts with a parenthesis). When both panels share series, give one legend below both.
+- The same series keeps the same style in every chart: `e design` (this design), `e pt`
+  (per-tensor scales), `e ort` (ONNX Runtime INT8), `e torch` (PyTorch INT8), `e fp32`.
+- A reference line (a requirement such as 0.998, or the peak of the array) is dashed and
+  labelled on the line, not in the legend.
+- Chart floats use `[H]`, right after the paragraph that cites them. A full-page figure such as
+  the system architecture uses `[p]`: with `[H]` it left the page before it nearly empty. A
+  float that does not fit on the rest of its page and would leave half a page blank uses
+  `[tbp]` (the tables of tests and of requirements in chapter 6), so that the text after it
+  fills the page; it is still cited before it.
+- One bar per category with its own colour: one `\addplot` per bar with
+  `restrict x to domain=i:i`, `bar shift=0pt`; if the axis labels collide, drop them
+  (`xtick=\empty`) and let the legend name the bars.
 
 ## Lesson log
 
@@ -198,3 +221,8 @@ Each entry: date, figure, what was asked, the rule it produced.
 | 2026-12-11 | `gemm_tile_internal` | Bring the new GEMM Tile figure to the rules. Port labels `in_b` and `fields` crossed the group border; registers drawn as plain boxes; the `busy` port missing; no bus widths. Port names moved outside the border, registers grey with the clock mark moved off the outgoing wire, `busy` drawn mirrored with `cmd`, widths on the outside stretch of `in_a`, `in_b`, `out`. | 8, 9, 13, 19-21 |
 | 2026-12-12 | `gemm_tile_internal`, `buffers_pingpong`, `skew_internal`, `rescale_internal`, `pl_submodules` | The step/clear arrow from the Sequencer turned into the west side of the array 1 mm before its head: it now drops straight into the top edge. Five figures were 0.9 to 11 mm wider than the text: shorter outside port stubs (GEMM Tile), cycle width 3.45ex for a 20-cycle waveform, stages on named columns closer to the labels (Skew Buffer), narrower register gaps with the width marks moved off the next box (Rescale), right part pulled in by 1.5 mm (PL submodules). Scaling was not an option: shrinking by even 0.9 % puts the 7 pt labels below 7 pt. | 1, 2, 6, 9 |
 | 2026-12-14 | `system_architecture` (replaces `system_overview` as Fig. 4.1), `job_flow` | Draw the whole system in the style of a full-system macro-datapath of a sample report: host PC, PS and PL in nested groups, bus widths, the PL blocks down to the GEMM Tile; and a PS/PL flow of one job. First render: 1.6 mm wider than the text, a fan-out trunk crossing two boxes, PE cells outside the array box. Group labels looked struck through: a 400 dpi crop showed they overlapped the top of the boxes, not the border; groups now leave about 7.5 mm above the first row of boxes. `system_overview.tex` was removed (stale PS label, recoverable from git). | 1, 3, 9 |
+| 2026-12-14 | `job_flow` (now a sequence diagram), `tile_order`, `sw_stack`, `sentence_flow` (two columns), `system_architecture` | Chapter 4 restructured like the sample report: numbered sequence diagram of one job with lifelines PS, DDR4, DMA, TPU top, following `job_run`; order of output tiles; software stack in layers above the hardware it drives; flow of one sentence with job dimensions. Message labels crossed the dashed lifelines: white fill behind them and shorter texts. The one-column sentence flow overflowed the page by 23 mm, and squeezing it made labels touch the boxes: two columns (attention half, feed-forward half) instead. The stack's layer labels overlapped the host group: host moved to a row on top. Repository paths removed from the host label. | 1, 4, 9 |
+| 2026-12-14 | `system_architecture` (Fig. 4.1, redrawn) | "More technical, like the sample report: the path of the signals, the multiplexers." Redrawn as a macro-datapath: every buffer, mux/demux (trapezoids), register and FIFO of the TPU top with bus widths, the GEMM Tile as an L-shaped dashed group, PS and host above. The read-address lines must cross the B operand bus once: a bridge marks the crossing, allowed for address and control lines only. Placed with `[p]` on its own page. | 1, 9, Charts |
+| 2026-12-14 | `acc_length`, `acc_bench`, `acc_pairs`, `res_util`, `roofline`, `power_profile`, `rep_latency` (Ch. 6) | "Several kinds of charts, splitting the data to analyse and compare it, like the sample report." Seven two-panel charts from `plot_results.py`. Writing the text from the data found two wrong statements in Ch. 6: the board latency does not repeat "within 0.1 ms" (up to 0.38 ms), and the power monitor was not read "about every 10 ms" (10 to 30 ms, median 17). Legends covering bars moved below the panels. | Charts |
+| 2026-12-14 | Ch. 6 charts | "Plot common, easy charts; no unusual charts to show off." The CDF of the STS pairs became a bar chart of the share of sentences at 0.998 (Q6); the roofline became bar charts of the six jobs of a layer (rate, GOPS/W); the box plots of repeatability and the power trace were removed, their result kept as one sentence. | Charts |
+| 2026-12-14 | Ch. 6 charts | "Are there too many charts?" Yes: 8 charts in about 20 pages, three of them repeating a table of the same section (benchmark scores, resources, jobs of a layer) and one not about the accelerator (laptop CPU/GPU). Those four were removed; chapter 6 keeps four charts (accuracy against length, latency against length, synthetic jobs, time per step), each showing what no table shows. `perf_host.tex` stays in the repository for the Vietnamese copy. | Charts |

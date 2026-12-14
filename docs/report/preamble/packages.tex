@@ -6,11 +6,23 @@
 % =============================================================================
 \usepackage{pgfplots}            % charts of chapter 6 (before underscore, which breaks it)
 \pgfplotsset{compat=1.18}
+\usepgfplotslibrary{statistics}  % box plots of chapter 6
+\usepackage{pgfplotstable}       % tables read by the charts of chapter 6
 \usepackage[strings]{underscore}  % plain _ in text (signal and module names)
 \usepackage{siunitx}              % \SI{200}{\mega\hertz}, \num{3844368}
 \usepackage{multirow}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,matrix}
 \usepackage{tikz-timing}
+
+% Pseudocode (chapters 4 and 5): algorithm float + algpseudocode, small type, no "end" lines.
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\Crefname{algorithm}{Algorithm}{Algorithms}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algrenewcommand\alglinenumber[1]{\footnotesize #1}
+\algrenewcommand\algorithmiccomment[1]{\hfill{\color{black!60}$\triangleright$ #1}}
 
 % Fewer overfull lines with long \texttt names; compact lists.
 \setlength{\emergencystretch}{1.5em}

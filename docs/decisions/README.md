@@ -23,6 +23,8 @@ and set the old one's status to `Superseded by NNNN`.
 | [0007](0007-record-synth-run-machine.md) | Every Vivado run writes `run_info.txt` (OS, CPU, threads, Vivado, commit) next to its reports; post-route numbers vary between machines | Accepted |
 | [0008](0008-hide-checkout-path-in-reports.md) | The local checkout path in the `Command` line of committed Vivado reports becomes `<repo>` (`hide_repo_path` in `run_info.tcl`); the host name is kept | Accepted |
 | [0009](0009-hide-local-paths-on-commit.md) | A pre-commit hook (`.githooks/pre-commit`, enabled by `make`) replaces this machine's checkout path by `<repo>` and home folder by `~` in every committed text file | Accepted |
+| [0010](0010-q7-bare-metal-pynq-open.md) | Requirement Q7 is bare-metal C on the Cortex-A53; PYNQ is not a requirement of this phase; Linux/PYNQ in phase 2 still to be decided | Accepted (phase 2 open) |
+| [0011](0011-report-focus-on-accelerator.md) | The report is about the accelerator: other parts (PS software, RAG demo, host tools, CPU/GPU comparisons) are reported but briefly; no duplicate charts and tables; only common chart types | Accepted |
 
 Add a row here in the same commit as the new record.
 

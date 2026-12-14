@@ -58,3 +58,18 @@ measurement. Laptop measurements vary between runs: quote only the current resul
 
 Use `\todo{...}` (work to do) or `\note{...}` (question for the team). Both macros show only in
 `draft` mode and are listed in `\listoftodos`. List the missing items in your reply.
+
+## Images made by others (team decision, 2026-12-14)
+
+- Every image not drawn or photographed by the team is cited in its caption ("Photograph:
+  AMD~\cite{...}") and has a bibliography entry with the source URL and the access date. A figure
+  redrawn from another work says "Adapted from~\cite{...}". Figures drawn by the team from their
+  own design, and photographs the team took, need no citation.
+- Check the license of the source before using an image. Free licenses (CC BY, CC BY-SA, public
+  domain) allow reuse with attribution, as stated by the license. Vendor web sites usually do
+  not: the AMD terms of use (`https://www.amd.com/en/legal/copyright.html`, read 2026-12-14)
+  allow personal and informational use only, and forbid republishing without written permission.
+  The KV260 photograph of chapter 2 (`figures/kv260_board.jpg`, the front view
+  `2362834-kv260-product.jpg` of the AMD product page) was chosen by the team on 2026-12-14 and
+  is cited to that page. Replace it with a photograph taken by the team before a paper is
+  published, or ask AMD for permission.

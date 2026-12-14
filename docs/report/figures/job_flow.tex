@@ -1,36 +1,73 @@
-% One GEMM job across the PS and the PL, in time order (left to right), as job_run in
-% sw/src/gemm_job.c does it (fig:job-flow, chapter 4). Two lanes: PS on top, PL below.
+% One GEMM job as a sequence diagram (fig:job-flow, chapter 4): the order of job_run in
+% sw/src/gemm_job.c. Four lifelines: the runner on the Cortex-A53, DDR4, the AXI DMA and the
+% TPU top. Time runs downwards; numbered messages, one per row of the grid.
 \begin{tikzpicture}[x=1mm, y=1mm,
-    s/.style={blk, minimum width=28mm, minimum height=12mm},
-    h/.style={blk, minimum width=24mm, minimum height=12mm}]
+    head/.style={blk, minimum width=30mm, minimum height=11mm},
+    msg/.style={font=\scriptsize, anchor=south west, inner sep=1pt, fill=white, yshift=0.6pt},
+    num/.style={font=\scriptsize\bfseries, circle, draw, fill=white, inner sep=0.6pt,
+                 minimum size=3.6mm}]
   % ---------------- grid ----------------
-  \def\xA{17} \def\xB{52} \def\xC{80} \def\xD{108} \def\xE{143}   % columns (time)
-  \def\rS{0} \def\rH{-34}                                          % PS lane, PL lane
+  \def\xP{16} \def\xM{58} \def\xD{98} \def\xT{136}     % lifelines: PS, DDR, DMA, TPU
+  \def\yTop{0} \def\yEnd{-106}
+  \def\rA{-14} \def\rB{-24} \def\rC{-34} \def\rD{-44} \def\rE{-54}
+  \def\rF{-64} \def\rG{-76} \def\rH{-88} \def\rI{-100}
 
-  % ---------------- PS lane ----------------
-  \node[s] (q)  at (\xA,\rS) {Quantize, Pack\bdetail{INT8 codes, scales}};
-  \node[s] (st) at (\xB,\rS) {Start Job\bdetail{clean cache, START}};
-  \node[s] (w)  at (\xD,\rS) {Wait\bdetail{\texttt{STATUS.DONE}}};
-  \node[s] (u)  at (\xE,\rS) {Unpack\bdetail{invalidate, Q.16}};
-  \draw[group] (1,14) rectangle (159,-10);
-  \node[anchor=north west, font=\scriptsize, text=gray] at (2,13.3)
-    {PS: Cortex-A53, bare-metal runner};
+  % ---------------- lifelines ----------------
+  \node[head] (ps)  at (\xP,\yTop) {Cortex-A53\bdetail{bare-metal runner}};
+  \node[head, fill=blkorange] (ddr) at (\xM,\yTop) {DDR4\bdetail{model image, buffers}};
+  \node[head] (dma) at (\xD,\yTop) {AXI DMA\bdetail{MM2S, S2MM}};
+  \node[head] (tpu) at (\xT,\yTop) {TPU Top\bdetail{PL, 200\,MHz}};
+  \foreach \n in {ps, ddr, dma, tpu}
+    \draw[densely dashed, gray] (\n.south) -- (\n.south |- 0,\yEnd);
 
-  % ---------------- PL lane ----------------
-  \node[h] (ld) at (\xB,\rH) {Load\bdetail{$A$, then $B$ tiles}};
-  \node[h] (cp) at (\xC,\rH) {Compute\bdetail{$K{+}49$ cyc./tile}};
-  \node[h] (pk) at (\xD,\rH) {Stream Out\bdetail{4 beats per row}};
-  \draw[group] (1,-24) rectangle (159,-49);
-  \node[anchor=south west, font=\scriptsize, text=gray] at (2,-48.3)
-    {PL: TPU Top, 200\,MHz};
+  % activation of the TPU top: from the first input beat to the last result row
+  \fill[blkblue] (\xT-1.6,\rE+1) rectangle (\xT+1.6,\rG-1);
+  \draw (\xT-1.6,\rE+1) rectangle (\xT+1.6,\rG-1);
+  \node[font=\scriptsize, align=left, anchor=west] at (\xT+3,\rF)
+    {load,\\compute,\\stream\\out};
 
-  % ---------------- flow ----------------
-  \draw[->] (q) -- (st);
-  \draw[->] (st) -- node[right, lbl, xshift=1mm] {DMA in} (ld);
-  \draw[->] (ld) -- (cp);
-  \draw[->] (cp) -- (pk);
-  \draw[->] (pk) -- node[right, lbl, xshift=1mm] {DMA out} (w);
-  \draw[->] (w) -- (u);
-  % the PS idles while the PL works
-  \draw[densely dotted, gray] (st.east) -- node[above, lbl, text=gray] {PS waits} (w.west);
+  % ---------------- messages ----------------
+  % 1 pack the inputs
+  \draw[->] (\xP,\rA) -- (\xM,\rA);
+  \node[num] at (\xP+4,\rA+3.5) {1};
+  \node[msg] at (\xP+7,\rA) {pack codes and scales};
+  % 2 cache maintenance
+  \draw[->] (\xP,\rB) -- (\xM,\rB);
+  \node[num] at (\xP+4,\rB+3.5) {2};
+  \node[msg] at (\xP+7,\rB) {clean the data cache};
+  % 3 registers
+  \draw[->] (\xP,\rC) -- (\xT,\rC);
+  \node[num] at (\xP+4,\rC+3.5) {3};
+  \node[msg] at (\xP+7,\rC) {AXI4-Lite: \reg{DIM_K}, \reg{DIM_MT}, \reg{DIM_NT}, \reg{BATCH},
+    then \reg{CTRL.START}};
+  % 4 start the DMA
+  \draw[->] (\xP,\rD) -- (\xD,\rD);
+  \node[num] at (\xP+4,\rD+3.5) {4};
+  \node[msg] at (\xP+7,\rD) {start S2MM, then MM2S};
+  % 5 input stream
+  \draw[->] (\xM,\rE) -- (\xD,\rE);
+  \draw[->] (\xD,\rE) -- (\xT,\rE);
+  \node[num] at (\xM+4,\rE+3.5) {5};
+  \node[msg] at (\xM+7,\rE) {ROW packets: $A$};
+  \node[msg] at (\xD+4,\rE) {AXIS in};
+  % 6 weights (weight jobs only)
+  \draw[->] (\xM,\rF) -- (\xD,\rF);
+  \draw[->] (\xD,\rF) -- (\xT,\rF);
+  \node[num] at (\xM+4,\rF+3.5) {6};
+  \node[msg] at (\xM+7,\rF) {COL packets: $B$};
+  \node[msg] at (\xD+4,\rF) {AXIS in};
+  % 7 results, streamed while the tiles are computed
+  \draw[->] (\xT,\rG) -- (\xD,\rG);
+  \draw[->] (\xD,\rG) -- (\xM,\rG);
+  \node[num] at (\xT-4,\rG+3.5) {7};
+  \node[msg] at (\xD+4,\rG) {AXIS out};
+  \node[msg] at (\xM+4,\rG) {\qf{16} result rows};
+  % 8 completion (polling)
+  \draw[->, densely dotted] (\xP,\rH) -- (\xT,\rH);
+  \node[num] at (\xP+4,\rH+3.5) {8};
+  \node[msg] at (\xP+7,\rH) {wait: DMA done, then \reg{STATUS.DONE}; read \reg{CYCLES}};
+  % 9 read the results
+  \draw[->] (\xP,\rI) -- (\xM,\rI);
+  \node[num] at (\xP+4,\rI+3.5) {9};
+  \node[msg] at (\xP+7,\rI) {invalidate, unpack \qf{16}};
 \end{tikzpicture}

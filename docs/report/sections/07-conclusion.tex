@@ -39,10 +39,9 @@ operators. The work makes the following contributions.
 The results above are subject to the following limitations.
 
 \begin{itemize}
-  \item \textbf{Software platform.} Requirement Q7 asks for Python with PYNQ on Kria Ubuntu. The
-        software of this phase runs bare metal and is loaded over \ac{jtag} from a host PC, which
-        takes about three and a half minutes each time the board is powered on, mostly to write the
-        \SI{126}{\mega\byte} model image.
+  \item \textbf{Loading the board.} The software of this phase is loaded over \ac{jtag} from a
+        host PC, which takes about three and a half minutes each time the board is powered on,
+        mostly to write the \SI{126}{\mega\byte} model image.
   \item \textbf{The \ac{ps} bounds the latency.} The integer operators run on a single Cortex-A53
         core in scalar C and take \SIrange{68}{82}{\percent} of the time of a sentence, while the
         \ac{cpu} waits during every \ac{gemm} job.
@@ -98,9 +97,8 @@ are to be confirmed on the board.
         (double-buffered streams), and pipeline the rows of the \ac{ffn} through \ac{gelu} and
         quantization. Target: hide most of the \SI{72}{\milli\second} of \ac{pl} time at 127
         tokens behind the work of the \ac{ps}.\\
-    4 & PYNQ on Kria Ubuntu & The flow of the design (Q7): the same model image and job format
-        under Linux, with the C operators called from Python. Target: the bit-exact test of this
-        phase repeated under Linux.\\
+    4 & Linux (to be decided) & Whether to run the software under Kria Ubuntu, with or without
+        PYNQ\@. Target: the cost of a job measured against the runner, and a decision taken.\\
     5 & Overlapping tiles & Pass a ``first'' bit with the operands instead of a global clear, and
         drain the results from shadow registers, so that one tile drains while the next computes.
         Target: most of the 49 cycles of overhead per tile recovered.\\
@@ -134,7 +132,7 @@ the \ac{pl} and is undertaken only once the software has shown how much time is 
     \midrule
     M1 & 1, 7 (Q6 set) & Stand-alone demonstrator; accuracy requirement checked on 100 sentences.\\
     M2 & 2, 3         & Faster software on the \ac{ps}; latency of the benchmark sentences measured again.\\
-    M3 & 4, 5, 8      & Linux and PYNQ flow; overlapping tiles; completed verification.\\
+    M3 & 4, 5, 8      & decision on Linux; overlapping tiles; completed verification.\\
     M4 & 6, 7         & Nonlinear operators in the \ac{pl}; final evaluation including power.\\
     \bottomrule
   \end{tabularx}

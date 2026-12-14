@@ -61,6 +61,15 @@ outside the team gets its point on the first reading.
 - Subjective judgments without numbers ("very fast", "highly efficient"). Replace them with a
   number and its source.
 - Undeclared abbreviations. Every abbreviation uses `\ac{...}` (see `05-latex.md`).
+- Paths of the repository and names of files or scripts ("taken from `sw/results/bench.json`",
+  "the specification in `docs/hw/`", "the script `check_gemm_job.py`", "paths under `hw/rtl/`").
+  The committee does not open the repository: such pointers read like an internal spec. Say what
+  was done ("a reference function", "a script recomputes every product"), not where it is
+  stored. Traceability of numbers is kept outside the report, in `docs/research/data-log.md` and
+  the README of each `results/` folder (`01-integrity.md`). Chapter 6 says once, in general
+  terms, that the raw measurements and scripts are archived with the project sources. Names of
+  public artifacts (a Hugging Face dataset, the published ONNX model) are allowed, preferably as
+  citations. (Team decision, 2026-12-14.)
 
 ## Consistent terms
 

@@ -26,6 +26,10 @@ Read in this order. Each file is short, and every rule in it is a decision the t
 
 ## Golden rules
 
+- The report is about the accelerator (`docs/decisions/0011-report-focus-on-accelerator.md`):
+  everything else is reported, but briefly, and charts are only common types (bar, line,
+  scatter) that do not repeat a table. Details in `guidelines/04-structure.md` and
+  `guidelines/07-figures.md`.
 - Never invent numbers, facts, citations or details about real people. When information is
   missing, leave `\todo{...}` or `\note{...}` and tell the person who asked.
 - Do not change the presentation decisions in `02-appearance.md` on your own. Ask first. When the

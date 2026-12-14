@@ -58,3 +58,7 @@ __pycache__/
 
 # Public evaluation datasets downloaded from Hugging Face (large, reproducible external input)
 /benchmarks/
+
+/model/model_quant/
+/model/pyproject.toml
+/model/uv.lock

@@ -35,4 +35,6 @@ Silent
     # and the job-name test in main.tex.
     \raggedbottom \mainmatter \endfirsthead \endhead \endfoot \allowbreak
     \extracode \ReportPrintJob
+    # algpseudocode statements (pseudocode of chapters 4 and 5).
+    \State \Require \Ensure \EndFor \EndIf \EndWhile \Else
 }

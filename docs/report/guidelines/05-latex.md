@@ -43,7 +43,7 @@ The macros are in `preamble/macros.tex` (loaded by `main.tex`):
 | `\sig{}` | port, signal | `\sig{step_en}` |
 | `\param{}` | RTL parameter | `\param{ROWS}` |
 | `\reg{}` | register, register field | `\reg{CTRL.START}` |
-| `\file{}` | path in the repo | `\file{model/golden/}` |
+| `\file{}` | file name of a public artifact (not a repository path, see `03-writing-style.md`) | `\file{model_quint8_avx2.onnx}` |
 | `\hex{}` | hexadecimal number | `\hex{1F}` |
 | `\qf{}` | fixed-point format | `\qf{16}` → Q.16 |
 
