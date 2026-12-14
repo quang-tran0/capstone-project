@@ -49,6 +49,9 @@ not covered yet). Before reporting the work as done:
 - Report post-route LUT, FF, DSP, BRAM, URAM (and any other resource used): count and percentage
   of the target device, with the path of `utilization.rpt`.
 - Never lower the clock to make timing pass.
+- Commit the `run_info.txt` the run writes next to the reports (OS, CPU, threads, Vivado,
+  commit), and say which machine and OS the numbers come from: post-route slack and LUT counts
+  differ between machines for the same netlist (`docs/decisions/0007-record-synth-run-machine.md`).
 - If the run could not be done, say why and do not claim that timing is met.
 - This is a timing check for the target FPGA, not a test on the board.
 

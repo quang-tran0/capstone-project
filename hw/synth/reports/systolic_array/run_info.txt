@@ -1,0 +1,10 @@
+# Conditions of this Vivado run (decision 0007). Written on 2026-12-13 from the report
+# headers and the git history, before hw/synth/run_info.tcl existed.
+date:      Fri Nov  6 15:37:14 2026 (time zone not recorded)
+vivado:    2025.1 (lin64)
+os:        Arch Linux (64-bit), from the Vivado header
+cpu:       not recorded
+ram:       not recorded
+threads:   not recorded
+commit:    reports added in 15a4973 (Quang Tran, 2026-11-06)
+run:       hw/synth/run_ooc.tcl systolic_array 200 MHz (out of context)

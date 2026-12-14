@@ -7,6 +7,7 @@
 # required by CLAUDE.md go to hw/synth/reports/<block>/:
 #   timing_target.rpt   report_timing_summary (setup, hold, pulse width)
 #   utilization.rpt     report_utilization (flat and hierarchical)
+#   run_info.txt        OS, CPU, Vivado version, commit of the run (run_info.tcl)
 
 set script_dir [file dirname [file normalize [info script]]]
 set hw_dir     [file normalize "$script_dir/.."]
@@ -121,5 +122,8 @@ report_timing_summary -max_paths 10 -report_unconstrained -warn_on_violation \
 report_utilization -file $report_dir/utilization.rpt
 report_utilization -hierarchical -hierarchical_depth 3 -file $report_dir/utilization_hier.rpt
 report_methodology -file $build_dir/methodology.rpt
+source $script_dir/run_info.tcl   ;# Vivado source: a plain variable (a [list] keeps its braces)
+write_run_info $report_dir/run_info.txt [file normalize "$hw_dir/.."] \
+    "run:       hw/synth/run_ooc.tcl $block ${mhz} MHz (out of context)"
 
 puts "DONE block=$block top=$top clock=${mhz}MHz period=${::CLK_PERIOD_NS}ns"

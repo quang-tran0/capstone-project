@@ -80,14 +80,21 @@ vivado -mode batch -source hw/synth/run_ooc.tcl -tclargs <block> [clock_mhz]
 ```
 
 Reports land in `hw/synth/reports/<block>/` (`timing_target.rpt`, `utilization.rpt`,
-`utilization_hier.rpt`); checkpoints and logs in `hw/synth/build/` (not tracked).
+`utilization_hier.rpt`, and `run_info.txt` with the OS, CPU, threads, Vivado version and commit
+of the run); checkpoints and logs in `hw/synth/build/` (not tracked).
+
+Post-route slack and LUT counts differ slightly between machines for the same netlist
+([decision 0007](../decisions/0007-record-synth-run-machine.md)): compare numbers only between
+runs on the same machine and OS, or say that they differ.
 
 The 12 blocks of the table other than `pe` and `systolic_array` were last run on 2026-12-13 (Vivado
-2025.1 win64), after `begin`/`end` were added to their RTL; the post-synthesis netlists are
+2025.1 win64, Windows 11, i7-10750H), after `begin`/`end` were added to their RTL; the post-synthesis netlists are
 structurally identical to those of the previous RTL, and every block meets 200 MHz with no failing
 setup, hold or pulse-width endpoint. The block specs quote these runs.
 
 ### `systolic_array` 16 × 16, 200 MHz (5.000 ns)
+
+Run on 2026-11-06 under Arch Linux (Vivado 2025.1 lin64), on Quang's laptop.
 
 Top `systolic_array_ooc` (`hw/synth/wrappers/`) registers every array input, as `skew_buffer` and
 the controller will; `acc_out` comes straight from the PE registers.

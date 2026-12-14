@@ -1,0 +1,9 @@
+# Conditions of this Vivado run (hw/synth/run_info.tcl, decision 0007).
+date:      2026-12-13 11:31:08 +0700
+vivado:    2025.1 (Windows NT amd64)
+os:        Microsoft Windows [Version 10.0.26300.10251]
+cpu:       Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz, 12 logical CPUs
+ram:       15.8 GiB
+threads:   general.maxThreads = 2
+commit:    06f2284 + uncommitted changes in hw/
+run:       hw/synth/run_ooc.tcl axil_regs 200 MHz (out of context)

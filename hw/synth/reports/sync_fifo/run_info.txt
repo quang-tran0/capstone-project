@@ -1,0 +1,10 @@
+# Conditions of this Vivado run (decision 0007). Written on 2026-12-13 from the report
+# headers and the git history, before hw/synth/run_info.tcl existed.
+date:      Sun Dec 13 01:17:28 2026 +0700
+vivado:    2025.1 (win64)
+os:        Microsoft Windows 11 [Version 10.0.26300] (the Vivado header says "build 9200")
+cpu:       Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz, 12 logical CPUs
+ram:       15.8 GiB
+threads:   general.maxThreads = 2 (Vivado default on this machine; not set by the script)
+commit:    9c10ca6 + begin/end in hw/rtl, committed as 439118c (netlist identical to 9c10ca6)
+run:       hw/synth/run_ooc.tcl sync_fifo 200 MHz (out of context)
