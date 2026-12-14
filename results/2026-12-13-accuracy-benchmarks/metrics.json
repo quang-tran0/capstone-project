@@ -1,0 +1,383 @@
+{
+ "date": "2026-12-13 20:36 +0700",
+ "sentences": 18506,
+ "tokens_max": 105,
+ "tokens_mean": 15.908786339565546,
+ "sentences_64_tokens_or_more": 7,
+ "cosine_with_fp32": {
+  "golden": {
+   "min": 0.9935447748547723,
+   "mean": 0.999396519057852,
+   "p01": 0.9985029107447784,
+   "below_0998": 51
+  },
+  "fp32": {
+   "min": 0.9999999999999996,
+   "mean": 1.0,
+   "p01": 0.9999999999999998,
+   "below_0998": 0
+  },
+  "torch_int8": {
+   "min": 0.6480435841465442,
+   "mean": 0.9724368038897664,
+   "p01": 0.9059575747695827,
+   "below_0998": 18506
+  },
+  "ort_int8": {
+   "min": 0.9272047049923174,
+   "mean": 0.9961967171813626,
+   "p01": 0.9849081112139231,
+   "below_0998": 14512
+  }
+ },
+ "metrics": [
+  {
+   "dataset": "stsb_multi_mt-de-test",
+   "engine": "golden",
+   "pairs": 1379,
+   "spearman": 0.7881349694135682,
+   "pearson": 0.7783478976875255
+  },
+  {
+   "dataset": "stsb_multi_mt-de-test",
+   "engine": "fp32",
+   "pairs": 1379,
+   "spearman": 0.7887365342996362,
+   "pearson": 0.7787073160686416
+  },
+  {
+   "dataset": "stsb_multi_mt-de-test",
+   "engine": "torch_int8",
+   "pairs": 1379,
+   "spearman": 0.7783687690327383,
+   "pearson": 0.7678530950100925
+  },
+  {
+   "dataset": "stsb_multi_mt-de-test",
+   "engine": "ort_int8",
+   "pairs": 1379,
+   "spearman": 0.7863759698867511,
+   "pearson": 0.7772068002857513
+  },
+  {
+   "dataset": "stsb_multi_mt-en-test",
+   "engine": "golden",
+   "pairs": 1379,
+   "spearman": 0.8437567841574605,
+   "pearson": 0.8340942562247458
+  },
+  {
+   "dataset": "stsb_multi_mt-en-test",
+   "engine": "fp32",
+   "pairs": 1379,
+   "spearman": 0.8441678301403761,
+   "pearson": 0.8342123290635008
+  },
+  {
+   "dataset": "stsb_multi_mt-en-test",
+   "engine": "torch_int8",
+   "pairs": 1379,
+   "spearman": 0.842073435863505,
+   "pearson": 0.8303558444976569
+  },
+  {
+   "dataset": "stsb_multi_mt-en-test",
+   "engine": "ort_int8",
+   "pairs": 1379,
+   "spearman": 0.8416186967738233,
+   "pearson": 0.8327870129220577
+  },
+  {
+   "dataset": "stsb_multi_mt-es-test",
+   "engine": "golden",
+   "pairs": 1379,
+   "spearman": 0.8104423077901973,
+   "pearson": 0.799102650339591
+  },
+  {
+   "dataset": "stsb_multi_mt-es-test",
+   "engine": "fp32",
+   "pairs": 1379,
+   "spearman": 0.8110071169787982,
+   "pearson": 0.7995445850926809
+  },
+  {
+   "dataset": "stsb_multi_mt-es-test",
+   "engine": "torch_int8",
+   "pairs": 1379,
+   "spearman": 0.8032589169628244,
+   "pearson": 0.7898579565280297
+  },
+  {
+   "dataset": "stsb_multi_mt-es-test",
+   "engine": "ort_int8",
+   "pairs": 1379,
+   "spearman": 0.807502708033411,
+   "pearson": 0.7965819131715473
+  },
+  {
+   "dataset": "stsb_multi_mt-fr-test",
+   "engine": "golden",
+   "pairs": 1379,
+   "spearman": 0.7978104839873496,
+   "pearson": 0.7899054600537383
+  },
+  {
+   "dataset": "stsb_multi_mt-fr-test",
+   "engine": "fp32",
+   "pairs": 1379,
+   "spearman": 0.7989844285986174,
+   "pearson": 0.7910661760047188
+  },
+  {
+   "dataset": "stsb_multi_mt-fr-test",
+   "engine": "torch_int8",
+   "pairs": 1379,
+   "spearman": 0.7883633733408776,
+   "pearson": 0.7784728094914182
+  },
+  {
+   "dataset": "stsb_multi_mt-fr-test",
+   "engine": "ort_int8",
+   "pairs": 1379,
+   "spearman": 0.7957449992348347,
+   "pearson": 0.7892047372961828
+  },
+  {
+   "dataset": "stsb_multi_mt-zh-test",
+   "engine": "golden",
+   "pairs": 1379,
+   "spearman": 0.803707521565911,
+   "pearson": 0.799713298725836
+  },
+  {
+   "dataset": "stsb_multi_mt-zh-test",
+   "engine": "fp32",
+   "pairs": 1379,
+   "spearman": 0.8047103452665713,
+   "pearson": 0.800448585181833
+  },
+  {
+   "dataset": "stsb_multi_mt-zh-test",
+   "engine": "torch_int8",
+   "pairs": 1379,
+   "spearman": 0.8033458367850708,
+   "pearson": 0.7970849319159058
+  },
+  {
+   "dataset": "stsb_multi_mt-zh-test",
+   "engine": "ort_int8",
+   "pairs": 1379,
+   "spearman": 0.7988031897367692,
+   "pearson": 0.7955911901781102
+  },
+  {
+   "dataset": "tatoeba-cmn-eng-test",
+   "engine": "golden",
+   "pairs": 1000,
+   "x2eng_r1": 0.96,
+   "x2eng_r5": 0.994,
+   "x2eng_r10": 0.996,
+   "x2eng_mrr": 0.9744870027633186,
+   "eng2x_r1": 0.964,
+   "eng2x_r5": 0.998,
+   "eng2x_r10": 0.999,
+   "eng2x_mrr": 0.9787435897435899
+  },
+  {
+   "dataset": "tatoeba-cmn-eng-test",
+   "engine": "fp32",
+   "pairs": 1000,
+   "x2eng_r1": 0.961,
+   "x2eng_r5": 0.994,
+   "x2eng_r10": 0.996,
+   "x2eng_mrr": 0.9753323934837093,
+   "eng2x_r1": 0.964,
+   "eng2x_r5": 0.998,
+   "eng2x_r10": 0.999,
+   "eng2x_mrr": 0.9790435897435897
+  },
+  {
+   "dataset": "tatoeba-cmn-eng-test",
+   "engine": "torch_int8",
+   "pairs": 1000,
+   "x2eng_r1": 0.955,
+   "x2eng_r5": 0.989,
+   "x2eng_r10": 0.994,
+   "x2eng_mrr": 0.970896706236908,
+   "eng2x_r1": 0.958,
+   "eng2x_r5": 0.996,
+   "eng2x_r10": 0.997,
+   "eng2x_mrr": 0.9745520270270269
+  },
+  {
+   "dataset": "tatoeba-cmn-eng-test",
+   "engine": "ort_int8",
+   "pairs": 1000,
+   "x2eng_r1": 0.961,
+   "x2eng_r5": 0.992,
+   "x2eng_r10": 0.995,
+   "x2eng_mrr": 0.9755015262515262,
+   "eng2x_r1": 0.966,
+   "eng2x_r5": 0.995,
+   "eng2x_r10": 0.999,
+   "eng2x_mrr": 0.9796690476190476
+  },
+  {
+   "dataset": "tatoeba-deu-eng-test",
+   "engine": "golden",
+   "pairs": 1000,
+   "x2eng_r1": 0.979,
+   "x2eng_r5": 0.994,
+   "x2eng_r10": 0.995,
+   "x2eng_mrr": 0.9857885297997454,
+   "eng2x_r1": 0.984,
+   "eng2x_r5": 0.995,
+   "eng2x_r10": 0.996,
+   "eng2x_mrr": 0.989188141025641
+  },
+  {
+   "dataset": "tatoeba-deu-eng-test",
+   "engine": "fp32",
+   "pairs": 1000,
+   "x2eng_r1": 0.977,
+   "x2eng_r5": 0.994,
+   "x2eng_r10": 0.995,
+   "x2eng_mrr": 0.985038961038961,
+   "eng2x_r1": 0.984,
+   "eng2x_r5": 0.995,
+   "eng2x_r10": 0.996,
+   "eng2x_mrr": 0.989502185254875
+  },
+  {
+   "dataset": "tatoeba-deu-eng-test",
+   "engine": "torch_int8",
+   "pairs": 1000,
+   "x2eng_r1": 0.977,
+   "x2eng_r5": 0.996,
+   "x2eng_r10": 0.996,
+   "x2eng_mrr": 0.9845563824868402,
+   "eng2x_r1": 0.98,
+   "eng2x_r5": 0.996,
+   "eng2x_r10": 0.998,
+   "eng2x_mrr": 0.986716153940622
+  },
+  {
+   "dataset": "tatoeba-deu-eng-test",
+   "engine": "ort_int8",
+   "pairs": 1000,
+   "x2eng_r1": 0.976,
+   "x2eng_r5": 0.994,
+   "x2eng_r10": 0.996,
+   "x2eng_mrr": 0.9842999739934774,
+   "eng2x_r1": 0.981,
+   "eng2x_r5": 0.996,
+   "eng2x_r10": 0.997,
+   "eng2x_mrr": 0.9876661129568106
+  },
+  {
+   "dataset": "tatoeba-vie-eng-test",
+   "engine": "golden",
+   "pairs": 1000,
+   "x2eng_r1": 0.962,
+   "x2eng_r5": 0.991,
+   "x2eng_r10": 0.994,
+   "x2eng_mrr": 0.9755442455091233,
+   "eng2x_r1": 0.972,
+   "eng2x_r5": 0.991,
+   "eng2x_r10": 0.994,
+   "eng2x_mrr": 0.9815821454678363
+  },
+  {
+   "dataset": "tatoeba-vie-eng-test",
+   "engine": "fp32",
+   "pairs": 1000,
+   "x2eng_r1": 0.963,
+   "x2eng_r5": 0.991,
+   "x2eng_r10": 0.993,
+   "x2eng_mrr": 0.9758700790642886,
+   "eng2x_r1": 0.971,
+   "eng2x_r5": 0.991,
+   "eng2x_r10": 0.994,
+   "eng2x_mrr": 0.9811533988957902
+  },
+  {
+   "dataset": "tatoeba-vie-eng-test",
+   "engine": "torch_int8",
+   "pairs": 1000,
+   "x2eng_r1": 0.957,
+   "x2eng_r5": 0.987,
+   "x2eng_r10": 0.992,
+   "x2eng_mrr": 0.9723608262657795,
+   "eng2x_r1": 0.973,
+   "eng2x_r5": 0.991,
+   "eng2x_r10": 0.994,
+   "eng2x_mrr": 0.9811914096774873
+  },
+  {
+   "dataset": "tatoeba-vie-eng-test",
+   "engine": "ort_int8",
+   "pairs": 1000,
+   "x2eng_r1": 0.964,
+   "x2eng_r5": 0.993,
+   "x2eng_r10": 0.993,
+   "x2eng_mrr": 0.9765289276724455,
+   "eng2x_r1": 0.974,
+   "eng2x_r5": 0.991,
+   "eng2x_r10": 0.994,
+   "eng2x_mrr": 0.9823766653953725
+  }
+ ],
+ "sources": {
+  "stsb_multi_mt-en-test.tsv": {
+   "repo": "PhilipMay/stsb_multi_mt",
+   "file": "en/test-00000-of-00001.parquet",
+   "rows": 1379,
+   "revision": "3acaa3dd8c91649e0b8e627ffad891f059e47c8c"
+  },
+  "stsb_multi_mt-de-test.tsv": {
+   "repo": "PhilipMay/stsb_multi_mt",
+   "file": "de/test-00000-of-00001.parquet",
+   "rows": 1379,
+   "revision": "3acaa3dd8c91649e0b8e627ffad891f059e47c8c"
+  },
+  "stsb_multi_mt-es-test.tsv": {
+   "repo": "PhilipMay/stsb_multi_mt",
+   "file": "es/test-00000-of-00001.parquet",
+   "rows": 1379,
+   "revision": "3acaa3dd8c91649e0b8e627ffad891f059e47c8c"
+  },
+  "stsb_multi_mt-fr-test.tsv": {
+   "repo": "PhilipMay/stsb_multi_mt",
+   "file": "fr/test-00000-of-00001.parquet",
+   "rows": 1379,
+   "revision": "3acaa3dd8c91649e0b8e627ffad891f059e47c8c"
+  },
+  "stsb_multi_mt-zh-test.tsv": {
+   "repo": "PhilipMay/stsb_multi_mt",
+   "file": "zh/test-00000-of-00001.parquet",
+   "rows": 1379,
+   "revision": "3acaa3dd8c91649e0b8e627ffad891f059e47c8c"
+  },
+  "tatoeba-vie-eng-test.tsv": {
+   "repo": "mteb/tatoeba-bitext-mining",
+   "file": "test/vie-eng.jsonl.gz",
+   "rows": 1000,
+   "revision": "4f65d2990c55534b6aa84eeb7da78b1f13c97426"
+  },
+  "tatoeba-deu-eng-test.tsv": {
+   "repo": "mteb/tatoeba-bitext-mining",
+   "file": "test/deu-eng.jsonl.gz",
+   "rows": 1000,
+   "revision": "4f65d2990c55534b6aa84eeb7da78b1f13c97426"
+  },
+  "tatoeba-cmn-eng-test.tsv": {
+   "repo": "mteb/tatoeba-bitext-mining",
+   "file": "test/cmn-eng.jsonl.gz",
+   "rows": 1000,
+   "revision": "4f65d2990c55534b6aa84eeb7da78b1f13c97426"
+  }
+ },
+ "cpu_count": 12,
+ "note": "Accuracy of the board's arithmetic on public benchmarks, against float32 and INT8 references.\n\n    python sw/host/accuracy.py <output folder> [--workers 4] [--limit N]\n\nThe board is bit-exact with the golden model (model/golden/) on every sentence tested, so the\ngolden model run on the PC gives the board's embeddings. Engines, one sentence at a time (no\npadding), at most 128 tokens:\n\n  golden      integer golden model = the board\n  fp32        PyTorch float32 model of model/float_ref/ (same weights as the ONNX graph)\n  torch_int8  PyTorch dynamic INT8 quantization of every Linear of fp32\n  ort_int8    ONNX Runtime on the INT8 graph published with the model (model_quint8_avx2.onnx)\n\nDatasets (benchmarks/, downloaded once from Hugging Face, see benchmarks/SOURCES.json):\n\n  stsb_multi_mt-<lang>-test.tsv   STS benchmark test set, 1379 pairs, gold score 0..5:\n                                  Spearman and Pearson correlation of the cosine with the score\n  tatoeba-<xxx>-eng-test.tsv      Tatoeba bitext mining, 1000 translation pairs: for each\n                                  sentence, rank of its translation among the 1000 by cosine;\n                                  Recall@1/5/10 and MRR, both directions\n\nWrites metrics.json and metrics.csv (one row per dataset and engine), sts_pairs.csv (cosine of\nevery pair for every engine) and tatoeba_ranks.csv (rank of every translation), so every\nmetric can be recomputed without the models.\n"
+}

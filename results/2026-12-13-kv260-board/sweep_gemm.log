@@ -1,0 +1,37 @@
+model image 126.2 MB: already in DDR, checksum ok
+  K     M=128 K=  16 N= 384 B= 1:    12964 cycles, eff 0.237, job     91.9 us, exact True
+  K     M=128 K=  32 N= 384 B= 1:    16180 cycles, eff 0.380, job    108.8 us, exact True
+  K     M=128 K=  64 N= 384 B= 1:    22612 cycles, eff 0.543, job    141.6 us, exact True
+  K     M=128 K= 128 N= 384 B= 1:    35476 cycles, eff 0.693, job    207.8 us, exact True
+  K     M=128 K= 256 N= 384 B= 1:    61204 cycles, eff 0.803, job    340.4 us, exact True
+  K     M=128 K= 384 N= 384 B= 1:    86932 cycles, eff 0.848, job    472.8 us, exact True
+  K     M=128 K= 512 N= 384 B= 1:   112660 cycles, eff 0.873, job    605.4 us, exact True
+  K     M=128 K= 768 N= 384 B= 1:   164116 cycles, eff 0.898, job    870.3 us, exact True
+  K     M=128 K=1024 N= 384 B= 1:   215572 cycles, eff 0.912, job   1135.4 us, exact True
+  K     M=128 K=1536 N= 384 B= 1:   318523 cycles, eff 0.926, job   1665.7 us, exact True
+  N     M=128 K= 384 N=  16 B= 1:     7288 cycles, eff 0.422, job     43.9 us, exact True
+  N     M=128 K= 384 N=  32 B= 1:    10765 cycles, eff 0.571, job     62.7 us, exact True
+  N     M=128 K= 384 N=  64 B= 1:    17652 cycles, eff 0.696, job     99.7 us, exact True
+  N     M=128 K= 384 N= 128 B= 1:    31556 cycles, eff 0.779, job    174.6 us, exact True
+  N     M=128 K= 384 N= 256 B= 1:    59239 cycles, eff 0.830, job    323.7 us, exact True
+  N     M=128 K= 384 N= 384 B= 1:    86932 cycles, eff 0.848, job    472.8 us, exact True
+  N     M=128 K= 384 N= 768 B= 1:   170068 cycles, eff 0.867, job    920.6 us, exact True
+  N     M=128 K= 384 N=1152 B= 1:   253204 cycles, eff 0.874, job   1368.2 us, exact True
+  N     M=128 K= 384 N=1536 B= 1:   336340 cycles, eff 0.877, job   1815.9 us, exact True
+  M     M=  1 K= 384 N=1536 B= 1:    42648 cycles, eff 0.864, job    263.7 us, exact True
+  M     M=  8 K= 384 N=1536 B= 1:    42648 cycles, eff 0.864, job    263.7 us, exact True
+  M     M= 16 K= 384 N=1536 B= 1:    42650 cycles, eff 0.864, job    263.7 us, exact True
+  M     M= 32 K= 384 N=1536 B= 1:    84604 cycles, eff 0.871, job    485.4 us, exact True
+  M     M= 48 K= 384 N=1536 B= 1:   126560 cycles, eff 0.874, job    707.6 us, exact True
+  M     M= 64 K= 384 N=1536 B= 1:   168516 cycles, eff 0.875, job    929.0 us, exact True
+  M     M= 80 K= 384 N=1536 B= 1:   210472 cycles, eff 0.876, job   1150.8 us, exact True
+  M     M= 96 K= 384 N=1536 B= 1:   252428 cycles, eff 0.876, job   1372.4 us, exact True
+  M     M=112 K= 384 N=1536 B= 1:   294384 cycles, eff 0.877, job   1594.6 us, exact True
+  M     M=128 K= 384 N=1536 B= 1:   336340 cycles, eff 0.877, job   1815.9 us, exact True
+  batch M=128 K=  32 N= 128 B= 1:     5880 cycles, eff 0.348, job     40.9 us, exact True
+  batch M=128 K=  32 N= 128 B= 2:    11283 cycles, eff 0.363, job     76.2 us, exact True
+  batch M=128 K=  32 N= 128 B= 4:    22225 cycles, eff 0.369, job    147.5 us, exact True
+  batch M=128 K=  32 N= 128 B= 6:    33167 cycles, eff 0.370, job    218.8 us, exact True
+  batch M=128 K=  32 N= 128 B= 8:    44109 cycles, eff 0.371, job    290.1 us, exact True
+  batch M=128 K=  32 N= 128 B=12:    65993 cycles, eff 0.372, job    432.7 us, exact True
+105 jobs, bit exact: True

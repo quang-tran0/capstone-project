@@ -29,6 +29,9 @@ Each entry gives:
 | D009 | 2026-12-12 | `670e0a0` | Vivado power **estimate** of the measured bitstream (not a measurement) | `results/2026-12-12-kv260-board/power/` | 3.46 W device, PS8 2.55 W, PL about 0.91 W (vectorless, confidence Medium) |
 | D010 | 2026-12-13 | `9c10ca6`+ | CPU baseline, i7-10750H laptop: PyTorch FP32, PyTorch dynamic INT8, ONNX Runtime INT8 × 1/6/12 threads × 19 lengths; batches 1–32 | `results/2026-12-13-host-cpu-gpu/sweep_laptop.csv` | 128 tokens: ORT INT8 65.4 ms (1T), 21.3 ms (6T); best 49.9 sentences/s; cosine ORT INT8 ≥ 0.9916, PyTorch INT8 ≥ 0.9385 |
 | D011 | 2026-12-13 | `9c10ca6`+ | GPU baseline, GTX 1650 Ti laptop GPU: PyTorch FP32, FP16, ONNX Runtime CUDA FP32 × 19 lengths; batches 1–64 with `nvidia-smi` power | `results/2026-12-13-host-cpu-gpu/sweep_gpu.csv` | 128 tokens: ORT CUDA 7.4 ms; best 229.5 sentences/s at 47.6 W (208 mJ/sentence); FP16 slower than FP32 |
+| D012 | 2026-12-13 | `06f2284`+ | Final board run: bench, latency vs length, repeatability, GEMM sweeps, all GEMMs of one sentence, RAG; runner rebuilt from current sources | `results/2026-12-13-kv260-board/` | All bit-exact; 128 tokens 390.815 ms (n = 100), every repeat mean within 0.012 % of D006; best GEMM 95.79 %, 49.04 GMAC/s as D008; RAG 77 embeddings, cosine min 0.99518 |
+| D013 | 2026-12-13 | `06f2284`+ | **Measured** SOM power (INA260 on the K26, read over JTAG): idle, 6 GEMM job shapes × 8 batches of 1023 jobs, 128-token sentence PS+PL × 20 and ARM only × 3 | `results/2026-12-13-kv260-board/power/` | Idle 3.734 W; GEMM 4.12–4.26 W (+0.38 to +0.53 W), FFN down 45.3 GMAC/s at 4.115 W; sentence 1.52 J (PS+PL) vs 27.5 J (ARM only) |
+| D014 | 2026-12-13 | `06f2284`+ | Accuracy on public benchmarks (golden model = board arithmetic, run on the PC): STS-B multilingual en/de/es/fr/zh (1379 pairs each) and Tatoeba vie/deu/cmn–eng (1000 pairs each), against fp32, ONNX Runtime INT8 and PyTorch dynamic INT8 | `results/2026-12-13-accuracy-benchmarks/` | STS Spearman within 0.04–0.12 points of fp32 (ORT INT8 0.24–0.59, PyTorch INT8 0.14–1.06 below); Tatoeba Recall@1 within 0.10 points; cosine with fp32 mean 0.99940, min 0.99354, 0.3 % of 18,506 sentences below 0.998 (ORT INT8 78.4 %) |
 
 ## Entry details
 
@@ -60,6 +63,39 @@ Each entry gives:
   [`docs/howto/host-baselines.md`](../howto/host-baselines.md).
 - **Caveats:** a laptop GPU, thermally limited (86–91 °C, SM clock about 1350 MHz); CPU spread
   large (p10/p90 in the CSV). GPU power is the board power reported by the driver, not a meter.
+
+### D012–D013: KV260 board, final run, 2026-12-13
+
+- **Commit:** `06f2284` on `dev`, with `sw/host/power.py` (md5
+  `e6891bd4839c518257ee07cbb9a9d8af`), committed together with the raw output.
+- **Build:** bitstream of D001 (md5 `5d80c727b1fa0eb30eb82ccc50d2d46d`); a rebuild from
+  `06f2284` differs only in the 5 header bytes of the build date. Runner rebuilt from `06f2284`,
+  md5 `a1d1cea26f26f75e72a1558dd00d1134`. Details in `results/2026-12-13-kv260-board/environment.txt`.
+- **Setup:** as D001–D009. Power: TI INA260 at PS I2C1 address 0x40 on the K26 SOM, 5 V input of
+  the SOM (Zynq device, DDR4, SOM regulators; not the carrier card or the fan), power-on
+  configuration (1.1 ms conversion, no averaging), one sample about every 10 ms over JTAG.
+- **Commands and files:** listed in
+  [`results/2026-12-13-kv260-board/README.md`](../../results/2026-12-13-kv260-board/README.md).
+- **Caveats:** a first power run wrote its GEMM streams over the model weights in DDR and was
+  discarded (README, Notes). The laptop ran other jobs during the board runs; board times come
+  from the board timer, but the laptop columns of `bench.log` are not baselines.
+
+### D014: accuracy on public benchmarks, 2026-12-13
+
+- **Commit:** `06f2284` on `dev`, with `sw/host/accuracy.py` (md5
+  `b852f54aa8cd83b023ec6e973da00997`), committed together with the raw output.
+- **Build:** no board build. The golden model stands for the board, which is bit-exact with it on
+  every sentence tested (D001–D003, D012); these sentences were not run on the board.
+- **Setup:** i7-10750H laptop, Windows 11, Python 3.12.10, PyTorch 2.15.0+cpu, ONNX Runtime
+  1.32.0; one sentence at a time, at most 128 tokens. Data from Hugging Face
+  `PhilipMay/stsb_multi_mt` (revision `3acaa3dd8c91649e0b8e627ffad891f059e47c8c`) and
+  `mteb/tatoeba-bitext-mining` (revision `4f65d2990c55534b6aa84eeb7da78b1f13c97426`), test splits.
+- **Commands and files:** listed in
+  [`results/2026-12-13-accuracy-benchmarks/README.md`](../../results/2026-12-13-accuracy-benchmarks/README.md).
+- **Caveats:** the sentences are short (mean 15.9 tokens, max 105, 7 of 64 tokens or more), so
+  they do not cover the long chunks where D002/D012 found cosines below 0.998. Tatoeba
+  differences between engines are a few searches out of 2000. The citations of the two
+  benchmarks are still to be verified before the paper uses them.
 
 ## Wanted
 

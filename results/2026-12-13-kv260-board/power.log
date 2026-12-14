@@ -1,0 +1,137 @@
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (6254 > 512). Running this sequence through the model will result in indexing errors
+DDR content does not match the image: writing it again
+model image 126.2 MB: written in 258 s
+INA260 found; idle 5.039 V, power register 3.71 W, V x I 3.737 W
+  idle_before run  0: 1411 samples, 3.735 W  
+  gemm_qkv    run  0:   74 samples, 4.146 W  bit-exact
+  gemm_qkv    run  1:   81 samples, 4.147 W  bit-exact
+  gemm_qkv    run  2:   80 samples, 4.152 W  bit-exact
+  gemm_qkv    run  3:   86 samples, 4.148 W  bit-exact
+  gemm_qkv    run  4:   93 samples, 4.147 W  bit-exact
+  gemm_qkv    run  5:   98 samples, 4.146 W  bit-exact
+  gemm_qkv    run  6:   77 samples, 4.143 W  bit-exact
+  gemm_qkv    run  7:   90 samples, 4.143 W  bit-exact
+  gemm_attn_out run  0:   35 samples, 4.141 W  bit-exact
+  gemm_attn_out run  1:   30 samples, 4.144 W  bit-exact
+  gemm_attn_out run  2:   39 samples, 4.144 W  bit-exact
+  gemm_attn_out run  3:   41 samples, 4.144 W  bit-exact
+  gemm_attn_out run  4:   39 samples, 4.145 W  bit-exact
+  gemm_attn_out run  5:   40 samples, 4.142 W  bit-exact
+  gemm_attn_out run  6:   38 samples, 4.145 W  bit-exact
+  gemm_attn_out run  7:   33 samples, 4.140 W  bit-exact
+  gemm_ffn_up run  0:  126 samples, 4.150 W  bit-exact
+  gemm_ffn_up run  1:  147 samples, 4.152 W  bit-exact
+  gemm_ffn_up run  2:  138 samples, 4.148 W  bit-exact
+  gemm_ffn_up run  3:  144 samples, 4.146 W  bit-exact
+  gemm_ffn_up run  4:  112 samples, 4.145 W  bit-exact
+  gemm_ffn_up run  5:  130 samples, 4.147 W  bit-exact
+  gemm_ffn_up run  6:  142 samples, 4.146 W  bit-exact
+  gemm_ffn_up run  7:  130 samples, 4.143 W  bit-exact
+  gemm_ffn_down run  0:  100 samples, 4.117 W  bit-exact
+  gemm_ffn_down run  1:  105 samples, 4.115 W  bit-exact
+  gemm_ffn_down run  2:  116 samples, 4.115 W  bit-exact
+  gemm_ffn_down run  3:   87 samples, 4.116 W  bit-exact
+  gemm_ffn_down run  4:  108 samples, 4.116 W  bit-exact
+  gemm_ffn_down run  5:   93 samples, 4.113 W  bit-exact
+  gemm_ffn_down run  6:  108 samples, 4.114 W  bit-exact
+  gemm_ffn_down run  7:  107 samples, 4.114 W  bit-exact
+  gemm_scores run  0:   26 samples, 4.261 W  bit-exact
+  gemm_scores run  1:   18 samples, 4.263 W  bit-exact
+  gemm_scores run  2:   17 samples, 4.257 W  bit-exact
+  gemm_scores run  3:   28 samples, 4.259 W  bit-exact
+  gemm_scores run  4:   15 samples, 4.261 W  bit-exact
+  gemm_scores run  5:   18 samples, 4.261 W  bit-exact
+  gemm_scores run  6:   17 samples, 4.257 W  bit-exact
+  gemm_scores run  7:   18 samples, 4.260 W  bit-exact
+  gemm_context run  0:   11 samples, 4.156 W  bit-exact
+  gemm_context run  1:   10 samples, 4.151 W  bit-exact
+  gemm_context run  2:    9 samples, 4.145 W  bit-exact
+  gemm_context run  3:   14 samples, 4.150 W  bit-exact
+  gemm_context run  4:    7 samples, 4.153 W  bit-exact
+  gemm_context run  5:   11 samples, 4.162 W  bit-exact
+  gemm_context run  6:   10 samples, 4.154 W  bit-exact
+  gemm_context run  7:   12 samples, 4.150 W  bit-exact
+  idle_mid    run  0:  717 samples, 3.734 W  
+  pspl        run  0:   14 samples, 3.852 W 390.79 ms bit-exact
+  pspl        run  1:   10 samples, 3.914 W 390.77 ms bit-exact
+  pspl        run  2:    7 samples, 3.863 W 390.81 ms bit-exact
+  pspl        run  3:   12 samples, 3.924 W 390.85 ms bit-exact
+  pspl        run  4:   14 samples, 3.857 W 390.78 ms bit-exact
+  pspl        run  5:   13 samples, 3.903 W 390.72 ms bit-exact
+  pspl        run  6:   13 samples, 3.924 W 390.78 ms bit-exact
+  pspl        run  7:   16 samples, 3.930 W 390.81 ms bit-exact
+  pspl        run  8:   15 samples, 3.847 W 390.76 ms bit-exact
+  pspl        run  9:   16 samples, 3.870 W 390.72 ms bit-exact
+  pspl        run 10:   15 samples, 3.924 W 390.80 ms bit-exact
+  pspl        run 11:   14 samples, 3.919 W 390.93 ms bit-exact
+  pspl        run 12:   15 samples, 3.972 W 390.83 ms bit-exact
+  pspl        run 13:   13 samples, 3.957 W 390.77 ms bit-exact
+  pspl        run 14:   15 samples, 3.875 W 390.82 ms bit-exact
+  pspl        run 15:   15 samples, 3.897 W 390.85 ms bit-exact
+  pspl        run 16:   13 samples, 3.868 W 390.83 ms bit-exact
+  pspl        run 17:    4 samples, 3.891 W 390.89 ms bit-exact
+  pspl        run 18:   10 samples, 3.938 W 390.91 ms bit-exact
+  pspl        run 19:    6 samples, 3.903 W 390.77 ms bit-exact
+  arm         run  0:  226 samples, 3.698 W 7423.55 ms bit-exact
+  arm         run  1:  217 samples, 3.701 W 7423.78 ms bit-exact
+  arm         run  2:  196 samples, 3.700 W 7423.52 ms bit-exact
+  idle_after  run  0:  867 samples, 3.733 W  
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 0, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253207.7038, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.378, 'mean_w': 4.1456, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4116, 'energy_mj_per_job': 5.6726, 'dynamic_mj_per_job': 0.5632, 'gops': 82.7622, 'gops_per_w': 19.9636, 'gops_per_dynamic_w': 201.0848}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 1, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253206.8543, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.377, 'mean_w': 4.1471, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.413, 'energy_mj_per_job': 5.6746, 'dynamic_mj_per_job': 0.5652, 'gops': 82.7623, 'gops_per_w': 19.9567, 'gops_per_dynamic_w': 200.3816}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 2, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253206.4976, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.372, 'mean_w': 4.1524, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4183, 'energy_mj_per_job': 5.6819, 'dynamic_mj_per_job': 0.5724, 'gops': 82.7623, 'gops_per_w': 19.9312, 'gops_per_dynamic_w': 197.8387}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 3, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253207.2903, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.385, 'mean_w': 4.1479, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4138, 'energy_mj_per_job': 5.6757, 'dynamic_mj_per_job': 0.5662, 'gops': 82.7625, 'gops_per_w': 19.9529, 'gops_per_dynamic_w': 199.9977}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 4, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253208.5327, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.363, 'mean_w': 4.1471, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4131, 'energy_mj_per_job': 5.6747, 'dynamic_mj_per_job': 0.5652, 'gops': 82.7622, 'gops_per_w': 19.9564, 'gops_per_dynamic_w': 200.3547}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 5, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253206.8201, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.382, 'mean_w': 4.1463, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4122, 'energy_mj_per_job': 5.6735, 'dynamic_mj_per_job': 0.5641, 'gops': 82.7622, 'gops_per_w': 19.9605, 'gops_per_dynamic_w': 200.767}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 6, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253207.2933, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.371, 'mean_w': 4.1434, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4093, 'energy_mj_per_job': 5.6695, 'dynamic_mj_per_job': 0.5601, 'gops': 82.7626, 'gops_per_w': 19.9746, 'gops_per_dynamic_w': 202.1952}
+{'shape': 'qkv', 'M': 128, 'K': 384, 'N': 1152, 'batch': 1, 'run': 7, 'jobs': 1023, 'ops_per_job': 113246208, 'pl_cycles_per_job': 253207.4115, 'job_ms': 1.3683, 'stream_bytes': 498944, 'sampled_s': 1.369, 'mean_w': 4.1426, 'bit_exact': True, 'pl_busy_ms': 1.266, 'dynamic_w': 0.4085, 'energy_mj_per_job': 5.6684, 'dynamic_mj_per_job': 0.5589, 'gops': 82.7624, 'gops_per_w': 19.9786, 'gops_per_dynamic_w': 202.6094}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 0, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86938.1056, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.462, 'mean_w': 4.1414, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.4073, 'energy_mj_per_job': 1.9588, 'dynamic_mj_per_job': 0.1926, 'gops': 79.8116, 'gops_per_w': 19.2718, 'gops_per_dynamic_w': 195.9555}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 1, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86937.8524, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.462, 'mean_w': 4.1436, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.4095, 'energy_mj_per_job': 1.9597, 'dynamic_mj_per_job': 0.1937, 'gops': 79.8132, 'gops_per_w': 19.262, 'gops_per_dynamic_w': 194.9118}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 2, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86937.8104, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.452, 'mean_w': 4.1442, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.4101, 'energy_mj_per_job': 1.96, 'dynamic_mj_per_job': 0.194, 'gops': 79.8134, 'gops_per_w': 19.2593, 'gops_per_dynamic_w': 194.6283}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 3, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86938.5533, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.463, 'mean_w': 4.1437, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.4096, 'energy_mj_per_job': 1.9598, 'dynamic_mj_per_job': 0.1937, 'gops': 79.8121, 'gops_per_w': 19.2613, 'gops_per_dynamic_w': 194.8628}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 4, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86937.3206, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.463, 'mean_w': 4.1451, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.411, 'energy_mj_per_job': 1.9605, 'dynamic_mj_per_job': 0.1944, 'gops': 79.8142, 'gops_per_w': 19.255, 'gops_per_dynamic_w': 194.1715}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 5, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86938.0645, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.462, 'mean_w': 4.1421, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.408, 'energy_mj_per_job': 1.9591, 'dynamic_mj_per_job': 0.193, 'gops': 79.8133, 'gops_per_w': 19.2689, 'gops_per_dynamic_w': 195.6138}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 6, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86937.7126, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.455, 'mean_w': 4.1453, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.4113, 'energy_mj_per_job': 1.9606, 'dynamic_mj_per_job': 0.1945, 'gops': 79.8139, 'gops_per_w': 19.2539, 'gops_per_dynamic_w': 194.0705}
+{'shape': 'attn_out', 'M': 128, 'K': 384, 'N': 384, 'batch': 1, 'run': 7, 'jobs': 1023, 'ops_per_job': 37748736, 'pl_cycles_per_job': 86937.5836, 'job_ms': 0.473, 'stream_bytes': 199424, 'sampled_s': 0.458, 'mean_w': 4.1397, 'bit_exact': True, 'pl_busy_ms': 0.4347, 'dynamic_w': 0.4056, 'energy_mj_per_job': 1.958, 'dynamic_mj_per_job': 0.1919, 'gops': 79.8118, 'gops_per_w': 19.2795, 'gops_per_dynamic_w': 196.7511}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 0, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.523, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.835, 'mean_w': 4.15, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4159, 'energy_mj_per_job': 7.5365, 'dynamic_mj_per_job': 0.7553, 'gops': 83.1458, 'gops_per_w': 20.0353, 'gops_per_dynamic_w': 199.9175}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 1, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.2493, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.826, 'mean_w': 4.1517, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4176, 'energy_mj_per_job': 7.5394, 'dynamic_mj_per_job': 0.7583, 'gops': 83.1468, 'gops_per_w': 20.0274, 'gops_per_dynamic_w': 199.1131}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 2, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.3666, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.845, 'mean_w': 4.1476, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4135, 'energy_mj_per_job': 7.5322, 'dynamic_mj_per_job': 0.751, 'gops': 83.146, 'gops_per_w': 20.0467, 'gops_per_dynamic_w': 201.0581}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 3, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.4418, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.836, 'mean_w': 4.1463, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4122, 'energy_mj_per_job': 7.5296, 'dynamic_mj_per_job': 0.7485, 'gops': 83.1469, 'gops_per_w': 20.0535, 'gops_per_dynamic_w': 201.7234}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 4, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.2747, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.819, 'mean_w': 4.1454, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4114, 'energy_mj_per_job': 7.5282, 'dynamic_mj_per_job': 0.7471, 'gops': 83.1457, 'gops_per_w': 20.0571, 'gops_per_dynamic_w': 202.1189}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 5, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.3959, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.826, 'mean_w': 4.1468, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4128, 'energy_mj_per_job': 7.5307, 'dynamic_mj_per_job': 0.7496, 'gops': 83.1469, 'gops_per_w': 20.0507, 'gops_per_dynamic_w': 201.4351}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 6, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.3695, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.838, 'mean_w': 4.1457, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4117, 'energy_mj_per_job': 7.5288, 'dynamic_mj_per_job': 0.7476, 'gops': 83.1461, 'gops_per_w': 20.0558, 'gops_per_dynamic_w': 201.9692}
+{'shape': 'ffn_up', 'M': 128, 'K': 384, 'N': 1536, 'batch': 1, 'run': 7, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 336341.3558, 'job_ms': 1.816, 'stream_bytes': 648704, 'sampled_s': 1.84, 'mean_w': 4.143, 'bit_exact': True, 'pl_busy_ms': 1.6817, 'dynamic_w': 0.4089, 'energy_mj_per_job': 7.5236, 'dynamic_mj_per_job': 0.7426, 'gops': 83.1468, 'gops_per_w': 20.0694, 'gops_per_dynamic_w': 203.3442}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 0, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318486.8915, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.674, 'mean_w': 4.1165, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3824, 'energy_mj_per_job': 6.856, 'dynamic_mj_per_job': 0.637, 'gops': 90.6606, 'gops_per_w': 22.0236, 'gops_per_dynamic_w': 237.0527}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 1, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318487.3372, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.686, 'mean_w': 4.1151, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.381, 'energy_mj_per_job': 6.8537, 'dynamic_mj_per_job': 0.6346, 'gops': 90.6606, 'gops_per_w': 22.0312, 'gops_per_dynamic_w': 237.9368}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 2, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318487.4106, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.669, 'mean_w': 4.1149, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3808, 'energy_mj_per_job': 6.8534, 'dynamic_mj_per_job': 0.6343, 'gops': 90.6604, 'gops_per_w': 22.0322, 'gops_per_dynamic_w': 238.0606}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 3, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318487.4252, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.655, 'mean_w': 4.1165, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3824, 'energy_mj_per_job': 6.856, 'dynamic_mj_per_job': 0.6369, 'gops': 90.6605, 'gops_per_w': 22.0237, 'gops_per_dynamic_w': 237.0696}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 4, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318487.3245, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.674, 'mean_w': 4.1156, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3815, 'energy_mj_per_job': 6.8545, 'dynamic_mj_per_job': 0.6354, 'gops': 90.6604, 'gops_per_w': 22.0285, 'gops_per_dynamic_w': 237.629}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 5, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318486.6041, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.688, 'mean_w': 4.1129, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3789, 'energy_mj_per_job': 6.8501, 'dynamic_mj_per_job': 0.631, 'gops': 90.6607, 'gops_per_w': 22.0428, 'gops_per_dynamic_w': 239.2906}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 6, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318486.3685, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.673, 'mean_w': 4.1139, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3798, 'energy_mj_per_job': 6.8517, 'dynamic_mj_per_job': 0.6326, 'gops': 90.6609, 'gops_per_w': 22.0377, 'gops_per_dynamic_w': 238.688}
+{'shape': 'ffn_down', 'M': 128, 'K': 1536, 'N': 384, 'batch': 1, 'run': 7, 'jobs': 1023, 'ops_per_job': 150994944, 'pl_cycles_per_job': 318488.1906, 'job_ms': 1.6655, 'stream_bytes': 789248, 'sampled_s': 1.684, 'mean_w': 4.1138, 'bit_exact': True, 'pl_busy_ms': 1.5924, 'dynamic_w': 0.3797, 'energy_mj_per_job': 6.8515, 'dynamic_mj_per_job': 0.6324, 'gops': 90.6605, 'gops_per_w': 22.0381, 'gops_per_dynamic_w': 238.7489}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 0, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5279, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.422, 'mean_w': 4.2611, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5271, 'energy_mj_per_job': 1.8446, 'dynamic_mj_per_job': 0.2282, 'gops': 29.0678, 'gops_per_w': 6.8216, 'gops_per_dynamic_w': 55.1502}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 1, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5386, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.387, 'mean_w': 4.2626, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5286, 'energy_mj_per_job': 1.8452, 'dynamic_mj_per_job': 0.2288, 'gops': 29.0677, 'gops_per_w': 6.8192, 'gops_per_dynamic_w': 54.9928}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 2, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5171, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.413, 'mean_w': 4.2566, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5226, 'energy_mj_per_job': 1.8426, 'dynamic_mj_per_job': 0.2262, 'gops': 29.0677, 'gops_per_w': 6.8288, 'gops_per_dynamic_w': 55.6253}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 3, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5073, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.427, 'mean_w': 4.2586, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5246, 'energy_mj_per_job': 1.8435, 'dynamic_mj_per_job': 0.2271, 'gops': 29.0677, 'gops_per_w': 6.8256, 'gops_per_dynamic_w': 55.412}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 4, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5543, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.392, 'mean_w': 4.2607, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5266, 'energy_mj_per_job': 1.8444, 'dynamic_mj_per_job': 0.228, 'gops': 29.0678, 'gops_per_w': 6.8223, 'gops_per_dynamic_w': 55.1976}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 5, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5582, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.407, 'mean_w': 4.2612, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5272, 'energy_mj_per_job': 1.8446, 'dynamic_mj_per_job': 0.2282, 'gops': 29.0677, 'gops_per_w': 6.8214, 'gops_per_dynamic_w': 55.1387}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 6, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 65993.5425, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.384, 'mean_w': 4.2574, 'bit_exact': True, 'pl_busy_ms': 0.33, 'dynamic_w': 0.5233, 'energy_mj_per_job': 1.8429, 'dynamic_mj_per_job': 0.2265, 'gops': 29.0677, 'gops_per_w': 6.8276, 'gops_per_dynamic_w': 55.5465}
+{'shape': 'scores', 'M': 128, 'K': 32, 'N': 128, 'batch': 12, 'run': 7, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 66038.4575, 'job_ms': 0.4329, 'stream_bytes': 113664, 'sampled_s': 0.411, 'mean_w': 4.2602, 'bit_exact': True, 'pl_busy_ms': 0.3302, 'dynamic_w': 0.5261, 'energy_mj_per_job': 1.8442, 'dynamic_mj_per_job': 0.2278, 'gops': 29.0677, 'gops_per_w': 6.8231, 'gops_per_dynamic_w': 55.2488}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 0, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.8504, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.251, 'mean_w': 4.1564, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4223, 'energy_mj_per_job': 1.1729, 'dynamic_mj_per_job': 0.1192, 'gops': 44.5889, 'gops_per_w': 10.7278, 'gops_per_dynamic_w': 105.5792}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 1, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.7302, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.24, 'mean_w': 4.1507, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4166, 'energy_mj_per_job': 1.1713, 'dynamic_mj_per_job': 0.1176, 'gops': 44.5885, 'gops_per_w': 10.7425, 'gops_per_dynamic_w': 107.0295}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 2, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.7273, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.232, 'mean_w': 4.1451, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.411, 'energy_mj_per_job': 1.1697, 'dynamic_mj_per_job': 0.116, 'gops': 44.5886, 'gops_per_w': 10.757, 'gops_per_dynamic_w': 108.4877}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 3, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.4751, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.251, 'mean_w': 4.1498, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4157, 'energy_mj_per_job': 1.1711, 'dynamic_mj_per_job': 0.1173, 'gops': 44.5891, 'gops_per_w': 10.7449, 'gops_per_dynamic_w': 107.2625}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 4, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.6442, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.212, 'mean_w': 4.1534, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4193, 'energy_mj_per_job': 1.1721, 'dynamic_mj_per_job': 0.1183, 'gops': 44.589, 'gops_per_w': 10.7356, 'gops_per_dynamic_w': 106.3416}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 5, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.565, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.232, 'mean_w': 4.1615, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4275, 'energy_mj_per_job': 1.1744, 'dynamic_mj_per_job': 0.1206, 'gops': 44.5889, 'gops_per_w': 10.7145, 'gops_per_dynamic_w': 104.3066}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 6, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.1378, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.252, 'mean_w': 4.1544, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4204, 'energy_mj_per_job': 1.1724, 'dynamic_mj_per_job': 0.1186, 'gops': 44.5892, 'gops_per_w': 10.7329, 'gops_per_dynamic_w': 106.0689}
+{'shape': 'context', 'M': 128, 'K': 128, 'N': 32, 'batch': 12, 'run': 7, 'jobs': 1023, 'ops_per_job': 12582912, 'pl_cycles_per_job': 48140.5445, 'job_ms': 0.2822, 'stream_bytes': 254208, 'sampled_s': 0.254, 'mean_w': 4.1501, 'bit_exact': True, 'pl_busy_ms': 0.2407, 'dynamic_w': 0.4161, 'energy_mj_per_job': 1.1712, 'dynamic_mj_per_job': 0.1174, 'gops': 44.5894, 'gops_per_w': 10.7441, 'gops_per_dynamic_w': 107.1666}
+idle_before {'mode': 'idle_before', 'samples': 1411, 'mean_w': 3.7348, 'std_w': 0.0096, 'p10_w': 3.7215, 'p90_w': 3.7466, 'voltage_v': 5.0375}
+gemm_qkv {'mode': 'gemm_qkv', 'samples': 679, 'mean_w': 4.1465, 'std_w': 0.0217, 'p10_w': 4.1192, 'p90_w': 4.1822, 'voltage_v': 5.0394}
+gemm_attn_out {'mode': 'gemm_attn_out', 'samples': 295, 'mean_w': 4.1432, 'std_w': 0.0111, 'p10_w': 4.1308, 'p90_w': 4.1559, 'voltage_v': 5.0381}
+gemm_ffn_up {'mode': 'gemm_ffn_up', 'samples': 1069, 'mean_w': 4.1471, 'std_w': 0.0304, 'p10_w': 4.1129, 'p90_w': 4.1885, 'voltage_v': 5.0388}
+gemm_ffn_down {'mode': 'gemm_ffn_down', 'samples': 824, 'mean_w': 4.1149, 'std_w': 0.0175, 'p10_w': 4.093, 'p90_w': 4.137, 'voltage_v': 5.0381}
+gemm_scores {'mode': 'gemm_scores', 'samples': 157, 'mean_w': 4.2598, 'std_w': 0.0244, 'p10_w': 4.23, 'p90_w': 4.2955, 'voltage_v': 5.0388}
+gemm_context {'mode': 'gemm_context', 'samples': 84, 'mean_w': 4.1527, 'std_w': 0.0186, 'p10_w': 4.1337, 'p90_w': 4.1822, 'voltage_v': 5.0388}
+idle_mid {'mode': 'idle_mid', 'samples': 717, 'mean_w': 3.7345, 'std_w': 0.0099, 'p10_w': 3.7224, 'p90_w': 3.7476, 'voltage_v': 5.0381}
+pspl {'mode': 'pspl', 'samples': 250, 'mean_w': 3.9018, 'std_w': 0.1607, 'p10_w': 3.7287, 'p90_w': 4.1507, 'voltage_v': 5.0388, 'latency_ms': 390.8095, 'energy_mj': 1524.8531, 'dynamic_mj': 65.5432, 'sentences_per_j': 0.6558}
+arm {'mode': 'arm', 'samples': 639, 'mean_w': 3.6998, 'std_w': 0.0293, 'p10_w': 3.6833, 'p90_w': 3.7161, 'voltage_v': 5.0394, 'latency_ms': 7423.6179, 'energy_mj': 27465.9365, 'dynamic_mj': -254.3723, 'sentences_per_j': 0.0364}
+idle_after {'mode': 'idle_after', 'samples': 867, 'mean_w': 3.7325, 'std_w': 0.0098, 'p10_w': 3.7161, 'p90_w': 3.7476, 'voltage_v': 5.0388}

@@ -1,0 +1,16 @@
+model image 126.2 MB: already in DDR, checksum ok
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (6254 > 512). Running this sequence through the model will result in indexing errors
+  len128  PS+PL 128 tok: mean   390.815 std  0.0492 ms (n=100)
+  bench0  PS+PL   8 tok: mean    26.766 std  0.0138 ms (n=30)
+  bench0  ARM     8 tok: mean   861.130 std  0.1052 ms (n=5)
+  bench1  PS+PL  19 tok: mean    56.870 std  0.0402 ms (n=30)
+  bench1  ARM    19 tok: mean  1736.940 std  0.0632 ms (n=5)
+  bench2  PS+PL  29 tok: mean    74.140 std  0.0354 ms (n=30)
+  bench2  ARM    29 tok: mean  1759.145 std  0.0480 ms (n=5)
+  bench3  PS+PL  64 tok: mean   171.394 std  0.0311 ms (n=30)
+  bench3  ARM    64 tok: mean  3590.808 std  0.0559 ms (n=5)
+  bench4  PS+PL 100 tok: mean   308.639 std  0.0834 ms (n=30)
+  bench4  ARM   100 tok: mean  6400.988 std  0.1117 ms (n=5)
+  bench5  PS+PL 127 tok: mean   390.405 std  0.0550 ms (n=30)
+  bench5  ARM   127 tok: mean  7421.187 std  0.0357 ms (n=5)
+310 runs, bit exact: True

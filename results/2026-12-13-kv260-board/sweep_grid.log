@@ -1,0 +1,100 @@
+model image 126.2 MB: already in DDR, checksum ok
+  KxN M=128 K=  16 N=  16:     1008 cyc, eff 0.127,   3.5 GMAC/s job
+  KxN M=128 K=  16 N=  32:     1524 cyc, eff 0.168,   5.1 GMAC/s job
+  KxN M=128 K=  16 N=  64:     2564 cyc, eff 0.200,   6.4 GMAC/s job
+  KxN M=128 K=  16 N= 128:     4644 cyc, eff 0.220,   7.6 GMAC/s job
+  KxN M=128 K=  16 N= 256:     8804 cyc, eff 0.233,   8.3 GMAC/s job
+  KxN M=128 K=  16 N= 384:    12964 cyc, eff 0.237,   8.6 GMAC/s job
+  KxN M=128 K=  16 N= 768:    25444 cyc, eff 0.241,   8.8 GMAC/s job
+  KxN M=128 K=  16 N=1152:    37976 cyc, eff 0.243,   8.9 GMAC/s job
+  KxN M=128 K=  16 N=1536:    50404 cyc, eff 0.244,   9.0 GMAC/s job
+  KxN M=128 K=  32 N=  16:     1279 cyc, eff 0.200,   6.0 GMAC/s job
+  KxN M=128 K=  32 N=  32:     1924 cyc, eff 0.266,   8.5 GMAC/s job
+  KxN M=128 K=  32 N=  64:     3220 cyc, eff 0.318,  11.0 GMAC/s job
+  KxN M=128 K=  32 N= 128:     5812 cyc, eff 0.352,  12.9 GMAC/s job
+  KxN M=128 K=  32 N= 256:    10996 cyc, eff 0.372,  14.1 GMAC/s job
+  KxN M=128 K=  32 N= 384:    16238 cyc, eff 0.378,  14.4 GMAC/s job
+  KxN M=128 K=  32 N= 768:    31732 cyc, eff 0.387,  15.0 GMAC/s job
+  KxN M=128 K=  32 N=1152:    47284 cyc, eff 0.390,  15.1 GMAC/s job
+  KxN M=128 K=  32 N=1536:    62836 cyc, eff 0.391,  15.2 GMAC/s job
+  KxN M=128 K=  64 N=  16:     1820 cyc, eff 0.281,   9.3 GMAC/s job
+  KxN M=128 K=  64 N=  32:     2724 cyc, eff 0.376,  13.5 GMAC/s job
+  KxN M=128 K=  64 N=  64:     4532 cyc, eff 0.452,  17.1 GMAC/s job
+  KxN M=128 K=  64 N= 128:     8148 cyc, eff 0.503,  19.9 GMAC/s job
+  KxN M=128 K=  64 N= 256:    15380 cyc, eff 0.533,  21.5 GMAC/s job
+  KxN M=128 K=  64 N= 384:    22612 cyc, eff 0.543,  22.2 GMAC/s job
+  KxN M=128 K=  64 N= 768:    44308 cyc, eff 0.555,  22.9 GMAC/s job
+  KxN M=128 K=  64 N=1152:    66004 cyc, eff 0.559,  23.1 GMAC/s job
+  KxN M=128 K=  64 N=1536:    87700 cyc, eff 0.560,  23.2 GMAC/s job
+  KxN M=128 K= 128 N=  16:     2908 cyc, eff 0.352,  13.0 GMAC/s job
+  KxN M=128 K= 128 N=  32:     4324 cyc, eff 0.474,  18.4 GMAC/s job
+  KxN M=128 K= 128 N=  64:     7156 cyc, eff 0.572,  23.5 GMAC/s job
+  KxN M=128 K= 128 N= 128:    12820 cyc, eff 0.639,  27.1 GMAC/s job
+  KxN M=128 K= 128 N= 256:    24148 cyc, eff 0.678,  29.4 GMAC/s job
+  KxN M=128 K= 128 N= 384:    35476 cyc, eff 0.693,  30.2 GMAC/s job
+  KxN M=128 K= 128 N= 768:    69460 cyc, eff 0.708,  31.1 GMAC/s job
+  KxN M=128 K= 128 N=1152:   103444 cyc, eff 0.713,  31.5 GMAC/s job
+  KxN M=128 K= 128 N=1536:   137428 cyc, eff 0.715,  31.6 GMAC/s job
+  KxN M=128 K= 256 N=  16:     5084 cyc, eff 0.403,  16.3 GMAC/s job
+  KxN M=128 K= 256 N=  32:     7524 cyc, eff 0.544,  23.0 GMAC/s job
+  KxN M=128 K= 256 N=  64:    12404 cyc, eff 0.660,  29.1 GMAC/s job
+  KxN M=128 K= 256 N= 128:    22164 cyc, eff 0.739,  33.4 GMAC/s job
+  KxN M=128 K= 256 N= 256:    41684 cyc, eff 0.786,  36.0 GMAC/s job
+  KxN M=128 K= 256 N= 384:    61204 cyc, eff 0.803,  37.0 GMAC/s job
+  KxN M=128 K= 256 N= 768:   119764 cyc, eff 0.821,  38.0 GMAC/s job
+  KxN M=128 K= 256 N=1152:   178324 cyc, eff 0.827,  38.4 GMAC/s job
+  KxN M=128 K= 256 N=1536:   236884 cyc, eff 0.830,  38.5 GMAC/s job
+  KxN M=128 K= 384 N=  16:     7260 cyc, eff 0.423,  18.0 GMAC/s job
+  KxN M=128 K= 384 N=  32:    10724 cyc, eff 0.573,  25.2 GMAC/s job
+  KxN M=128 K= 384 N=  64:    17684 cyc, eff 0.695,  31.5 GMAC/s job
+  KxN M=128 K= 384 N= 128:    31557 cyc, eff 0.779,  36.0 GMAC/s job
+  KxN M=128 K= 384 N= 256:    59220 cyc, eff 0.830,  38.9 GMAC/s job
+  KxN M=128 K= 384 N= 384:    86932 cyc, eff 0.848,  39.9 GMAC/s job
+  KxN M=128 K= 384 N= 768:   170068 cyc, eff 0.867,  41.0 GMAC/s job
+  KxN M=128 K= 384 N=1152:   253204 cyc, eff 0.874,  41.4 GMAC/s job
+  KxN M=128 K= 384 N=1536:   336340 cyc, eff 0.877,  41.6 GMAC/s job
+  KxN M=128 K= 512 N=  16:     9436 cyc, eff 0.434,  18.8 GMAC/s job
+  KxN M=128 K= 512 N=  32:    13924 cyc, eff 0.588,  26.4 GMAC/s job
+  KxN M=128 K= 512 N=  64:    22900 cyc, eff 0.715,  32.9 GMAC/s job
+  KxN M=128 K= 512 N= 128:    40852 cyc, eff 0.802,  37.5 GMAC/s job
+  KxN M=128 K= 512 N= 256:    76756 cyc, eff 0.854,  40.5 GMAC/s job
+  KxN M=128 K= 512 N= 384:   112660 cyc, eff 0.873,  41.6 GMAC/s job
+  KxN M=128 K= 512 N= 768:   220372 cyc, eff 0.892,  42.7 GMAC/s job
+  KxN M=128 K= 512 N=1152:   328084 cyc, eff 0.899,  43.1 GMAC/s job
+  KxN M=128 K= 512 N=1536:   435796 cyc, eff 0.902,  43.3 GMAC/s job
+  KxN M=128 K= 768 N=  16:    13800 cyc, eff 0.445,  19.7 GMAC/s job
+  KxN M=128 K= 768 N=  32:    20324 cyc, eff 0.605,  27.6 GMAC/s job
+  KxN M=128 K= 768 N=  64:    33396 cyc, eff 0.736,  34.4 GMAC/s job
+  KxN M=128 K= 768 N= 128:    59540 cyc, eff 0.826,  39.3 GMAC/s job
+  KxN M=128 K= 768 N= 256:   111873 cyc, eff 0.879,  42.3 GMAC/s job
+  KxN M=128 K= 768 N= 384:   164116 cyc, eff 0.898,  43.4 GMAC/s job
+  KxN M=128 K= 768 N= 768:   320980 cyc, eff 0.919,  44.5 GMAC/s job
+  KxN M=128 K= 768 N=1152:   477909 cyc, eff 0.926,  44.9 GMAC/s job
+  KxN M=128 K= 768 N=1536:   634708 cyc, eff 0.929,  45.1 GMAC/s job
+  KxN M=128 K=1024 N=  16:    18140 cyc, eff 0.452,  20.2 GMAC/s job
+  KxN M=128 K=1024 N=  32:    26724 cyc, eff 0.613,  28.2 GMAC/s job
+  KxN M=128 K=1024 N=  64:    43892 cyc, eff 0.747,  35.2 GMAC/s job
+  KxN M=128 K=1024 N= 128:    78234 cyc, eff 0.838,  40.2 GMAC/s job
+  KxN M=128 K=1024 N= 256:   146900 cyc, eff 0.892,  43.2 GMAC/s job
+  KxN M=128 K=1024 N= 384:   215572 cyc, eff 0.912,  44.3 GMAC/s job
+  KxN M=128 K=1024 N= 768:   421588 cyc, eff 0.933,  45.5 GMAC/s job
+  KxN M=128 K=1024 N=1152:   627604 cyc, eff 0.940,  45.9 GMAC/s job
+  KxN M=128 K=1024 N=1536:   833620 cyc, eff 0.943,  46.1 GMAC/s job
+  KxN M=128 K=1536 N=  16:    26844 cyc, eff 0.458,  20.8 GMAC/s job
+  KxN M=128 K=1536 N=  32:    39524 cyc, eff 0.622,  29.0 GMAC/s job
+  KxN M=128 K=1536 N=  64:    64884 cyc, eff 0.758,  36.1 GMAC/s job
+  KxN M=128 K=1536 N= 128:   115604 cyc, eff 0.850,  41.1 GMAC/s job
+  KxN M=128 K=1536 N= 256:   217050 cyc, eff 0.906,  44.2 GMAC/s job
+  KxN M=128 K=1536 N= 384:   318484 cyc, eff 0.926,  45.3 GMAC/s job
+  KxN M=128 K=1536 N= 768:   622804 cyc, eff 0.947,  46.5 GMAC/s job
+  KxN M=128 K=1536 N=1152:   927181 cyc, eff 0.954,  46.9 GMAC/s job
+  KxN M=128 K=1536 N=1536:  1231444 cyc, eff 0.958,  47.2 GMAC/s job
+  M   M= 16 K= 384 N= 384:    11472 cyc, eff 0.803,  32.4 GMAC/s job
+  M   M= 32 K= 384 N= 384:    22252 cyc, eff 0.828,  36.3 GMAC/s job
+  M   M= 48 K= 384 N= 384:    33032 cyc, eff 0.837,  37.9 GMAC/s job
+  M   M= 64 K= 384 N= 384:    43812 cyc, eff 0.841,  38.6 GMAC/s job
+  M   M= 80 K= 384 N= 384:    54592 cyc, eff 0.844,  39.1 GMAC/s job
+  M   M= 96 K= 384 N= 384:    65372 cyc, eff 0.846,  39.5 GMAC/s job
+  M   M=112 K= 384 N= 384:    76152 cyc, eff 0.847,  39.7 GMAC/s job
+  M   M=128 K= 384 N= 384:    86932 cyc, eff 0.848,  39.9 GMAC/s job
+308 jobs, bit exact: True

@@ -1,0 +1,16 @@
+date: 2026-12-13 14:00-16:00 +0700
+git: 06f2284 on dev, plus the uncommitted work committed with this folder (sw/host/power.py,
+     hw/synth/run_info.tcl and the run_info.txt files); RTL and runner sources as in 06f2284
+board: KV260 (xck26-sfvc784-2LV-c), JTAG via X-MLCC-01, bare-metal runner on A53 #0 @ 1333 MHz, PL 200 MHz
+vivado: 2025.1 (win64)
+bitstream md5 (loaded): 5d80c727b1fa0eb30eb82ccc50d2d46d (the 2026-12-12 build)
+bitstream rebuilt from 06f2284 on 2026-12-13: md5 1a7103dbb8ec31a6251f8643f919016d; differs from
+     the loaded one in 5 bytes, all in the header (build date); configuration data identical;
+     timing and utilization reports identical except the date (hw/synth/reports/system/)
+xsa md5 (loaded): c8e78a4ff6ac01e00552fa32fb004fa8
+runner md5: a1d1cea26f26f75e72a1558dd00d1134 (make -C sw from 06f2284, includes the clang-tidy
+     fixes of 027db28)
+toolchain: aarch64-none-elf GCC 13.3.0 (Vitis 2025.1)
+laptop: Intel Core i7-10750H, 6 cores / 12 threads, Windows 11 10.0.26300
+python 3.12.10 numpy 2.5.4 torch 2.15.0+cpu onnxruntime 1.32.0 transformers 5.22.0
+script md5: sw/host/sweep.py b3b70e81363d3edbfe7e8e6f23ba1545, sw/host/power.py e6891bd4839c518257ee07cbb9a9d8af

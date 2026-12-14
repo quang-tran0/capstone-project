@@ -1,0 +1,44 @@
+DDR content does not match the image: writing it again
+model image 126.2 MB: written in 181 s
+  board:   8 tokens  PS+PL    26.73 ms   PS only   861.05 ms
+  board:  19 tokens  PS+PL    57.06 ms   PS only  1736.69 ms
+  board:  29 tokens  PS+PL    74.24 ms   PS only  1759.10 ms
+  board:  64 tokens  PS+PL   171.34 ms   PS only  3590.59 ms
+  board: 100 tokens  PS+PL   308.72 ms   PS only  6401.01 ms
+  board: 127 tokens  PS+PL   390.34 ms   PS only  7421.18 ms
+laptop runs ...
+C:\Users\Hwng\code\HCMUT\Capstone Project\sw\host\bench.py:112: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  int8 = torch.ao.quantization.quantize_dynamic(fp32, {torch.nn.Linear}, dtype=torch.qint8)
+C:\Users\Hwng\code\HCMUT\Capstone Project\model\.venv\Lib\site-packages\torch\ao\nn\quantized\modules\utils.py:72: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\quantized\Quantizer.cpp:116.)
+  qweight = torch.quantize_per_tensor(
+
+latency per sentence (ms), tokenizer excluded; laptop median of 20
+tokens | KV260 PS+PL  KV260 ARM |  FP32 1T  INT8 1T  ORT8 1T |  FP32 6T  INT8 6T  ORT8 6T
+-----------------------------------------------------------------------------------------
+     8 |       26.73     861.05 |    21.03    23.81     6.31 |    13.86    38.45     4.76
+    19 |       57.06    1736.69 |    25.87    33.54    13.31 |    16.15    49.26     7.84
+    29 |       74.24    1759.10 |    32.63    35.38    19.33 |    18.65    51.12    11.23
+    64 |      171.34    3590.59 |    60.91    60.23    39.54 |    30.69    55.51    19.07
+   100 |      308.72    6401.01 |    90.72    82.57    63.11 |    43.05    70.22    29.49
+   127 |      390.34    7421.18 |   109.76    87.21    87.08 |    51.33    69.77    34.51
+
+split of the board time (ms): PS work / GEMM
+     8 tokens  PS+PL: PS   18.19 + PL    8.54   | ARM only: PS   16.86 + A53 GEMM   844.19   | GEMM speed-up x98.9
+    19 tokens  PS+PL: PS   40.25 + PL   16.81   | ARM only: PS   39.28 + A53 GEMM  1697.41   | GEMM speed-up x101.0
+    29 tokens  PS+PL: PS   57.38 + PL   16.87   | ARM only: PS   58.08 + A53 GEMM  1701.02   | GEMM speed-up x100.8
+    64 tokens  PS+PL: PS  137.11 + PL   34.23   | ARM only: PS  137.85 + A53 GEMM  3452.74   | GEMM speed-up x100.9
+   100 tokens  PS+PL: PS  246.98 + PL   61.74   | ARM only: PS  243.41 + A53 GEMM  6157.60   | GEMM speed-up x99.7
+   127 tokens  PS+PL: PS  318.73 + PL   71.62   | ARM only: PS  319.05 + A53 GEMM  7102.13   | GEMM speed-up x99.2
+
+accuracy: cosine with PyTorch FP32 (1 = same direction)
+     8 tokens  KV260 0.99934 (bit exact with NumPy, both modes)   PyTorch INT8 0.97846   ORT INT8 0.99584
+    19 tokens  KV260 0.99945 (bit exact with NumPy, both modes)   PyTorch INT8 0.95812   ORT INT8 0.99657
+    29 tokens  KV260 0.99923 (bit exact with NumPy, both modes)   PyTorch INT8 0.96761   ORT INT8 0.99396
+    64 tokens  KV260 0.99901 (bit exact with NumPy, both modes)   PyTorch INT8 0.96903   ORT INT8 0.99691
+   100 tokens  KV260 0.99824 (bit exact with NumPy, both modes)   PyTorch INT8 0.97316   ORT INT8 0.99568
+   127 tokens  KV260 0.99556 (bit exact with NumPy, both modes)   PyTorch INT8 0.91579   ORT INT8 0.98889
