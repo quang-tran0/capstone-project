@@ -9,25 +9,54 @@ budget that estimates the latency of one sentence before the design runs on the 
 
 \section{System Overview}\label{sec:design-overview}
 
-\Cref{fig:system} shows the complete system on the KV260. The \ac{ps} runs the application. The
-requirements place it in Python with PYNQ on Kria Ubuntu (Q7); in the phase reported here it is a
-bare-metal program instead (\cref{sec:impl-software}), with the same division of work. For each
-matrix product, the \ac{ps} writes a description of the product into the AXI4-Lite registers of the
-accelerator, the TPU top (\module{tpu_top}). It then waits until \reg{STATUS.DONE} shows that the
-product is finished. A job-done interrupt is also wired to the \ac{ps}, but the bare-metal software
-of this phase simply polls the status register.
-Operands and results move through an AXI \ac{dma}~\cite{amd_pg021} with 128-bit streams, which
-reaches the \ac{ddr}4 memory through the high-performance port \texttt{S\_AXI\_HP0\_FPD}. The memory
-holds the weights of the model in a pre-formatted \emph{weight blob} and two job buffers, one for
-the inputs and one for the results. The whole \ac{pl} runs on a single \SI{200}{\mega\hertz} clock,
-so the design contains no clock-domain crossing.
+\Cref{fig:system} shows the complete system, from the host PC down to the inside of the
+accelerator. It has three levels.
+
+\begin{itemize}
+  \item \textbf{Host PC.} The golden model (\cref{sec:impl-golden}) defines the arithmetic, and
+        the image builder turns its weights, constants and lookup tables into the model image
+        that the board reads (\cref{sec:impl-sw-image}). The host loads the board over \ac{jtag},
+        reads the \ac{uart} and collects the measurements. It is needed only to start the board
+        and to measure it; the board computes the embeddings alone.
+  \item \textbf{\ac{ps}.} One Cortex-A53 core runs the application. The requirements place it in
+        Python with PYNQ on Kria Ubuntu (Q7); in the phase reported here it is a bare-metal
+        program instead (\cref{sec:impl-software}), with the same division of work. The
+        \ac{ddr}4 memory holds the model image and two job buffers, one for the inputs and one
+        for the results.
+  \item \textbf{\ac{pl}.} The accelerator, the TPU top (\module{tpu_top}), sits behind an AXI
+        \ac{dma}~\cite{amd_pg021}. The \ac{dma} reaches the \ac{ddr}4 memory through the
+        128-bit high-performance port \texttt{S\_AXI\_HP0\_FPD} and exchanges operands and
+        results with the TPU top as 128-bit streams. The \ac{ps} reaches the registers of both
+        through the 32-bit port \texttt{M\_AXI\_HPM0\_FPD}. The whole \ac{pl} runs on a single
+        \SI{200}{\mega\hertz} clock, made by an \ac{mmcm}, so the design contains no
+        clock-domain crossing.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
-  \input{figures/system_overview}
-  \caption[System partition on the KV260]{System partition on the KV260. /$n$ is a bus width in
-           bits.}
+  \input{figures/system_architecture}
+  \caption[System architecture]{System architecture: host PC, \acs{ps} and \acs{pl} of the KV260,
+           down to the blocks of the TPU top and of the GEMM Tile. /$n$ is a bus width in bits.}
   \label{fig:system}
+\end{figure}
+
+\Cref{fig:job-flow} shows how the \ac{ps} and the \ac{pl} work together on one matrix product.
+The \ac{ps} quantizes the activations to INT8 codes and packs them, with their scales, into the
+input stream of the job (\cref{sec:design-memory}). It then cleans the stream from its data cache,
+writes the job dimensions into the AXI4-Lite registers and sets \reg{CTRL.START}. The \ac{dma}
+streams the inputs and then the weights into the TPU top, which loads them into its buffers,
+computes the result tiles and streams the result rows back to memory. Meanwhile the \ac{ps} waits
+until \reg{STATUS.DONE} shows that the product is finished; a job-done interrupt is also wired to
+the \ac{ps}, but the bare-metal software of this phase simply polls the status register. Finally,
+the \ac{ps} invalidates the result buffer in its cache and reads the \qf{16} results, which feed
+the next operator. A sentence repeats this exchange 72 times, six times per layer.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/job_flow}
+  \caption[One GEMM job across the PS and the PL]{One \acs{gemm} job across the \acs{ps} and the
+           \acs{pl}, in time order from left to right}
+  \label{fig:job-flow}
 \end{figure}
 
 Inside the TPU top, the work is shared among the blocks of \cref{fig:pl-submodules}. The GEMM

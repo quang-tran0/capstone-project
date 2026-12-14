@@ -1,0 +1,36 @@
+% One GEMM job across the PS and the PL, in time order (left to right), as job_run in
+% sw/src/gemm_job.c does it (fig:job-flow, chapter 4). Two lanes: PS on top, PL below.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    s/.style={blk, minimum width=28mm, minimum height=12mm},
+    h/.style={blk, minimum width=24mm, minimum height=12mm}]
+  % ---------------- grid ----------------
+  \def\xA{17} \def\xB{52} \def\xC{80} \def\xD{108} \def\xE{143}   % columns (time)
+  \def\rS{0} \def\rH{-34}                                          % PS lane, PL lane
+
+  % ---------------- PS lane ----------------
+  \node[s] (q)  at (\xA,\rS) {Quantize, Pack\bdetail{INT8 codes, scales}};
+  \node[s] (st) at (\xB,\rS) {Start Job\bdetail{clean cache, START}};
+  \node[s] (w)  at (\xD,\rS) {Wait\bdetail{\texttt{STATUS.DONE}}};
+  \node[s] (u)  at (\xE,\rS) {Unpack\bdetail{invalidate, Q.16}};
+  \draw[group] (1,14) rectangle (159,-10);
+  \node[anchor=north west, font=\scriptsize, text=gray] at (2,13.3)
+    {PS: Cortex-A53, bare-metal runner};
+
+  % ---------------- PL lane ----------------
+  \node[h] (ld) at (\xB,\rH) {Load\bdetail{$A$, then $B$ tiles}};
+  \node[h] (cp) at (\xC,\rH) {Compute\bdetail{$K{+}49$ cyc./tile}};
+  \node[h] (pk) at (\xD,\rH) {Stream Out\bdetail{4 beats per row}};
+  \draw[group] (1,-24) rectangle (159,-49);
+  \node[anchor=south west, font=\scriptsize, text=gray] at (2,-48.3)
+    {PL: TPU Top, 200\,MHz};
+
+  % ---------------- flow ----------------
+  \draw[->] (q) -- (st);
+  \draw[->] (st) -- node[right, lbl, xshift=1mm] {DMA in} (ld);
+  \draw[->] (ld) -- (cp);
+  \draw[->] (cp) -- (pk);
+  \draw[->] (pk) -- node[right, lbl, xshift=1mm] {DMA out} (w);
+  \draw[->] (w) -- (u);
+  % the PS idles while the PL works
+  \draw[densely dotted, gray] (st.east) -- node[above, lbl, text=gray] {PS waits} (w.west);
+\end{tikzpicture}
