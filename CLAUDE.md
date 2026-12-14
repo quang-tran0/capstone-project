@@ -54,6 +54,12 @@ not covered yet). Before reporting the work as done:
 - Commit the `run_info.txt` the run writes next to the reports (OS, CPU, threads, Vivado,
   commit), and say which machine and OS the numbers come from: post-route slack and LUT counts
   differ between machines for the same netlist (`docs/decisions/0007-record-synth-run-machine.md`).
+- Do not commit Vivado logs (`hw/synth/build/`, `hw/bd/build_logs/`, `vivado*.log`): they hold
+  the host name and the user's paths, and both folders are ignored. Read the log after every
+  run instead (this applies to `hw/bd/build_system.tcl` too), and write down from it in the
+  reply, and in the spec or `docs/hw/00 - Hardware Index.md` when the numbers are recorded:
+  who ran it, on which machine and OS, when, at which commit, whether it finished (any `ERROR`
+  or `CRITICAL WARNING`, failed runs included), and the timing and resources it gave.
 - If the run could not be done, say why and do not claim that timing is met.
 - This is a timing check for the target FPGA, not a test on the board.
 

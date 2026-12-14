@@ -37,3 +37,6 @@ usage_statistics_webtalk.*
 bd/build/
 bd/out/
 bd/.Xil/
+# Vivado logs of the system build: they hold the host name and user paths, so they stay local.
+# Read them after a run and record the machine and the result (see CLAUDE.md, decision 0007).
+bd/build_logs/
