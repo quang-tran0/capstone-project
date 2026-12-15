@@ -11,17 +11,17 @@ before the design ran on the board.
 
 \section{System Overview}\label{sec:design-overview}
 
-\Cref{fig:system} shows the complete system, from the host PC down to the inside of the
-accelerator. It has three levels.
+\Cref{fig:system} shows the complete system on the board, from the processor down to the inside
+of the accelerator. Three parts take part in it.
 
 \begin{itemize}
-  \item \textbf{Host PC.} The golden model (\cref{sec:impl-golden}) defines the arithmetic, and
-        the image builder turns its weights, constants and lookup tables into the model image
-        that the board reads (\cref{sec:impl-sw-image}). The host loads the board over \ac{jtag},
-        reads the \ac{uart} and collects the measurements. It is needed only to start the board
-        and to measure it; the board computes the embeddings alone.
+  \item \textbf{Host PC.} The host loads the board over \ac{jtag} and reads its console over
+        the \ac{uart}; the figure shows it only as this link. Before that, on the host, the image
+        builder turns the weights, constants and lookup tables of the golden model
+        (\cref{sec:impl-golden}) into the model image that the board reads
+        (\cref{sec:impl-sw-image}). The board computes the embeddings alone.
   \item \textbf{\ac{ps}.} One Cortex-A53 core runs the application, a bare-metal program in C
-        without an operating system (Q7, \cref{sec:impl-software}). The
+        without an operating system (\cref{sec:impl-software}). The
         \ac{ddr}4 memory holds the model image and two job buffers, one for the inputs and one
         for the results.
   \item \textbf{\ac{pl}.} The accelerator, the TPU top (\module{tpu_top}), sits behind an AXI
@@ -36,39 +36,33 @@ accelerator. It has three levels.
 \begin{figure}[p]
   \centering
   \input{figures/system_architecture}
-  \caption[System architecture]{System architecture: host PC, \acs{ps} and \acs{pl} of the KV260,
-           down to the buffers, multiplexers and buses of the TPU top. /$n$ is a bus width in
-           bits, $a\times b$ a vector of $a$ values of $b$ bits; dotted lines carry control and
-           addresses. The bridge marks where the read addresses cross the B operand bus.}
+  \caption[System architecture]{System architecture: \acs{ps} and \acs{pl} of the KV260, down to
+           the buffers, multiplexers and data buses of the TPU top. The numbers 1 to 4 mark the
+           steps of one job. /$n$ is a bus width in bits, $a\times b$ a vector of $a$ values of
+           $b$ bits; dotted lines carry control and addresses, and the bridge marks where the read
+           addresses cross the B operand bus. The widths of the internal fields are given with
+           the blocks in \cref{sec:implementation}.}
   \label{fig:system}
 \end{figure}
 
-\paragraph{Path of one job.} \Cref{fig:system} reads along the path of the data of one job.
+\paragraph{Path of one job.} \Cref{fig:system} reads along the path of the data of one job, in the
+four steps numbered in the figure.
 \begin{enumerate}
-  \item The \ac{ps} writes the dimensions and \texttt{START} over AXI4-Lite, then starts the
-        \ac{dma}, which reads the input stream from the \ac{ddr}4 memory through HP0 and delivers
-        it to the GEMM Loader as 128-bit AXI4-Stream beats.
-  \item The loader parses the stream. The four header beats of a ROW packet (512 bits, the row
-        scales of 16 rows) go to the Row Table, and its $K$ operand beats to the A Buffer, which
-        holds the whole $A$ of the job. The six header beats and the $K$ beats of a COL packet go
-        to the free bank of the B Tile Buffer: while one bank is read, the loader fills the other.
-  \item The GEMM Controller reads both buffers in the same cycle, one 128-bit beat each, with
-        read addresses of 14 and 11 bits. The 2:1 multiplexer selects the bank being read. A
-        tag that travels with each read drives the 1:2 demultiplexer: the six header beats of a
-        column tile go to the controller, which keeps their scales and biases, and the operand
-        beats go to the array.
-  \item For every tile, the controller sends one command of 1\,147 bits to the Tile Sequencer:
-        $K$ and the scales and biases of the 16 rows and 16 columns of the tile. The sequencer
-        drives the step enable and the accumulator clear of the array.
-  \item The skew buffers delay lane $i$ by $i$ steps, so that the 16 bytes of A and of B that
-        leave the buffers together meet in the right \ac{pe}. After $K$ steps, the drain reads
-        the 256 accumulators of 32 bits one row per cycle, and the 16 rescale units turn each
-        row into 16 values in \qf{16}. They use a copy of the scales taken when the drain starts,
-        so the next tile can already stream into the array.
-  \item The Output FIFO holds one tile: 16 rows of 513 bits, 16 values and an end-of-job flag.
-        The 4:1 multiplexer of the Output Packer cuts each row into four 128-bit beats, which the
-        \ac{dma} writes back to the \ac{ddr}4 memory. The \ac{ps} then reads \texttt{STATUS}.
+  \item The \ac{ps} writes the dimensions of the job and \reg{START} to the registers of the TPU
+        top, then starts the \ac{dma}, which streams the operands from the \ac{ddr}4 memory
+        (\cref{sec:design-interface}).
+  \item The GEMM Loader sorts the stream. The activation matrix $A$ and its row scales stay on
+        chip for the whole job; the weight matrix $B$ arrives in tiles of 16 columns, which fill
+        two banks in turn, so that one tile is loaded while the other is used
+        (\cref{sec:design-memory}).
+  \item The GEMM Controller computes the job tile by tile. Each $16\times16$ result tile is
+        accumulated in the systolic array, then rescaled to \qf{16} with its bias by sixteen
+        Rescale Units (\cref{sec:design-datapath}).
+  \item The Output Packer sends the results back through the \ac{dma} to the \ac{ddr}4 memory,
+        and the \ac{ps} reads \reg{STATUS} to learn that the job is done.
 \end{enumerate}
+The bus widths and the internal blocks of each step are given with the blocks themselves in
+\cref{sec:implementation}.
 
 \paragraph{Design method.} The design was developed from the arithmetic down to the board, and
 each step was checked against the one before it. First, an integer golden model fixed every
@@ -233,6 +227,16 @@ Within a job, data moves through these blocks in three stages:
         apply \cref{eq:job}, and the Output Packer streams the rows out.
 \end{enumerate}
 
+\paragraph{Dataflow.} Of the two dataflows of \cref{sec:bg-systolic}, the array is output
+stationary. This choice fits the \ac{gemm} job in three ways. First, each 32-bit sum stays in the
+\ac{pe} that computes it, inside its \ac{dsp} slice, for the whole tile, and leaves the array
+only once, when the tile is drained. Second, both operands stream through the array, so no weight
+has to be preloaded before a tile starts and the same array serves products whose $B$ is a
+weight matrix and products whose $B$ is an activation ($QK^\top$, $PV$). Third, the Rescale Units
+receive complete sums, so the rescale of \cref{eq:job} is applied once per result, after the
+last term.\note{Confirm that these are the reasons for which the team chose the output-stationary
+dataflow.}
+
 \paragraph{Array size.} The array has $16\times16$ \acp{pe}. This size is a system-level choice
 rather than a limit of the \ac{rtl}: one 128-bit stream beat carries exactly 16 INT8 codes, that
 is, one edge vector of the array, so operand beats can enter the array without reformatting. The
@@ -257,8 +261,10 @@ With this order, the activation matrix $A$, which is small (at most $128\times15
 on chip for the whole job, and each weight tile of $B$ is used once for all row tiles and then
 discarded. Every weight byte is therefore read from \ac{ddr} memory exactly once per job, or
 \SI{21.48}{\mega\byte} per sentence, independently of the sentence length. The opposite order
-would read the weights again for every row tile and require about \SI{3.2}{\giga\byte\per\second}
-of weight traffic, which is the whole bandwidth of the port. \Cref{alg:job} gives the complete loop
+would stream every weight tile again for each row tile: at $L = 128$, eight times the weights, or
+about \SI{172}{\mega\byte} per sentence. Each tile would then need one weight beat of 16 bytes
+per cycle of computation, that is $16 \times \SI{200}{\mega\hertz} =
+\SI{3.2}{\giga\byte\per\second}$, the whole bandwidth of the input stream. \Cref{alg:job} gives the complete loop
 nest of one job, as the GEMM Controller and the GEMM Tile execute it.
 
 \begin{algorithm}[H]
@@ -279,7 +285,8 @@ nest of one job, as the GEMM Controller and the GEMM Tile execute it.
             \State feed beat $A[rt,k]$ and beat $B[k,ct]$ through the skew buffers
           \EndFor
           \State flush the array for 30 steps
-          \State drain 16 rows $\to$ 16 Rescale Units $\to$ Output \acs{fifo}
+          \State drain the 16 rows of accumulators \Comment{the array is stalled}
+          \State rescale the rows and write them to the Output \acs{fifo}
             \Comment{overlaps the next tile}
         \EndFor
         \State release the bank of tile $ct$ \Comment{the loader fills it with tile $ct+2$}
@@ -536,7 +543,6 @@ compute cycles follow from the measured tile period, but the \ac{dma} duty cycle
     12 layers, compute      & \SI{63.9}{\milli\second}  & \SI{87.6}{\percent} array utilization.\\
     \acs{pl} engine with \acs{dma} & \SI{71.1}{\milli\second} & Assumes a beat on \SI{50}{\percent} of cycles; target \SI{100}{\milli\second}.\\
     End to end, \acs{ps} operators in C     & $\approx$\SI{402}{\milli\second} & Assumed \acs{ps} cost per element; target \SI{500}{\milli\second}.\\
-    End to end, \acs{ps} operators in NumPy & $\approx$\SI{1.9}{\second} & Same, with the NumPy implementation.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -545,5 +551,5 @@ The estimate leads to two conclusions. First, the \ac{pl} engine needs about \SI
 per sentence, within its \SI{100}{\milli\second} target; the target would still hold with a
 \ac{dma} duty cycle as low as \SI{25}{\percent}. Second, the operators on the \ac{ps} need several
 times longer than the \ac{pl}, so the latency of the \ac{mvp} is bounded by the \ac{ps}. A larger
-array would therefore not shorten it noticeably, and the array is kept at $16\times16$; the
-\ac{ps} operators are to be written in C to reach the end-to-end target.
+array would therefore not shorten it noticeably, and the array is kept at $16\times16$. For the
+same reason, the operators on the \ac{ps} were written in C (\cref{sec:impl-sw-ops}).

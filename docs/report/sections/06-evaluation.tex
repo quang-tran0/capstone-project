@@ -23,8 +23,8 @@ appear:
         vectors exported from the golden model and compare every output word with the expected
         vectors (\cref{fig:tb-arch}).
   \item[System level] The software on the \ac{ps} runs whole sentences through the accelerator on
-        the board, and the embeddings are compared with the golden model (bit-exact, Q5) and with
-        PyTorch (cosine, Q6) (\cref{sec:eval-system}).
+        the board, and the embeddings are compared with the golden model (bit for bit) and with
+        PyTorch float32 (cosine) (\cref{sec:eval-system}).
 \end{description}
 
 \begin{figure}[H]
@@ -34,37 +34,36 @@ appear:
   \label{fig:tb-arch}
 \end{figure}
 
-The tests run on QuestaSim; a single command runs the whole regression, in which each test is
-repeated with several random seeds and block sizes, and Vivado xsim is used to inspect waveforms.
-\Cref{tab:test-summary} summarizes the tests by block; the complete test plan, with the
-requirements covered by each test, is given in \cref{app:testplan}.
+Protocol checkers written as SystemVerilog assertions watch every AXI4-Lite and AXI4-Stream
+interface during the tests, and a run fails if any of them fires. A single command runs the whole
+regression, 149 runs in which each test is repeated with random seeds and several block sizes. Its
+last complete run, with Vivado Simulator 2025.1 on the final \ac{rtl}, passed all 149 runs.
+\Cref{tab:test-summary} summarizes the tests by block. The test identifiers and the requirements
+that each test covers are listed in \cref{app:testplan}.
 
 \begin{table}[tbp]
   \centering
   \caption{Summary of the verification by block}
   \label{tab:test-summary}
   \small
-  \begin{tabularx}{\linewidth}{@{}l l X c@{}}
+  \begin{tabularx}{\linewidth}{@{}l X c@{}}
     \toprule
-    \textbf{Test} & \textbf{Block} & \textbf{Main checks} & \textbf{Status}\\
+    \textbf{Block} & \textbf{Main checks} & \textbf{Status}\\
     \midrule
-    T01--T05 & \module{pe} & Reset, \acs{mac}, stall, clear, overflow, one test per requirement & in progress\\
-    T06, T07 & \module{systolic_array} & Random matrix products with bubbles and stalls, $1\times1$ to $16\times16$; clear & passed\\
-    T08 & \module{sync_fifo} & Reset, empty, full, wrap-around, random traffic vs.\ a queue model & passed\\
-    T09 & reference & Job reference vs.\ the golden model, \num{3844368} results & passed\\
-    T10--T12 & skew, drain, rescale & Every requirement; for the Rescale Unit every shift in $[-16, 61]$ and 3\,880 real elements & passed\\
-    T13 & buffers & Latency, back-pressure, ping-pong with $K$ up to 1536 & passed\\
-    T14 & \module{gemm_tile} & Tile period, stalls, back-pressure; 16 real MiniLM tiles & passed\\
-    T15 & loader, packer & Beat destinations, sub-jobs, \sig{tlast} errors; beat order, jobs up to 9\,216 tiles & passed\\
-    T16 & \module{tpu_top} & Complete jobs over AXI4-Lite and AXI4-Stream; 16 real MiniLM tiles as jobs & passed\\
-    T18, T19 & controller, registers & Random jobs in a harness of the real blocks; register model & passed\\
-    T17 & board & Whole sentences, bit-exact vs.\ NumPy and cosine vs.\ PyTorch & partly passed\\
+    \module{pe} & Reset, \acs{mac}, stall, clear, overflow, one test per requirement & passed\\
+    \module{systolic_array} & Random matrix products with bubbles and stalls, $1\times1$ to $16\times16$; clear & passed\\
+    \module{sync_fifo} & Reset, empty, full, wrap-around, random traffic vs.\ a queue model & passed\\
+    job reference & Job reference vs.\ the golden model, \num{3844368} results & passed\\
+    skew, drain, rescale & Every requirement; for the Rescale Unit every shift in $[-16, 61]$ and 3\,880 real elements & passed\\
+    buffers & Latency, back-pressure, ping-pong with $K$ up to 1536 & passed\\
+    \module{gemm_tile} & Tile period, stalls, back-pressure; 16 real MiniLM tiles & passed\\
+    loader, packer & Beat destinations, sub-jobs, \sig{tlast} errors; beat order, jobs up to 9\,216 tiles & passed\\
+    \module{tpu_top} & Complete jobs over AXI4-Lite and AXI4-Stream; 16 real MiniLM tiles as jobs & passed\\
+    controller, registers & Random jobs in a harness of the real blocks; register model & passed\\
+    board & Whole sentences, bit-exact vs.\ the golden model and cosine vs.\ PyTorch & partly passed\\
     \bottomrule
   \end{tabularx}
 \end{table}
-
-The dedicated tests of the \ac{pe} (T01 to T05) are still being completed; the \ac{pe} itself is
-exercised by every test of the systolic array and of the blocks above it.
 
 \paragraph{Sensitivity of the tests.} A test that passes is only meaningful if it would fail on a
 faulty design. Bugs were therefore injected into several blocks to check that the tests detect
@@ -80,12 +79,12 @@ the handshake of the GEMM Tile already guarantee them.
 \paragraph{Bit-exactness.} The chain from the golden model to the hardware is checked link by
 link. First, the job reference reproduces all \num{3844368} results of the $Q$, $K$, $V$, score,
 context, attention-output and \ac{ffn} products of the golden model, computed on real sentences
-through all 12 layers, without a single mismatch or 32-bit overflow (T09); 200 random jobs covering
+through all 12 layers, without a single mismatch or 32-bit overflow; 200 random jobs covering
 the whole shift range $[-16, 61]$ also match. Second, the Rescale Unit reproduces 3\,880 real
-elements of all job types (T12). Third, 16 real MiniLM tiles of every job type ($Q$, $K$, $V$,
+elements of all job types. Third, 16 real MiniLM tiles of every job type ($Q$, $K$, $V$,
 score, context, attention output, \ac{ffn}1 and \ac{ffn}2, with $K$ from 14 to 1536) pass through
-the GEMM Tile with all 256 result rows bit-exact (T14), and through the complete TPU top as jobs
-over its AXI interfaces with the same result (T16). The hardware therefore computes exactly what
+the GEMM Tile with all 256 result rows bit-exact, and through the complete TPU top as jobs
+over its AXI interfaces with the same result. The hardware therefore computes exactly what
 the golden model computes, as far as the matrix products are concerned.
 
 \paragraph{Golden model versus floating point.} The accuracy of the integer arithmetic itself was
@@ -114,8 +113,9 @@ topics, one of which answers the query; 22 sentences in total. \Cref{tab:accurac
 
 The integer model ranks the passages as the floating-point model does for the first 11 places,
 including the relevant passage, which both place first; the only differences are two swaps among
-passages unrelated to the query. Q6 itself specifies a fixed set of 100 sentences, which has not
-been assembled yet.
+passages unrelated to the query. The error also stays small inside the model: for the query, the
+cosine between the outputs of the two models remains above 0.999 after every one of the 12
+encoder layers, at 0.99906 after the last layer.
 
 \paragraph{Embeddings computed on the board.}\label{sec:eval-system} The system-level test runs the
 complete model on the board (\cref{sec:impl-software}) and compares every embedding with the golden
@@ -139,14 +139,16 @@ summarizes the result.
 \end{table}
 
 Every embedding and every retrieval score computed on the board is bit-exact with the golden
-model, which confirms Q5 on these sentences. Against float32, the cosine is at least 0.99518 and
-0.99837 on average, but 21 of the 79 sentences stay below the 0.998 of Q6, 17 of them among the 39
-sentences of 80 tokens or more. The ranking is not affected: for all three questions the board
+model, which confirms the bit-exactness requirement on these sentences. Against float32, the
+cosine is at least 0.99518 and 0.99837 on average, but 21 of the 79 sentences stay below the
+accuracy target of 0.998, 17 of them among the 39 sentences of 80 tokens or more. The ranking is not affected: for all three questions the board
 returns the same best chunk as the float32 model. \Cref{fig:acc-length} plots the cosine against
 the length. In a sweep of one text over 69 lengths, 63 lengths reach 0.998, five stay between
 0.9977 and 0.9980, and only the input of 2 tokens falls clearly below, at 0.9914. In the retrieval
-run, the points below the line gather above 80 tokens. The error budget of long sentences is part
-of the plan for phase 2 (\cref{sec:future-work}).
+run, the points below the line gather above 80 tokens. The operator responsible for this growth
+of the error has not been identified yet; the softmax probabilities in INT8 and the quantization
+of long rows are the first candidates, and locating it is part of the plan for phase 2
+(\cref{sec:future-work}).
 
 \begin{figure}[H]
   \centering
@@ -154,20 +156,20 @@ of the plan for phase 2 (\cref{sec:future-work}).
   \caption[Cosine with float32 against sentence length on the board]{Cosine between the
            embeddings of the board and those of float32 against the length of the sentence: (a) one
            text cut at 69 lengths, (b) the 76 chunks and 3 questions of the retrieval run. The
-           dashed line is the 0.998 of Q6.}
+           dashed line is the accuracy target, 0.998.}
   \label{fig:acc-length}
 \end{figure}
 
 \paragraph{Public benchmarks.}\label{sec:eval-bench} To test far more sentences, the golden model,
 which the board reproduces bit for bit, was run on a PC on two public multilingual benchmarks with
-\num{18506} distinct sentences. The \ac{sts} benchmark, in five languages
-(\file{PhilipMay/stsb\_multi\_mt} on Hugging Face, \num{1379} pairs per language), is scored by the
-Spearman correlation between the cosine of a pair and its human similarity score. Tatoeba, for
-Vietnamese, German and Chinese (\file{mteb/tatoeba-bitext-mining}, \num{1000} pairs each), is
-scored by how often a sentence finds its English translation first (Recall@1).\note{Add the
-citations of the STS benchmark and of Tatoeba once the entries are verified (the data were taken
-from the Hugging Face repositories named in the text, at the revisions recorded with the
-measurement).} The float32 model and two common INT8 implementations were scored as well: ONNX
+\num{18506} distinct sentences. The \ac{sts} benchmark~\cite{cer2017semeval} is used in five languages, in
+the version \file{PhilipMay/stsb\_multi\_mt} on Hugging Face~\cite{may2021stsbmultimt}, with
+\num{1379} pairs per language; its German, Spanish, French and Chinese sentences were translated
+from English by machine (DeepL). It is scored by the Spearman correlation between the cosine of a
+pair and its human similarity score. Tatoeba~\cite{artetxe2019laser} is used for Vietnamese,
+German and Chinese, in the version of the MTEB benchmark~\cite{muennighoff2023mteb}
+(\file{mteb/tatoeba-bitext-mining}, \num{1000} pairs each). It is scored by how often a sentence
+finds its English translation first (Recall@1). The float32 model and two common INT8 implementations were scored as well: ONNX
 Runtime on the INT8 graph published with the model, and the dynamic INT8 quantization of PyTorch.
 \Cref{tab:accuracy-bench} gives the scores.
 
@@ -191,7 +193,8 @@ Runtime on the INT8 graph published with the model, and the dynamic INT8 quantiz
 On the \ac{sts} benchmark this design stays within 0.04 to 0.12 points of float32 in all five
 languages, against up to 0.59 points for ONNX Runtime and 1.06 for PyTorch; on Tatoeba it finds
 the right translation as often as float32, within 0.10 points. Over all \num{18506} sentences,
-\SI{99.7}{\percent} of its embeddings reach the 0.998 of Q6 (mean 0.9994, minimum 0.9935), against
+\SI{99.7}{\percent} of its embeddings reach the accuracy target of 0.998 (mean 0.9994, minimum
+0.9935), against
 \SI{21.6}{\percent} for ONNX Runtime INT8 and none for PyTorch INT8. The
 margin comes from the per-token and per-channel scales of the design (\cref{sec:impl-golden}): with
 one scale per tensor instead, everything else unchanged, no sentence reaches 0.998 (mean cosine
@@ -325,13 +328,16 @@ embedding is computed; tokenization, which takes well under a millisecond on the
 transfers over \ac{jtag} are excluded. Six sentences of 8 to 127 tokens, taken from the course
 chapter and from sample questions, were each run once in the configuration of this project and
 once with the \ac{gemm} jobs executed by the \ac{cpu} instead of the \ac{pl}
-(\cref{sec:impl-sw-ops}); both configurations produce the same bit-exact embeddings.
+(\cref{sec:impl-sw-ops}); both configurations produce the same bit-exact embeddings. The longest
+of these real sentences has 127 tokens, one less than the limit of 128; the sweep over every
+length and the power runs below go up to 128 tokens, where the latency is
+\SI{0.6}{\milli\second} higher.
 
 \paragraph{Latency per sentence.} \Cref{tab:split} splits the latency of every sentence into the
 work of the \ac{ps} and the \ac{gemm} jobs. With the \ac{pl}, a sentence of 127 tokens, close to
 the limit of 128, takes \SI{390}{\milli\second}, of which \SI{72}{\milli\second} are \ac{pl} jobs
-including the \ac{dma} transfers. Both figures are within the targets of Q8 (\SI{500}{\milli\second}
-end to end and \SI{100}{\milli\second} for the \ac{pl}), and the \ac{pl} time agrees with the
+including the \ac{dma} transfers. Both figures are within the latency targets
+(\SI{500}{\milli\second} end to end and \SI{100}{\milli\second} for the \ac{pl}), and the \ac{pl} time agrees with the
 estimate of \SI{71.1}{\milli\second} of \cref{tab:latency}. The end-to-end estimate of that table
 holds as well: it assumed about \SI{402}{\milli\second} for a sentence of 128 tokens with the
 \ac{ps} operators in C, and the measured sentence of 128 tokens takes \SI{390.8}{\milli\second},
@@ -488,17 +494,18 @@ document, returned the chunks that answer it.
 
 \section{Comparison with General-Purpose Processors}\label{sec:eval-cpu}
 
-To place these figures, the same sentences were embedded on a laptop processor, an Intel Core Ultra
-7 255HX with 20 threads, with three implementations, each on one thread and on all threads: the
-float32 PyTorch model, PyTorch's dynamic INT8 quantization of every linear layer, and ONNX Runtime
-on the INT8 graph published with the model (PyTorch 2.14.1, ONNX Runtime 1.30.0).
-\Cref{tab:latency-cpu} compares the medians of 30 runs with the board.
+To place these figures, the same six sentences were embedded on a laptop processor, an Intel Core
+i7-10750H with 6 cores and 12 threads, in the same measurement session as the board. Three  % chktex 8
+implementations were run: the float32 PyTorch model, PyTorch's dynamic INT8 quantization of every
+linear layer, and ONNX Runtime on the INT8 graph published with the model (PyTorch 2.15.0, ONNX
+Runtime 1.32.0), each on one thread and on the 6 cores. \Cref{tab:latency-cpu} compares the
+medians of 20 runs with the board.
 
 \begin{table}[tbp]
   \centering
   \caption[Latency per sentence on the board and on a laptop processor]{Latency per sentence on
-           the board and on a laptop processor (ms). 1T\@: one thread; 20T\@: all 20 threads; ORT\@:
-           ONNX Runtime with the published INT8 model.}
+           the board and on a laptop processor (ms). 1T\@: one thread; 6T\@: six threads, one per
+           core; ORT\@: ONNX Runtime with the published INT8 model.}
   \label{tab:latency-cpu}
   \small
   \setlength{\tabcolsep}{4pt}
@@ -506,28 +513,27 @@ on the INT8 graph published with the model (PyTorch 2.14.1, ONNX Runtime 1.30.0)
     \toprule
     & \multicolumn{3}{c}{\textbf{KV260}} & \multicolumn{4}{c}{\textbf{Laptop}}\\
     \cmidrule(lr){2-4}\cmidrule(l){5-8}
-    \textbf{Tokens} & \textbf{\acs{ps}+\acs{pl}} & \textbf{\acs{cpu}} & \textbf{Ratio} & \textbf{FP32 1T} & \textbf{INT8 1T} & \textbf{ORT 1T} & \textbf{ORT 20T}\\
+    \textbf{Tokens} & \textbf{\acs{ps}+\acs{pl}} & \textbf{\acs{cpu}} & \textbf{Ratio} & \textbf{FP32 1T} & \textbf{INT8 1T} & \textbf{ORT 1T} & \textbf{ORT 6T}\\
     \midrule
     \inputtable{latency}
     \bottomrule
   \end{tabular}
 \end{table}
 
-The laptop processor is faster than the board on every sentence, even on one thread: it runs at
-several gigahertz with wide vector units, whereas the board uses one Cortex-A53 core at
+The laptop processor is faster than the board on every sentence, even on one thread: 4 to 5
+times faster with ONNX Runtime at 1 thread, and 6 to 11 times with 6 threads. It runs at several
+gigahertz with wide vector units, whereas the board uses one Cortex-A53 core at
 \SI{1.333}{\giga\hertz} and a \ac{pl} core that occupies a quarter of the \ac{dsp} slices. Within
 the board, the \ac{pl} shortens the latency by a factor of 19 to 32. The board is also more
 accurate than both INT8 implementations of the laptop: on these six sentences its cosine with
-float32 is 0.99556 to 0.99945, against 0.92265 to 0.97846 for PyTorch INT8 and 0.97700 to 0.99288
+float32 is 0.99556 to 0.99945, against 0.91579 to 0.97846 for PyTorch INT8 and 0.98889 to 0.99691
 for ONNX Runtime.
 
-\paragraph{Laptop GPU.} The measurement was repeated over every length on a second laptop, with an
-Intel Core i7-10750H processor and an NVIDIA GeForce GTX 1650 Ti \ac{gpu} with % chktex 8
-\SI{4}{\giga\byte} of memory: the same implementations on the processor, and on the \ac{gpu} the
-float32 model, the same model in half precision, and ONNX Runtime with CUDA\@.
-At 128 tokens, ONNX Runtime needs \SI{65.4}{\milli\second} on one processor thread,
-\SI{21.3}{\milli\second} on the 6 cores and \SI{7.4}{\milli\second} on the \ac{gpu}, whose latency
-hardly depends on the length. Batching raises the throughput of the \ac{gpu} to at most 229
+\paragraph{Laptop GPU.} The same laptop carries an NVIDIA GeForce GTX 1650 Ti \ac{gpu} with % chktex 8
+\SI{4}{\giga\byte} of memory. On it, the float32 model, the same model in half precision and
+ONNX Runtime with CUDA were run over every length from 2 to 128 tokens. At 128 tokens, ONNX
+Runtime needs \SI{7.4}{\milli\second} on the \ac{gpu}, whose latency hardly depends on the
+length. Batching raises the throughput of the \ac{gpu} to at most 229
 sentences per second, against 2.56 for the board, which processes one sentence at a time.
 Running batches, the \ac{gpu} drew 34 to \SI{48}{\watt} according to its driver, about
 \SI{0.21}{\joule} per sentence of 128 tokens. The K26 module draws \SI{3.90}{\watt}, a tenth of
@@ -544,18 +550,19 @@ the sensor of the module also its memory.
   \caption{Status of the system requirements}
   \label{tab:req-status}
   \small
-  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth} X
+      >{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
     \toprule
-    \textbf{ID} & \textbf{Result} & \textbf{Status}\\
+    \textbf{Requirement} & \textbf{Result} & \textbf{Status}\\
     \midrule
-    Q1, Q2 & The complete model runs on the board for sentences of up to 128 tokens. & met\\
-    Q3 & The complete design meets \SI{200}{\mega\hertz} after place and route on the target device. & met\\
-    Q4 & All six products of every layer run as \acs{gemm} jobs in the \acs{pl}; the \acs{ps} runs the rest. & met\\
-    Q5 & Every embedding computed on the board is bit-exact with the golden model, on all sentences tested. & met on the sentences tested\\
-    Q6 & Cosine with PyTorch float32 at least 0.998 on the 22 sentences of \cref{tab:accuracy} and on \SI{99.7}{\percent} of \num{18506} benchmark sentences (minimum 0.9935); on the 79 sentences run on the board, minimum 0.99518 and 21 below 0.998, 17 of them of 80 tokens or more. & partly met\\
-    Q7 & The runner, in C, runs bare metal on one Cortex-A53 core, loaded over \acs{jtag}. & met\\
-    Q8 & \SI{390}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} for 127 tokens (targets 500 and 100). & met\\
-    Q9 & \acs{mvp} running and measured on the board in December 2026. & met\\
+    Model, input size & The complete model runs on the board for sentences of up to 128 tokens. & met\\
+    Platform and clock & The complete design meets \SI{200}{\mega\hertz} after place and route on the target device. & met\\
+    Hardware/software split & All six products of every layer run as \acs{gemm} jobs in the \acs{pl}; the \acs{ps} runs the rest. & met\\
+    Bit-exactness & Every embedding computed on the board is bit-exact with the golden model, on all sentences tested. & met on the sentences tested\\
+    Accuracy & Cosine with PyTorch float32 at least 0.998 on \SI{99.7}{\percent} of the \num{18506} benchmark sentences (minimum 0.9935) and on all 22 sentences of \cref{tab:accuracy}; on the board, 21 of 79 sentences stay between 0.995 and 0.998, all of 47 tokens or more. & met on short sentences, not on long ones\\
+    Processor software & The runner, in C, runs bare metal on one Cortex-A53 core, loaded over \acs{jtag}. & met\\
+    Latency & \SI{391}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} at 128 tokens (targets 500 and 100). & met\\
+    Schedule & \acs{mvp} running and measured on the board in December 2026. & met\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -577,3 +584,12 @@ end-to-end speedup, this design moves all six matrix products of every layer int
 keeps the activations of a job on chip, so that each weight byte is transferred only once per job.
 Their speedup and ours are measured against different baselines and models, so the two are not
 compared numerically here.
+
+Finally, the laptop processor of \cref{sec:eval-cpu} is faster than the board, so the value of
+the accelerator lies elsewhere. The fair point of comparison for an edge device is the processor
+it carries. On the same chip, the accelerator shortens a sentence 19 to 56 times, depending on its
+length, and cuts its energy 18 times (\SI{1.52}{\joule} against \SI{27.5}{\joule} at 128
+tokens). The laptop processor and \ac{gpu} are faster, but they need a complete host computer,
+and the \ac{gpu} alone drew 34 to \SI{48}{\watt} in these runs, whereas the whole K26 module draws
+\SI{3.9}{\watt} while it embeds a sentence. The comparison with the laptop shows how far the board is from a desktop
+machine; the comparison on the same chip shows what the accelerator itself contributes.

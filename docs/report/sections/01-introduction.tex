@@ -73,35 +73,40 @@ implements and verifies both parts. The work is divided into a \ac{mvp} and stre
         the engine. These are started only after the \ac{mvp} has been measured on the board.
 \end{description}
 
-\Cref{tab:requirements} turns these objectives into nine system requirements. Q1 and Q2 fix the
-model and its input size, Q3 the device and the clock, and Q4 the split of work between the \ac{ps}
-and the \ac{pl}. Q5 and Q6 set the accuracy, Q7 the software platform, Q8 the latency targets and
-Q9 the schedule. \Cref{sec:eval-discussion} reports how far each requirement has been met.
+\Cref{tab:requirements} turns these objectives into nine system requirements. The first two fix
+the model and the size of its input, the next two the device, the clock and the split of work
+between the \ac{ps} and the \ac{pl}. Two requirements set the accuracy: the hardware must
+reproduce the golden model exactly, and the embeddings must stay close to those of the
+floating-point model. The last three fix the software platform, the latency targets and the
+schedule. \Cref{sec:eval-discussion} reports how far each requirement has been met.
 
 \begin{table}[H]
   \centering
   \caption{System requirements}
   \label{tab:requirements}
   \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth} X@{}}
     \toprule
-    \textbf{ID} & \textbf{Requirement}\\
+    \textbf{Requirement} & \textbf{Target}\\
     \midrule
-    Q1 & Model \modelname{}: 12 layers, hidden size 384, 12 heads
-         of size 32, \acs{ffn} size 1536.\\
-    Q2 & Sequence length $L \le 128$ tokens, batch size 1.\\
-    Q3 & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs{pl} clock at \SI{200}{\mega\hertz}.\\  % chktex 8
-    Q4 & The \acs{pl} computes every matrix multiplication and its rescale to \qf{16} (plus bias);
-         the \acs{ps} computes everything else.\\
-    Q5 & Embeddings computed on the board are bit-exact with the golden model
+    Model & \modelname{}: 12 layers, hidden size 384, 12 heads of size 32, \acs{ffn} size 1536.\\
+    Input size & Sequence length $L \le 128$ tokens, batch size 1.\\
+    Platform and clock & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs{pl} clock at  % chktex 8
+         \SI{200}{\mega\hertz}.\\
+    Hardware/software split & The \acs{pl} computes every matrix multiplication and its rescale
+         to \qf{16} (plus bias); the \acs{ps} computes everything else
+         (\qf{16}: \cref{sec:bg-fixed-point}).\\
+    Bit-exactness & Embeddings computed on the board are bit-exact with the golden model
          (\cref{sec:impl-golden}).\\
-    Q6 & Cosine similarity between the embeddings and those of PyTorch float32 is at least 0.998 on
-         a fixed set of 100 sentences.\\
-    Q7 & \acs{ps} software in C, bare metal (without an operating system) on the Cortex-A53.\\
-    Q8 & Latency at $L = 128$: \acs{pl} engine (all jobs including \acs{dma}) at most
+    Accuracy & Cosine similarity of at least 0.998 between the embeddings and those of PyTorch
+         float32, measured on public multilingual benchmarks and on the sentences run on the
+         board.\\
+    Processor software & \acs{ps} software in C, bare metal (without an operating system) on the
+         Cortex-A53.\\
+    Latency & At $L = 128$: \acs{pl} engine (all jobs including \acs{dma}) at most
          \SI{100}{\milli\second}; end to end at most \SI{500}{\milli\second}.\\
-    Q9 & \acs{mvp} completed by 2026-12-31; nonlinear operators in the \acs{pl} are a stretch  % chktex 8
-         goal.\\
+    Schedule & \acs{mvp} completed by 2026-12-31; nonlinear operators in the \acs{pl} are a  % chktex 8
+         stretch goal.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -114,7 +119,8 @@ them. Its contributions are the following:
 
 \begin{enumerate}
   \item \textbf{A multilingual sentence-embedding model for retrieval on an edge \ac{fpga}.} In a
-        survey of the literature indexed by OpenAlex up to 2026-11-27, the team found no  % chktex 8
+        survey of the literature indexed by OpenAlex up to 2026-11-27, screening titles and  % chktex 8
+        abstracts, the team found no
         \ac{fpga} accelerator for a sentence-embedding model used for retrieval, nor for a
         multilingual transformer model (\cref{sec:rw-summary}).
   \item \textbf{A bit-exact integer golden model.} A NumPy model executes the whole encoder with

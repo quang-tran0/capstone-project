@@ -9,14 +9,14 @@ These are hard rules. Breaking them is worse than any presentation mistake.
 | Timing (WNS/TNS/WHS/THS), clock | `hw/synth/reports/<block>/timing_target.rpt` |
 | Resources (LUT, FF, DSP, BRAM, URAM) | `hw/synth/reports/<block>/utilization.rpt`, `utilization_hier.rpt` |
 | Module status | `docs/hw/00 - Hardware Index.md` |
-| Accuracy (cosine, error) | `model/report.md`, by running `model/main.py` |
+| Accuracy (cosine, error) | `results/2026-12-15-accuracy-rag-example/` (made by `model/main.py`, D016); benchmarks: `results/2026-12-13-accuracy-benchmarks/` (D014), `results/2026-12-14-accuracy-per-tensor/` (D015) |
 | Number formats, bit widths | `model/golden/` (golden model), `docs/guide/` |
 | MiniLM model parameters | `docs/hw/02 - Architecture.md`, `model/golden/README.md`, model card (cited as `hf2021minilmmodel`) |
 | Timing and resources of the whole system (PS + DMA + core) | `hw/synth/reports/system/` (built with `hw/bd/build_system.tcl`) |
-| Measured on the board (latency, bit-exact, cosine), comparison with the laptop CPU | `sw/results/*.json`, `sw/results/*.txt` (made by `sw/host/bench.py`, `rag_demo.py`, `console_setup.py`) |
+| Measured on the board (latency, bit-exact, cosine), comparison with the laptop CPU | `results/<date>-<topic>/` and their entries in `docs/research/data-log.md`; the generated tables read `results/2026-12-13-kv260-board/bench.json` (D012, board and i7-10750H laptop) and `results/2026-12-12-kv260-board/rag_process.json` (D002). `sw/results/` holds bring-up runs and is not a source of the report |
 | Numbers of other works | Exactly as the original paper publishes them, with the measurement conditions (table `tab:related-results`) |
 
-The measurement tables in chapter 6 are generated from `sw/results/` by `sw/host/report_tables.py`
+The measurement tables in chapter 6 are generated from `results/` by `sw/host/report_tables.py`
 into `docs/report/tables/`; do not edit those files by hand, and rerun the script after a new
 measurement. Laptop measurements vary between runs: quote only the current result file.
 

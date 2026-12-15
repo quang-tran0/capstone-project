@@ -51,6 +51,14 @@ nonlinear functions, which the authors report meets real-time latency targets fo
 four times lower power than \acp{cpu}.
 \Cref{tab:related} summarizes the works discussed above.
 
+This project uses neither the \ac{dpu} that AMD provides for its Kria boards through Vitis AI nor
+high-level synthesis. Its arithmetic must match a golden model bit
+for bit, with per-token and per-channel scales of the form $m\cdot2^{-n}$ chosen by the team, and
+its purpose is the design of the datapath itself; a hand-written \ac{rtl} design gives full control
+over both.\note{Confirm the reasons for choosing hand-written RTL over the Vitis AI DPU and over
+HLS, and add any the team had; do not add claims about what the DPU supports without a checked
+AMD source.}
+
 \begin{table}[H]
   \centering
   \caption{Comparison with related transformer accelerators on FPGA}
@@ -70,6 +78,8 @@ four times lower power than \acp{cpu}.
       4-bit weights, 8-bit activations; classification\\
     Li and Chen~\cite{li2025kv260} & KV260 & $Q$, $K$, $V$ projections of DistilBERT & Quantized
       tiled \acs{gemm}; classification\\
+    NPE~\cite{khan2021npe} & Zynq Z-7100 & Whole BERT model, as a programmable overlay & Matrix-multiply
+      unit and vector unit for the nonlinear functions; 8- or 16-bit\\
     \textbf{This work} & KV260 & All six matrix products of every layer; other operators on the
       \acs{ps} & INT8 with per-token and per-channel scales, bit-exact with a golden model; multilingual
       sentence embedding for \acs{rag}\\
@@ -104,30 +114,35 @@ side by side.
       of DistilBERT\@; INT8 with a fixed scale; $32\times32$ \acs{mac} array, 1\,040 of 1\,248
       \acs{dsp} slices & $768\times3072$ product in \SI{9.67}{\milli\second}, 7.0 times faster
       than PyTorch on the Cortex-A53; about 2 times end to end\\
+    NPE~\cite{khan2021npe} & Zynq Z-7100, \SI{200}{\mega\hertz} & BERT\@; 8- or 16-bit matrix
+      multiply; 1\,994 to 2\,019 of 2\,020 \acs{dsp} slices & Under \SI{10}{\milli\second} at
+      sequence length 64 (8-bit); about \SI{20}{\watt}\\
     Feretzakis and Papaspyridis~\cite{feretzakis2026npu} & Raspberry Pi 5 with a Hailo-8L
       \acs{npu} & all-MiniLM-L6-v2 (6 layers) sentence embeddings, windows of up to 128 tokens,
       batch 1; INT8 & \SI{14.3}{\milli\second} per embedding (median); cosine with float32:
       median 0.917, minimum 0.769\\
     This work & KV260, \SI{200}{\mega\hertz}, bare metal & \modelname{} (12 layers), up to 128
       tokens, batch 1; INT8 with per-token and per-channel scales; 304 \acs{dsp} slices &
-      \SI{390}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} at 127 tokens;
-      \SI{3.90}{\watt} for the K26 module (INA260 sensor) at 128 tokens; embeddings bit-exact
+      \SI{391}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs{pl} at 128 tokens;
+      \SI{3.90}{\watt} for the K26 module (INA260 sensor); embeddings bit-exact
       with the golden model\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 Three points stand out. First, the two \ac{fpga} designs that report the latency of a whole
-BERT model, FQ-BERT and NPE, use far larger devices and most of their \ac{dsp} slices. FQ-BERT
+BERT model, FQ-BERT and NPE, use larger devices (2\,520 and 2\,020 \ac{dsp} slices, against
+1\,248) and most of their \ac{dsp} slices. FQ-BERT
 also runs the nonlinear operators in the \ac{fpga}. This project, in contrast, uses a quarter of
 the \ac{dsp} slices of a smaller device and leaves those operators to one core of the \ac{ps},
 which is where most of its latency goes. Second, the closest work on the same board accelerates
 only three of the products of one model. Its gain end to end is much smaller than for the products
 alone, the same effect that makes the software on the \ac{ps} the bottleneck here. Third, an edge
 \ac{npu} running sentence embeddings in INT8 deviates noticeably from the float32 model, with a
-median cosine of 0.917. The per-token and per-channel scales of this project keep the embeddings
-much closer: a mean cosine of 0.9994 on public benchmarks, and at least 0.995 on the 79 sentences
-measured on the board (\cref{sec:eval-accuracy}).
+median cosine of 0.917. Its model, toolchain and statistic differ from those of this project, so
+the two figures are not directly comparable. Within this project, the comparison is direct: on the
+same benchmark sentences, the per-token and per-channel scales raise the mean cosine with float32
+from 0.9745, with one scale per tensor, to 0.9994 (\cref{sec:eval-bench}).
 
 \paragraph{Hardware for retrieval.} Chameleon~\cite{jiang2024chameleon} accelerates the vector
 search of a \ac{rag} system on \acp{fpga}, while the language model runs on \acp{gpu}. It speeds up

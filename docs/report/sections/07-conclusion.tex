@@ -26,9 +26,9 @@ operators. The work makes the following contributions.
         of the golden model in C, the tokenizer of the model, and a console that answers questions
         against a document stored on the board.
   \item Measurements on the board. Every embedding computed on the board is bit-exact with the
-        golden model on all sentences tested. A sentence of 127 tokens takes
-        \SI{390}{\milli\second}, of which \SI{72}{\milli\second} in the \ac{pl}, within the targets of \SI{500}{\milli\second}
-        and \SI{100}{\milli\second}; the \ac{pl} executes the matrix products about 100 times
+        golden model on all sentences tested. A sentence of 128 tokens, the input limit, takes
+        \SI{391}{\milli\second}, of which \SI{72}{\milli\second} in the \ac{pl}, within the targets
+        of \SI{500}{\milli\second} and \SI{100}{\milli\second}; the \ac{pl} executes the matrix products about 100 times
         faster than one Cortex-A53 core. On two public multilingual benchmarks, the integer
         arithmetic scores within 0.12 points of the float32 model; on the similarity benchmark it
         stays closer to float32 than two common INT8 libraries.
@@ -43,10 +43,11 @@ The results above are subject to the following limitations.
         host PC, which takes about three and a half minutes each time the board is powered on,
         mostly to write the \SI{126}{\mega\byte} model image.
   \item \textbf{The \ac{ps} bounds the latency.} The integer operators run on a single Cortex-A53
-        core in scalar C and take \SIrange{68}{82}{\percent} of the time of a sentence, while the
+        core in scalar C and take \SIrange{69}{82}{\percent} of the time of a sentence of 16 tokens
+        or more, while the
         \ac{cpu} waits during every \ac{gemm} job.
-  \item \textbf{Accuracy of long sentences.} Requirement Q6 asks for a cosine of at least 0.998
-        with the float32 model. It holds for \SI{99.7}{\percent} of the \num{18506} sentences of
+  \item \textbf{Accuracy of long sentences.} The accuracy target asks for a cosine of at least
+        0.998 with the float32 model. It holds for \SI{99.7}{\percent} of the \num{18506} sentences of
         two public benchmarks, but these sentences are short. Of the 79 sentences run on the board,
         21 reach only 0.995 to 0.998, most of them longer than 80 tokens, although the retrieval
         ranking is unaffected (\cref{sec:eval-accuracy}). Long sentences are therefore the weak
@@ -60,8 +61,6 @@ The results above are subject to the following limitations.
   \item \textbf{Tokenizer.} The tokenizer approximates the Unicode grapheme clusters (no Hangul
         syllable or prepend rules). It is identical to the reference on the 207 texts tested, but
         not proven for every script.
-  \item \textbf{Unit tests of the \ac{pe}.} The dedicated tests of the \ac{pe} (T01 to T05) are still
-        in progress, although the \ac{pe} is exercised by every test of the blocks that contain it.
   \item \textbf{Tile overhead.} Filling and draining the array cost 49 cycles per tile, so the
         array reaches only part of its peak throughput (\cref{sec:eval-performance}).
 \end{itemize}
@@ -105,13 +104,13 @@ are to be confirmed on the board.
     6 & Nonlinear operators in the \ac{pl} & The stretch goal of the project: softmax, LayerNorm,
         \ac{gelu} and quantization, which use only integer operations and lookup tables, moved into
         the \ac{pl} next to the \ac{gemm} engine, so that whole layers run without the \ac{ps}.\\
-    7 & Evaluation & The fixed set of 100 sentences of Q6, and the error of long sentences: locate in
+    7 & Evaluation & The error of long sentences: locate in
         the golden model the operator whose error grows with length (candidates are the softmax
         probabilities in INT8 and the quantization of long rows) and widen it; retrieval quality on a larger document
         collection; power of the board with the operators in the \ac{pl}; a baseline of the same model under Linux on
         the Cortex-A53 cores of the KV260 itself, for a comparison on the same silicon.\\
-    8 & Verification & The unit tests of the \ac{pe}; a UVM bench of the TPU top with sequences and
-        a scoreboard on top of the AXI agents already written.\\
+    8 & Verification & A UVM bench of the TPU top with sequences and a scoreboard on top of the AXI
+        agents already written.\\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -130,10 +129,11 @@ the \ac{pl} and is undertaken only once the software has shown how much time is 
     \toprule
     \textbf{Milestone} & \textbf{Packages} & \textbf{Outcome}\\
     \midrule
-    M1 & 1, 7 (Q6 set) & Stand-alone demonstrator; accuracy requirement checked on 100 sentences.\\
+    M1 & 1            & Stand-alone demonstrator.\\
     M2 & 2, 3         & Faster software on the \ac{ps}; latency of the benchmark sentences measured again.\\
     M3 & 4, 5, 8      & decision on Linux; overlapping tiles; completed verification.\\
-    M4 & 6, 7         & Nonlinear operators in the \ac{pl}; final evaluation including power.\\
+    M4 & 6, 7         & Nonlinear operators in the \ac{pl}; error of long sentences located and
+                        reduced; final evaluation including power.\\
     \bottomrule
   \end{tabularx}
 \end{table}

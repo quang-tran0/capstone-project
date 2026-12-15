@@ -25,6 +25,7 @@ and set the old one's status to `Superseded by NNNN`.
 | [0009](0009-hide-local-paths-on-commit.md) | A pre-commit hook (`.githooks/pre-commit`, enabled by `make`) replaces this machine's checkout path by `<repo>` and home folder by `~` in every committed text file | Accepted |
 | [0010](0010-q7-bare-metal-pynq-open.md) | Requirement Q7 is bare-metal C on the Cortex-A53; PYNQ is not a requirement of this phase; Linux/PYNQ in phase 2 still to be decided | Accepted (phase 2 open) |
 | [0011](0011-report-focus-on-accelerator.md) | The report is about the accelerator: other parts (PS software, RAG demo, host tools, CPU/GPU comparisons) are reported but briefly; no duplicate charts and tables; only common chart types | Accepted |
+| [0012](0012-accuracy-target-on-public-benchmarks.md) | Q6 (cosine ≥ 0.998) is measured on public benchmarks and on the board sentences, not on a fixed set of 100 sentences; threshold unchanged | Accepted |
 
 Add a row here in the same commit as the new record.
 

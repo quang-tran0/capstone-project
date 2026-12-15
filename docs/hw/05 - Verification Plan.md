@@ -17,13 +17,13 @@ Verification is organized in four levels, from single blocks to whole sentences 
 - **Block level.** Self-checking SystemVerilog tests in `hw/testcases/<block>/`, each with a reference model written in SystemVerilog, run on one common testbench `hw/tb/testbench.sv` that instantiates the blocks and selects the test with `+TESTNAME`. Directed tests cover every requirement ID; they are followed by long random runs with random stalls, resets and clears, at several block sizes.
 - **Reference level.** `gemm_job` in `model/golden` computes Eq. (job) from exactly the job fields and reproduces every `Linear`, score and context output of the golden model bit for bit on real tensors (T09, `model/golden/check_gemm_job.py`).
 - **Datapath level.** `gemm_tile` and above read input and expected-output vectors exported from the NumPy model (`hw/testcases/<block>/vectors/`) and compare every output word (figure "Golden-vector testbench for `gemm_tile` and above").
-- **System level.** Software on the PS runs whole sentences through the accelerator and compares the final embeddings of a fixed set of 100 sentences with the NumPy model (bit-exact, Q5) and with PyTorch (cosine $\ge 0.998$, Q6; minimum and mean reported).
+- **System level.** Software on the PS runs whole sentences through the accelerator and compares the final embeddings with the NumPy model (bit-exact, Q5) and with PyTorch (cosine $\ge 0.998$, Q6; minimum and mean reported). Q6 is measured on public multilingual benchmarks (golden model on the PC, which the board reproduces bit for bit) and on the sentences run on the board (decision 0012); there is no separate fixed set of 100 sentences.
 
 > Figure omitted (Golden-vector testbench for `gemm_tile` and above); the TikZ source is in git history (`docs/draft/figures/`).
 
 ## Simulators
 
-The tests run on QuestaSim through the Makefile in `hw/sim/`; Vivado xsim is used to inspect waveforms. Table "Simulation flows (`hw/sim/Makefile`)" lists the available flows.
+The tests run on QuestaSim through the Makefile in `hw/sim/`, or on Vivado xsim with `hw/sim/xsim_regress.sh`, which runs the whole regression list the same way (needed where the local QuestaSim cannot compile the RTL, such as 10.2c); Vivado xsim is also used to inspect waveforms. Table "Simulation flows (`hw/sim/Makefile`)" lists the available flows.
 
 **Table: Simulation flows (`hw/sim/Makefile`)**
 
@@ -32,19 +32,20 @@ The tests run on QuestaSim through the Makefile in `hw/sim/`; Vivado xsim is use
 | `make regress` | QuestaSim | Every entry of `hw/sim/regress.list` (test, number of random seeds, block sizes); report in `hw/sim/regress.rpt` |
 | `make all TESTNAME=<test>` | QuestaSim | One test; `SEED`, `RUNARG` (e.g. `-gSA_ROWS=3`), `WAVE=1` |
 | `xsim_wave.sh <test>` | Vivado xsim | One test with its waveform |
+| `bash hw/sim/xsim_regress.sh "$(pwd)" <report>` | Vivado xsim | Every entry of `hw/sim/regress.list`, same pass rule as `make run` (from the repo root, Git Bash or Linux) |
 
 ## Test Plan
 
-Table "Test plan" lists every test with the block it targets, the requirements it covers and its current status. All tests in simulation pass; the PE-level tests T01 to T05 are still being completed, and the board test T17 awaits the integration on the KV260. {
+Table "Test plan" lists every test with the block it targets, the requirements it covers and its current status. All tests in simulation pass (last complete run: `results/2026-12-15-regression-xsim/`); the board test T17 passes its bit-exact part and partly its cosine part (long sentences). {
 
 | ID | Block | Test | Description | Status |
 | --- | --- | --- | --- | --- |
 | **ID** | **Block** | **Test** | **Description** | **Status** |
-| T01 | `pe` | reset | R1, R7: reset during accumulate and clear. | in progress |
-| T02 | `pe` | mac | R2, R8: directed MACs, extreme pairs $-128$, $127$. | in progress |
-| T03 | `pe` | stall | R3–R5: hold on `step_en` = 0 and on invalid operands. | in progress |
-| T04 | `pe` | clear | R6: clear during stall, clear with a valid MAC. | in progress |
-| T05 | `pe` | overflow | R9: wrap past $2^{31}$. | in progress |
+| T01 | `pe` | reset | R1, R7: reset during accumulate and clear. | passed |
+| T02 | `pe` | mac | R2, R8: directed MACs, extreme pairs $-128$, $127$. | passed |
+| T03 | `pe` | stall | R3–R5: hold on `step_en` = 0 and on invalid operands. | passed |
+| T04 | `pe` | clear | R6: clear during stall, clear with a valid MAC. | passed |
+| T05 | `pe` | overflow | R9: wrap past $2^{31}$. | passed |
 | T06 | `systolic_array` | matmul | Random $A$, $B$, valid bubbles and stalls, compared with a matrix product. | done |
 | T07 | `systolic_array` | clear | New tile with `acc_clear` only. | done |
 | T08 | `sync_fifo` | fifo | FI1–FI7: reset with pending requests, read on empty (no bypass), write when full, read and write while full, pointer wrap, random with periodic reset. | done |

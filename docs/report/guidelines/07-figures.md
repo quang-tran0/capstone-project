@@ -146,6 +146,14 @@ From the IEEE author graphics guidelines and the usual practice of IC / FPGA acc
 27. **Dataflow edges carry shapes**: in a model or software flow, each edge gives the shape of
     the tensor on it ($L\times384$, $12\times L\times L$), as ML accelerator papers do.
 
+28. **Overview figures show the hardware, not the tool flow** (team decision, 2026-12-15): the
+    system figure draws the PS and the PL; the host PC appears only as the link that loads the
+    board, and the host tools (golden model, image builder, measurements) are described in the
+    text. The steps of a flow the text lists are numbered on the figure with `\stepno{n}`
+    (`figstyle.tex`), placed on a free stretch next to the block or arrow of that step, and the
+    marker is in the legend. Field and address widths that only a block figure needs stay in
+    that block figure.
+
 ## Style
 
 - Units: `x=1mm, y=1mm`. Shared colours and styles (`blk`, `mem`, `vc`, `planned`, `sig`, `lbl`,
@@ -226,3 +234,4 @@ Each entry: date, figure, what was asked, the rule it produced.
 | 2026-12-14 | `acc_length`, `acc_bench`, `acc_pairs`, `res_util`, `roofline`, `power_profile`, `rep_latency` (Ch. 6) | "Several kinds of charts, splitting the data to analyse and compare it, like the sample report." Seven two-panel charts from `plot_results.py`. Writing the text from the data found two wrong statements in Ch. 6: the board latency does not repeat "within 0.1 ms" (up to 0.38 ms), and the power monitor was not read "about every 10 ms" (10 to 30 ms, median 17). Legends covering bars moved below the panels. | Charts |
 | 2026-12-14 | Ch. 6 charts | "Plot common, easy charts; no unusual charts to show off." The CDF of the STS pairs became a bar chart of the share of sentences at 0.998 (Q6); the roofline became bar charts of the six jobs of a layer (rate, GOPS/W); the box plots of repeatability and the power trace were removed, their result kept as one sentence. | Charts |
 | 2026-12-14 | Ch. 6 charts | "Are there too many charts?" Yes: 8 charts in about 20 pages, three of them repeating a table of the same section (benchmark scores, resources, jobs of a layer) and one not about the accelerator (laptop CPU/GPU). Those four were removed; chapter 6 keeps four charts (accuracy against length, latency against length, synthetic jobs, time per step), each showing what no table shows. `perf_host.tex` stays in the repository for the Vietnamese copy. | Charts |
+| 2026-12-15 | `system_architecture` (Fig. 4.1, redrawn) | Review before the defense: the figure was dense and mixed the host tool flow with the hardware. Host band replaced by one Host PC box; steps 1-4 of one job numbered on the figure (`\stepno`), matching "Path of one job"; internal field and address widths (1147, 1136, 432, 11, 14) left to the chapter 5 figures; the space gained between the DMA and the TPU top holds the stream label. First render: step 1 label on the PS border, `cmd` against the GEMM Tile border, step 3 touching Skew Buffer A; fixed by moving SmartConnect 1:2 down 4 mm, centring `cmd` in its gap and putting step 3 next to the array. | 9, 15, 28 |

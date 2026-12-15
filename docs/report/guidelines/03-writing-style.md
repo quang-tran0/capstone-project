@@ -71,6 +71,16 @@ outside the team gets its point on the first reading.
   public artifacts (a Hugging Face dataset, the published ONNX model) are allowed, preferably as
   citations. (Team decision, 2026-12-14.)
 
+## Requirements and tests are named, not coded (team decision, 2026-12-14)
+
+Write "the latency targets", not "Q8". In the body, a requirement is called by its name in
+`tab:requirements` (Model, Input size, Platform and clock, Hardware/software split, Bit-exactness,
+Accuracy, Processor software, Latency, Schedule), and in a sentence as "the accuracy target", "the
+bit-exactness requirement", and so on. Test identifiers (T01–T19) and block requirement
+identifiers (R1, GT4) appear only in the test plan appendix. Reason: none of the sample reports
+codes its requirements; codes read like an internal specification. The specs in `docs/hw/` keep
+their codes.
+
 ## Consistent terms
 
 Use exactly one name throughout the report:

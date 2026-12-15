@@ -18,11 +18,12 @@ elements followed by sixteen rescale units, with on-chip UltraRAM buffers. The p
 runs tokenization, quantization and the nonlinear operators as bare-metal C on one Cortex-A53 core.
 After place and route, the core meets its \SI{200}{\mega\hertz} target and uses \SI{12.0}{\percent}
 of the LUTs, \SI{24.4}{\percent} of the DSP slices and \SI{12.5}{\percent} of the UltraRAM blocks.
-On the board, the complete model runs bit-exactly with the golden model. A sentence of 127 tokens
-takes \SI{390}{\milli\second} end to end, of which \SI{72}{\milli\second} in the programmable
-logic, within the targets of \SI{500}{\milli\second} and \SI{100}{\milli\second}; the matrix
-products run about 100 times faster than on a Cortex-A53 core. The K26 module draws \SI{3.9}{\watt}, or
-\SI{1.5}{\joule} per sentence of 128 tokens against \SI{27}{\joule} without the accelerator. The
+On the board, the complete model runs bit-exactly with the golden model. A sentence of 128 tokens,
+the input limit, takes \SI{391}{\milli\second} end to end, of which \SI{72}{\milli\second} in the
+programmable logic, within the targets of \SI{500}{\milli\second} and \SI{100}{\milli\second};
+the matrix products run about 100 times faster than on a Cortex-A53 core. The K26 module draws
+\SI{3.9}{\watt}, or \SI{1.5}{\joule} per sentence against \SI{27}{\joule} without the
+accelerator. The
 processor operators now dominate the latency and are the first target of the second phase.
 
 \vspace{1em}

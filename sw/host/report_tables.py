@@ -1,11 +1,13 @@
-"""LaTeX tables of the report (docs/report/tables/) from the measurement files in sw/results/.
+"""LaTeX tables of the report (docs/report/tables/) from the measurement runs in results/.
 
     python sw/host/report_tables.py
 
 Every number of the measured-performance tables comes from these files, so the report and the
-measurements cannot drift apart:
-    sw/results/bench.json         sw/host/bench.py --json        latency, board vs laptop
-    sw/results/rag_process.json   sw/host/rag_demo.py --json     retrieval on the board, accuracy
+measurements cannot drift apart (entries of docs/research/data-log.md):
+    results/2026-12-13-kv260-board/bench.json        D012  sw/host/bench.py --json
+        latency of six sentences on the board and on the i7-10750H laptop (1 and 6 threads)
+    results/2026-12-12-kv260-board/rag_process.json  D002  sw/host/rag_demo.py --json
+        retrieval on the board (76 chunks, 3 queries), accuracy against the golden model and fp32
 """
 
 import json
@@ -14,7 +16,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-RES = ROOT / "sw/results"
+BENCH = ROOT / "results/2026-12-13-kv260-board/bench.json"  # D012
+RAG = ROOT / "results/2026-12-12-kv260-board/rag_process.json"  # D002
 OUT = ROOT / "docs/report/tables"
 TIMES = [
     "total",
@@ -104,9 +107,9 @@ def rag(d):
 
 
 def main():
-    b = json.loads((RES / "bench.json").read_text())
+    b = json.loads(BENCH.read_text(encoding="utf-8"))
     latency(b)
-    d = json.loads((RES / "rag_process.json").read_text())
+    d = json.loads(RAG.read_text(encoding="utf-8"))
     rag(d)
     longest = max(d["chunk_results"], key=lambda r: r["tokens"])
     breakdown(longest, "breakdown-long.tex")

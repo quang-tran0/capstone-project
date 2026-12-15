@@ -141,7 +141,7 @@ for ct in 0 .. NT-1:   # B tile ct in b_tile_buffer, tile ct+1 prefetched
     acc_clear; K steps; 30 flush steps; drain 16 rows -> rescale -> out
 ```
 
-**Why this order.** With this order, the activation matrix $A$, which is small, is held on chip for the whole job, and each weight tile of $B$ is used once and discarded. Every weight byte is therefore read from DDR exactly once per job, or 21.48 MB per sentence independently of $L$. The opposite order would re-read the weights once per row tile and require 3.2 GB/s of weight traffic, which is the whole bandwidth of the HP port.
+**Why this order.** With this order, the activation matrix $A$, which is small, is held on chip for the whole job, and each weight tile of $B$ is used once and discarded. Every weight byte is therefore read from DDR exactly once per job, or 21.48 MB per sentence independently of $L$. The opposite order would re-read the weights once per row tile: at $L = 128$ ($MT = 8$), 8 × 21.48 ≈ 172 MB per sentence, and each tile would need one 16-byte weight beat per cycle of computation, 16 B × 200 MHz = 3.2 GB/s, the whole bandwidth of the 128-bit input stream.
 
 **Cost of one tile.** One output tile takes $K + 49$ cycles, as broken down in table "Cycles of one output tile". This figure is measured on the RTL of the GEMM Tile (table "GEMM Tile sequencer phases, no stalls"). Only the $K$ streaming cycles perform useful work; the other 49 cycles are a fixed overhead per tile, which is why short products such as the attention scores use the array less efficiently.
 

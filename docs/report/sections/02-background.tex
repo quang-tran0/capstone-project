@@ -33,9 +33,10 @@ MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation
 \cite{reimers2020multilingual}. A sentence is processed in four stages:
 
 \begin{enumerate}
-  \item \textbf{Embedding.} The sentence is split into tokens, and each token is mapped to a vector
-        of the hidden size by an embedding table; position and token-type embeddings are added, and
-        the result is normalized by LayerNorm~\cite{ba2016layernorm}.
+  \item \textbf{Embedding.} A tokenizer splits the sentence into \emph{tokens}: words or pieces of
+        words taken from a fixed vocabulary, plus a start and an end token. Each token is mapped to
+        a vector of the hidden size by an embedding table; position and token-type embeddings are
+        added, and the result is normalized by LayerNorm~\cite{ba2016layernorm}.
   \item \textbf{Self-attention.} In every encoder layer, each token vector is projected to a query,
         a key and a value ($Q$, $K$, $V$). For each of the 12 heads, the scores $QK^\top$ are
         scaled by $1/\sqrt{32}$, normalized by softmax into probabilities $P$, and used to mix the
@@ -47,6 +48,33 @@ MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation
   \item \textbf{Pooling.} After the last layer, the token vectors are averaged into one sentence
         embedding of 384 values.
 \end{enumerate}
+
+Besides the matrix products, the encoder uses four operators that act on one row or one element at
+a time. \Cref{tab:nonlinear} gives their definitions; all of them run on the processor in this
+project.
+
+\begin{table}[H]
+  \centering
+  \caption{Nonlinear and row-wise operators of the encoder}
+  \label{tab:nonlinear}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Operator} & \textbf{Definition} & \textbf{Role}\\
+    \midrule
+    Softmax~\cite{vaswani2017attention} & $p_j = e^{z_j} / \sum_k e^{z_k}$ &
+      Turns the scores of one query into probabilities that sum to 1.\\
+    LayerNorm~\cite{ba2016layernorm} & $y_i = \gamma_i (x_i - \mu)/\sigma + \beta_i$ &
+      Gives each token vector zero mean and unit variance ($\mu$, $\sigma$ over its 384
+      values), then a learned scale $\gamma$ and offset $\beta$.\\
+    \acs{gelu}~\cite{hendrycks2016gelu} & $x\,\Phi(x)$ &
+      Smooth activation of the \acs{ffn}; $\Phi$ is the cumulative distribution of the standard
+      normal law.\\
+    Mean pooling & $e = \frac{1}{L}\sum_{t} h_t$ &
+      Averages the $L$ output token vectors $h_t$ into the sentence embedding.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \Cref{tab:model} gives the dimensions of the model, as used throughout this report.
 
@@ -62,7 +90,7 @@ MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation
     Hidden size                 & $N$      & 384\\
     Attention heads, head size  & $H$, $D$ & 12, 32\\
     \acs{ffn} intermediate size & $F$      & 1536\\
-    Vocabulary                  & --       & 250\,037 tokens\\
+    Vocabulary (embedding rows) & --       & 250\,037 tokens\\
     Tokens per sentence         & $L$      & $\le 128$ (project limit)\\
     \bottomrule
   \end{tabular}
@@ -88,6 +116,14 @@ symmetric INT8 codes in $[-127, 127]$ and scales of the form
   \label{eq:scale}
 \end{equation}
 so that a real value $x$ is represented as $x \approx q \cdot S$ with an INT8 code $q$.
+
+\paragraph{Fixed-point values.}\label{sec:bg-fixed-point} Values that are not inputs of a matrix
+product, such as the residual stream and the outputs of LayerNorm, need more range and precision
+than INT8 gives. They are stored in \emph{fixed point}: an integer whose last $f$ bits are
+fractional, so that the raw integer $r$ stands for $r\cdot2^{-f}$. The wide values of this design
+are \qf{16} in 32 bits, with $f = 16$: the value 1.0 is stored as \num{65536}, and the step between
+two values is $2^{-16} \approx 1.5\times10^{-5}$. Because all wide values share this one format, a
+residual addition is a plain integer addition.
 
 \paragraph{Granularity of the scales.} A single scale for a whole tensor is simple but inaccurate
 for transformers, because a few channels of the activations carry values far larger than the

@@ -471,12 +471,14 @@ driven from a flip-flop.
 \end{figure}
 
 Placed and routed as a whole, the TPU top meets the \SI{200}{\mega\hertz} target with a \ac{wns}
-of \SI{0.610}{\nano\second} and uses 14\,002 \acp{lut}, 13\,067 \acp{ff}, 304 \ac{dsp} slices and
-8 \ac{uram} blocks (\cref{sec:eval-timing}).
+of \SI{0.610}{\nano\second} and uses 14\,002 \acp{lut}, 13\,067 \acp{ff} (without the 327
+registers of the out-of-context wrapper), 304 \ac{dsp} slices and 8 \ac{uram} blocks
+(\cref{sec:eval-timing}).
 
 \section{Software}\label{sec:impl-software}
 
-The software of this phase runs on the \ac{ps} without an operating system (Q7). It is a
+The software of this phase runs on the \ac{ps} without an operating system, as the
+processor-software requirement asks. It is a
 bare-metal program in C, the \emph{runner}, which is loaded over the \ac{jtag} port of the
 board. The runner executes the complete model: it computes every integer
 operator of the golden model on one Cortex-A53 core and sends every matrix product to the \ac{pl}
@@ -590,7 +592,8 @@ bit-exact.
 \subsection{Tokenizer and Question Console}\label{sec:impl-sw-console}
 
 To answer questions without a host, the runner also contains the tokenizer of the model, a
-SentencePiece Unigram model with 250\,002 pieces, written in C as the HuggingFace
+SentencePiece Unigram model with 250\,002 pieces (the remaining 35 rows of the 250\,037-row
+embedding table are never produced by the tokenizer), written in C as the HuggingFace
 \texttt{tokenizers} library executes it: Unicode normalization with the precompiled character map
 of the model, applied per grapheme cluster, splitting at white space, a Viterbi search over the
 piece scores, and the special tokens at both ends. On 207 texts, including Vietnamese in composed

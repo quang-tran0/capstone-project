@@ -1,69 +1,63 @@
-% End-to-end macro-datapath: host PC, PS and PL of the KV260, down to the registers, buffers,
-% multiplexers and buses of the TPU top. Used as fig:system in chapter 4.
+% System architecture: PS and PL of the KV260 down to the buffers, multiplexers and data buses of
+% the TPU top, with the host PC as the link that loads the board. Used as fig:system in chapter 4.
+% The numbers 1-4 mark the steps of one job, as listed under "Path of one job" in the text.
 % Facts: hw/bd/build_system.tcl (HPM0 32 bit, HP0 128 bit, DMA simple mode 128 bit, SmartConnects,
 % MMCM), hw/rtl/top/tpu_top.sv and its blocks (bus widths, URAM counts, FIFO depth, header/operand
 % split by the read tag, ping-pong banks, 4:1 beat select), hw/synth/reports/tpu_top (DSP).
-% Bus widths: cmd = K (11) + 16 x (m_row 20 + s_row 7 + m_col 7 + n_col 5 + bias 32) = 1147;
-% drain copy of the fields = 16 x 71 = 1136; row fields = 16 x 27 = 432; FIFO word = 16 x 32 + last.
+% Internal field widths (command 1147 bit, drain copy 1136, row fields 432, read addresses 11/14)
+% are left to the block figures of chapter 5.
 % Grid: columns \cA..\cE, rows \tA..\tD inside the TPU top (07-figures.md, rule 2). The two
 % address paths cross the B operand bus once, drawn with a bridge.
 \begin{tikzpicture}[x=1mm, y=1mm,
     b/.style={blk, font=\footnotesize, minimum width=22mm, minimum height=10mm, inner sep=1pt},
     bm/.style={b, fill=blkorange},
-    hb/.style={blk, font=\footnotesize, minimum width=28mm, minimum height=9mm, inner sep=1pt},
     ctl/.style={->, densely dotted},
     muxs/.style={draw, fill=white, line join=round},
     w/.style={font=\scriptsize, inner sep=0.8pt}]
   % ---------------- grid ----------------
   \def\cA{24} \def\cB{51} \def\cC{82} \def\cD{116} \def\cE{148}   % TPU columns
-  \def\tA{-91} \def\tB{-113} \def\tC{-137} \def\tD{-161}          % TPU rows
+  \def\tA{-78} \def\tB{-100} \def\tC{-124} \def\tD{-148}          % TPU rows
   \def\lane{134}                                                  % fields lane
 
-  % =============== host ===============
-  \draw[group] (1,0) rectangle (159,-17);
-  \node[grouplabel] at (2,-0.6) {Host PC (laptop)};
-  \node[hb]  (gold) at (27,-9.5)  {Golden Model\bdetail{NumPy, bit-exact}};
-  \node[hb]  (img)  at (61,-9.5)  {Image Builder\bdetail{INT8 weights, LUTs}};
-  \node[hb]  (acc)  at (96,-9.5)  {Board Access\bdetail{xsdb (JTAG), UART}};
-  \node[hb, fill=blkgreen] (meas) at (138,-9.5) {Measurements\bdetail{latency, bit-exact}};
-  \draw[->] (gold) -- (img);
-  \draw[->] (img) -- (acc);
-  \draw[->] (acc) -- (meas);
+  % =============== host: only the link that loads the board ===============
+  \node[b, minimum width=36mm, minimum height=8mm] (host) at (106,12)
+    {Host PC\bdetail{loads the board, reads the console}};
 
   % =============== PS ===============
-  \draw[group] (1,-21) rectangle (159,-43);
-  \node[grouplabel] at (2,-21.6) {PS: Zynq UltraScale+ (XCK26)};
-  \node[bm, minimum width=32mm] (ddr) at (27,-32) {DDR4 (4\,GB)\bdetail{model image, job buffers}};
-  \node[b, minimum width=36mm]  (cpu) at (106,-32) {Quad Cortex-A53\bdetail{core 0: bare-metal runner}};
-  \node[b, minimum width=22mm]  (gic) at (146,-32) {IRQ \& Clock\bdetail{\texttt{pl\_ps\_irq0}}};
+  \draw[group] (1,0) rectangle (159,-22);
+  \node[grouplabel] at (2,-0.6) {PS: Zynq UltraScale+ (XCK26)};
+  \node[bm, minimum width=32mm] (ddr) at (27,-11) {DDR4 (4\,GB)\bdetail{model image, job buffers}};
+  \node[b, minimum width=36mm]  (cpu) at (106,-11) {Quad Cortex-A53\bdetail{core 0: bare-metal runner}};
+  \node[b, minimum width=22mm]  (gic) at (146,-11) {IRQ \& Clock\bdetail{\texttt{pl\_ps\_irq0}}};
   \draw[<->] (ddr) -- node[w, above] {PS interconnect} (cpu);
-  \draw[<->] (acc.south -| cpu) -- node[w, right, pos=0.77] {JTAG, UART} (cpu);
+  \draw[<->] (host) -- node[w, right, pos=0.3] {JTAG, UART} (cpu);
 
   % =============== PL: system level ===============
-  \draw[group] (1,-47) rectangle (159,-186);
-  \node[grouplabel, anchor=south west] at (2,-185.6)
+  \draw[group] (1,-26) rectangle (159,-173);
+  \node[grouplabel, anchor=south west] at (2,-172.6)
     {PL: one 200\,MHz clock (MMCM, from \texttt{pl\_clk0} at 100\,MHz)};
   % data SmartConnect: 2:1, MM2S reads and S2MM writes -> HP0
-  \draw[muxs] (21,-59) -- (33,-59) -- (30,-51) -- (24,-51) -- cycle;
-  \node[w, anchor=west] at (34,-55) {SmartConnect 2:1};
-  \draw[<->] (27,-51) -- node[w, right, pos=0.79] {HP0 /128} (ddr.south);
+  \draw[muxs] (21,-38) -- (33,-38) -- (30,-30) -- (24,-30) -- cycle;
+  \node[w, anchor=west] at (34,-34) {SmartConnect 2:1};
+  \draw[<->] (27,-30) -- node[w, right, pos=0.79] {HP0 /128} (ddr.south);
   % AXI DMA
-  \node[b, minimum width=56mm] (dma) at (38,-68)
+  \node[b, minimum width=56mm] (dma) at (38,-47)
     {AXI DMA\bdetail{simple mode, MM2S + S2MM, 128 bit}};
-  \draw[<-] (24,-59) -- (24,-63);
-  \draw[->] (30,-59) -- (30,-63);
+  \draw[<-] (24,-38) -- (24,-42);
+  \draw[->] (30,-38) -- (30,-42);
   % control SmartConnect: HPM0 -> DMA registers and TPU registers
-  \node[b, minimum width=24mm, minimum height=7mm, font=\scriptsize] (ic) at (106,-55)
+  \node[b, minimum width=24mm, minimum height=7mm, font=\scriptsize] (ic) at (106,-38)
     {SmartConnect 1:2};
-  \draw[->] (cpu.south) -- node[w, right, pos=0.2] {HPM0 /32} (ic.north);
-  \draw[->] (ic.west) -- (58,-55) -- node[w, right, pos=0.5] {AXI4-Lite} (58,-63);
-  \draw[->] (ic.east) -- (\cE,-55) -- node[w, left, pos=0.42] {AXI4-Lite /32} (\cE,\tA+5);
+  \draw[->] (cpu.south) -- node[w, right, pos=0.74] {\stepno{1}\ HPM0 /32} (ic.north);
+  \draw[->] (ic.west) -- (58,-38) -- (58,-42);
+  \node[w, anchor=south west] at (58.5,-38) {AXI4-Lite};
+  \draw[->] (ic.east) -- (\cE,-38) -- node[w, left, pos=0.5] {AXI4-Lite /32} (\cE,\tA+5);
   % interrupt (wired; the runner polls STATUS)
-  \draw[ctl] (\cE+6,\tA+5) -- node[w, left, pos=0.5] {irq} (\cE+6,-37);
+  \draw[ctl] (\cE+6,\tA+5) -- node[w, left, pos=0.5] {irq} (\cE+6,-16);
 
   % =============== TPU top ===============
-  \draw[rounded corners=4pt, thick] (5,-77) rectangle (157,-178);
-  \node[anchor=south west, font=\footnotesize\bfseries] at (6,-177.6) {TPU Top};
+  \draw[rounded corners=4pt, thick] (5,-64) rectangle (157,-165);
+  \node[anchor=south west, font=\footnotesize\bfseries] at (6,-164.6) {TPU Top};
 
   % ---- row A: parser, row table, controller, sequencer, registers ----
   \node[b, minimum width=20mm]  (load) at (\cA,\tA) {GEMM Loader\bdetail{stream parser}};
@@ -94,24 +88,25 @@
   % ---- row D: beat select, output FIFO, rescale, drain ----
   \draw[muxs] (\cA-4,\tD+3) -- (\cA+4,\tD+6) -- (\cA+4,\tD-6) -- (\cA-4,\tD-3) -- cycle;
   \node[w] at (\cA,\tD) {4:1};
-  \node[font=\footnotesize, anchor=south] at (\cA,\tD+6.6) {Output Packer};
+  \node[font=\footnotesize, anchor=south] at (\cA,\tD+6.6) {\stepno{4}\ Output Packer};
   \node[bm, minimum width=18mm] (fifo) at (\cB,\tD) {Output FIFO\bdetail{16$\times$513}};
   \node[b]  (resc) at (\cC,\tD) {Rescale $\times$16\bdetail{7 stages, 48 DSP}};
   \node[b]  (drn)  at (\cD,\tD) {Array Drain\bdetail{one row per cycle}};
 
   % ---- GEMM tile outline (L shape: sequencer, skews, array, drain, rescale) ----
-  \draw[dashed, rounded corners=4pt] (103,-84) -- (137,-84) -- (137,-172.5) -- (69.5,-172.5)
-    -- (69.5,-127.5) -- (103,-127.5) -- cycle;
-  \node[grouplabel] at (70,-128) {GEMM Tile};
+  \draw[dashed, rounded corners=4pt] (103,-71) -- (137,-71) -- (137,-159.5) -- (69.5,-159.5)
+    -- (69.5,-114.5) -- (103,-114.5) -- cycle;
+  \node[grouplabel] at (70,-115) {GEMM Tile};
+  \node at (109,-110) {\stepno{3}};
 
   % ---- input stream ----
-  \draw[->] (\cA-5,-73) -- (\cA-5,\tA+5);
-  \node[w, anchor=east] at (\cA-6,-83) {AXIS in /128};
+  \draw[->] (\cA-5,-52) -- (\cA-5,\tA+5);
+  \node[w, anchor=west] at (\cA-4,-58) {\stepno{2}\ AXIS in /128};
   % loader -> row table, B tile buffer, A buffer
   \draw[->] (load) -- node[w, above] {/512} (rtab);
   \draw[->] (load) -- node[w, left] {/128} (bbuf);
   \draw[->] (load.west) -- (9,\tA) -- (9,\tC) -- (abuf.west);
-  \node[w, anchor=west] at (9.5,-125) {/128};
+  \node[w, anchor=west] at (9.5,-112) {/128};
   % B read: two banks -> bank select -> header / operand split
   \draw[->] (bbuf.east |- 0,\tB+3) -- (\cB-4,\tB+3);
   \draw[->] (bbuf.east |- 0,\tB-3) -- (\cB-4,\tB-3);
@@ -129,48 +124,47 @@
   \draw[->] (resc) -- (fifo);
   \node[w, above] at (64.75,\tD) {/512};
   \draw[->] (fifo) -- node[w, above] {/513} (\cA+4,\tD);
-  \draw[->] (\cA-4,\tD) -- (3,\tD) -- (3,-68) -- (dma.west);
+  \draw[->] (\cA-4,\tD) -- (3,\tD) -- (3,-47) -- (dma.west);
   \node[w, anchor=north, align=center] at (13,\tD-1) {AXIS out\\/128};
 
   % ---- control and fields ----
   % row fields and tile commands
-  \draw[->] (rtab) -- node[w, above] {/432} (ctrl);
-  \draw[->] (ctrl) -- node[w, above] {/1147} node[w, below] {cmd} (seq);
+  \draw[->] (rtab) -- (ctrl);
+  \draw[->] (ctrl) -- node[w, above, pos=0.42] {cmd} (seq);
   % drain copy of the fields to the rescale units
-  \draw[->] (seq.east) -- (\lane,\tA) -- (\lane,-169.5) -- node[w, above, pos=0.7] {fields /1136}
-    (\cC,-169.5) -- (resc.south);
+  \draw[->] (seq.east) -- (\lane,\tA) -- (\lane,-156.5) -- node[w, above, pos=0.7] {fields}
+    (\cC,-156.5) -- (resc.south);
   % sequencer -> skew B, array (step enable, clear)
   \draw[ctl] (seq) -- node[w, right, align=left] {\texttt{step\_en},\\\texttt{acc\_clear}} (skb);
   % read addresses: one trunk, branch to B, bridge over the B operand bus, branch to A
-  \draw[ctl] (76,\tA-5) -- (76,-102) -- (\cA+6,-102) -- node[w, right, pos=0.4] {/11}
-    (\cA+6,\tB+5);
-  \fill (76,-102) circle (0.6);
-  \draw[densely dotted] (76,-102) -- (76,\tB+2) arc[start angle=90, end angle=270, radius=2]
-    -- (76,-124) -- (\cA+6,-124);
-  \draw[ctl] (\cA+6,-124) -- node[w, right, pos=0.4] {/14} (\cA+6,\tC+5);
-  \node[w, anchor=south] at (\cB,-102) {read address};
+  \draw[ctl] (76,\tA-5) -- (76,-89) -- (\cA+6,-89) -- (\cA+6,\tB+5);
+  \fill (76,-89) circle (0.6);
+  \draw[densely dotted] (76,-89) -- (76,\tB+2) arc[start angle=90, end angle=270, radius=2]
+    -- (76,-111) -- (\cA+6,-111);
+  \draw[ctl] (\cA+6,-111) -- (\cA+6,\tC+5);
+  \node[w, anchor=south] at (\cB,-89) {read address};
   % registers -> loader, controller (start, dimensions; busy, done back)
-  \draw[ctl] (\cE-6,\tA+5) -- (\cE-6,-81) -- (\cA+6,-81) -- (\cA+6,\tA+5);
-  \draw[ctl] (\cC,-81) -- (\cC,\tA+5);
-  \fill (\cC,-81) circle (0.6);
-  \node[w, anchor=south] at (116,-81) {start, dimensions; busy, done};
+  \draw[ctl] (\cE-6,\tA+5) -- (\cE-6,-68) -- (\cA+6,-68) -- (\cA+6,\tA+5);
+  \draw[ctl] (\cC,-68) -- (\cC,\tA+5);
+  \fill (\cC,-68) circle (0.6);
+  \node[w, anchor=south] at (116,-68) {start, dimensions; busy, done};
   % registers -> output packer (start, dimensions; overflow back)
-  \draw[ctl] (regs.south) -- (\cE,-175) -- (\cA,-175) -- (\cA,\tD-4.5);
+  \draw[ctl] (regs.south) -- (\cE,-162) -- (\cA,-162) -- (\cA,\tD-4.5);
 
   % =============== legend ===============
-  \begin{scope}[shift={(1,-190)},
+  \begin{scope}[shift={(1,-177)},
       every node/.append style={text height=1.5ex, text depth=0.25ex}]
     \draw[fill=blkblue] (0,0) rectangle ++(6,-4);
     \node[lbl, anchor=west] at (7,-2) {logic};
     \draw[fill=blkorange] (20,0) rectangle ++(6,-4);
     \node[lbl, anchor=west] at (27,-2) {memory};
-    \draw[fill=blkgreen] (44,0) rectangle ++(6,-4);
-    \node[lbl, anchor=west] at (51,-2) {verification};
-    \draw[muxs] (73,0) -- (79,-1) -- (79,-3) -- (73,-4) -- cycle;
-    \node[lbl, anchor=west] at (80,-2) {(de)multiplexer};
-    \draw[->] (106,-2) -- ++(8,0);
-    \node[lbl, anchor=west] at (115,-2) {data /bits};
-    \draw[->, densely dotted] (134,-2) -- ++(8,0);
-    \node[lbl, anchor=west] at (143,-2) {control};
+    \draw[muxs] (46,0) -- (52,-1) -- (52,-3) -- (46,-4) -- cycle;
+    \node[lbl, anchor=west] at (53,-2) {(de)multiplexer};
+    \draw[->] (80,-2) -- ++(8,0);
+    \node[lbl, anchor=west] at (89,-2) {data /bits};
+    \draw[->, densely dotted] (108,-2) -- ++(8,0);
+    \node[lbl, anchor=west] at (117,-2) {control};
+    \node[anchor=west, inner sep=0pt] at (134,-2) {\stepno{1}};
+    \node[lbl, anchor=west] at (138.5,-2) {step of a job};
   \end{scope}
 \end{tikzpicture}

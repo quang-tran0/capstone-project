@@ -50,6 +50,9 @@
 % IEEE Std 91 / IEC 60617-12); logic stays blue, memories orange.
 \definecolor{regfill}{gray}{0.86}          % flip-flop registers
 \newcommand*{\bdetail}[1]{\\[-0.4ex]{\scriptsize\color{black!65}#1}}  % second, detail line of a box
+% step number of a flow, a white digit in a dark disc (the steps of one job in fig:system)
+\newcommand*{\stepno}[1]{\tikz[baseline=(sn.base)]\node[circle, fill=black!80, text=white,  % chktex 36
+  font=\scriptsize\bfseries, inner sep=0pt, minimum size=3.6mm] (sn) {#1};}
 \tikzset{
   % clock triangle on the bottom edge of the node it is used in, centred by default
   % clk mark=<x shift> moves it off the centre when a wire leaves the middle of that edge
