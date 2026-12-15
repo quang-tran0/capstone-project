@@ -1,0 +1,3 @@
+Enter query (or press Enter to use default): Enter passages, one per line; an empty line finishes (empty first line uses defaults):
+> Ranking identical: False; max abs score error: 0.01058
+Report written to <repo>\model\report.md

@@ -33,6 +33,7 @@ Each entry gives:
 | D013 | 2026-12-13 | `06f2284`+ | **Measured** SOM power (INA260 on the K26, read over JTAG): idle, 6 GEMM job shapes × 8 batches of 1023 jobs, 128-token sentence PS+PL × 20 and ARM only × 3 | `results/2026-12-13-kv260-board/power/` | Idle 3.734 W; GEMM 4.12–4.26 W (+0.38 to +0.53 W), FFN down 45.3 GMAC/s at 4.115 W; sentence 1.52 J (PS+PL) vs 27.5 J (ARM only) |
 | D014 | 2026-12-13 | `06f2284`+ | Accuracy on public benchmarks (golden model = board arithmetic, run on the PC): STS-B multilingual en/de/es/fr/zh (1379 pairs each) and Tatoeba vie/deu/cmn–eng (1000 pairs each), against fp32, ONNX Runtime INT8 and PyTorch dynamic INT8 | `results/2026-12-13-accuracy-benchmarks/` | STS Spearman within 0.04–0.12 points of fp32 (ORT INT8 0.24–0.59, PyTorch INT8 0.14–1.06 below); Tatoeba Recall@1 within 0.10 points; cosine with fp32 mean 0.99940, min 0.99354, 0.3 % of 18,506 sentences below 0.998 (ORT INT8 78.4 %) |
 | D015 | 2026-12-14 | `06f2284`+ | Ablation: D014 benchmarks with a per-tensor-scale variant of the golden model (one scale per activation, Q, K, V and weight tensor; embedding rows unchanged), PC only | `results/2026-12-14-accuracy-per-tensor/` | Cosine with fp32 mean 0.97450, min 0.70921, 100 % of sentences below 0.998 (design: 0.99940, 0.99354, 0.3 %); STS Spearman −0.73 to +0.16 points vs fp32; Tatoeba Recall@1 up to 0.70 points below; close to PyTorch INT8, below ORT INT8 |
+| D016 | 2026-12-15 | `77a0110` | Golden model vs PyTorch float32 on a Vietnamese retrieval example (1 query, 21 passages), PC only; repeat of the untracked `model/report.md` | `results/2026-12-15-accuracy-rag-example/report.md` | 22 embeddings: cosine min 0.998461, mean 0.99923; score error mean 0.00456, max 0.01058; best passage and first 11 ranks identical; per layer cosine ≥ 0.999056 |
 
 ## Entry details
 
@@ -95,8 +96,11 @@ Each entry gives:
   [`results/2026-12-13-accuracy-benchmarks/README.md`](../../results/2026-12-13-accuracy-benchmarks/README.md).
 - **Caveats:** the sentences are short (mean 15.9 tokens, max 105, 7 of 64 tokens or more), so
   they do not cover the long chunks where D002/D012 found cosines below 0.998. Tatoeba
-  differences between engines are a few searches out of 2000. The citations of the two
-  benchmarks are still to be verified before the paper uses them.
+  differences between engines are a few searches out of 2000. Citations verified on 2026-12-15
+  (ACL Anthology, GitHub, Hugging Face): STS benchmark, Cer et al., SemEval-2017, DOI
+  10.18653/v1/S17-2001; multilingual version, P. May, 2021, machine-translated with DeepL;
+  Tatoeba, Artetxe and Schwenk, TACL 7, DOI 10.1162/tacl_a_00288; MTEB, Muennighoff et al.,
+  EACL 2023, DOI 10.18653/v1/2023.eacl-main.148.
 
 ### D015: per-tensor-scale ablation on the benchmarks, 2026-12-14
 
@@ -110,6 +114,17 @@ Each entry gives:
   [`results/2026-12-14-accuracy-per-tensor/README.md`](../../results/2026-12-14-accuracy-per-tensor/README.md).
 - **Caveats:** same short sentences as D014. ONNX Runtime INT8 uses unsigned activations with a
   zero point, which this ablation does not test, so it does not explain the gap to that library.
+
+### D016: golden model vs float32 on the retrieval example, 2026-12-15
+
+- **Commit:** `77a0110` on `dev`; `model/golden/` unchanged since `0f854b1`; `model/main.py`
+  md5 `2df68816046ee4dc3a745923d5f3baf4`.
+- **Build:** no board build; PC only (i7-10750H laptop, Windows 11, Python 3.12.10, PyTorch
+  2.15.0+cpu, transformers 5.22.0, NumPy 2.5.4).
+- **Command and files:**
+  [`results/2026-12-15-accuracy-rag-example/README.md`](../../results/2026-12-15-accuracy-rag-example/README.md).
+- **Caveats:** one short query (10 tokens) and 21 passages; the output is byte-identical to the
+  earlier local `model/report.md` that the report's table `tab:accuracy` was first taken from.
 
 ## Wanted
 
