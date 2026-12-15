@@ -18,7 +18,8 @@ operators. The work makes the following contributions.
   \item A single job format that expresses all six matrix products of a layer, including the
         rescale and the bias, so that one engine serves the whole model.
   \item A complete \ac{pl} core in SystemVerilog, built around a $16\times16$ output-stationary
-        systolic array, verified block by block against exact values and integrated with the
+        systolic array, verified block by block against exact values (\SI{99.5}{\percent} of
+        the statements and \SI{99.1}{\percent} of the branches executed) and integrated with the
         \ac{ps} and an AXI \ac{dma}. The complete design meets \SI{200}{\mega\hertz} after place and
         route with \SI{0.465}{\nano\second} of setup slack and uses \SI{16.2}{\percent} of the
         \acp{lut} and \SI{24.4}{\percent} of the \ac{dsp} slices of the device.
@@ -30,7 +31,7 @@ operators. The work makes the following contributions.
         \SI{391}{\milli\second}, of which \SI{72}{\milli\second} in the \ac{pl}, within the targets
         of \SI{500}{\milli\second} and \SI{100}{\milli\second}; the \ac{pl} executes the matrix products about 100 times
         faster than one Cortex-A53 core. On two public multilingual benchmarks, the integer
-        arithmetic scores within 0.12 points of the float32 model; on the similarity benchmark it
+        arithmetic scores within 0.12 points of the float32 model. On the similarity benchmark it
         stays closer to float32 than two common INT8 libraries.
 \end{itemize}
 
@@ -68,11 +69,11 @@ The results above are subject to the following limitations.
 \section{Plan for Phase 2}\label{sec:future-work}
 
 The first phase has delivered a working system on the board and, with the measurements of
-\cref{sec:evaluation}, a clear picture of where the time goes. The second phase therefore
-concentrates on the \ac{ps}, which now dominates the latency, on a deployment that does not need a
-host PC, and on completing the evaluation. \Cref{tab:phase2} lists the work packages in their
-planned order; the latency targets are estimates derived from the measurements of this phase and
-are to be confirmed on the board.
+\cref{sec:evaluation}, a clear picture of where the time goes. The second phase therefore has
+three aims: faster software on the \ac{ps}, which now dominates the latency; a deployment that
+does not need a host computer; and a complete evaluation. \Cref{tab:phase2} lists the work packages in
+their planned order. Its latency targets are estimates derived from the measurements of this phase
+and are still to be confirmed on the board.
 
 \begin{table}[H]
   \centering

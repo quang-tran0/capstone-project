@@ -65,26 +65,71 @@ that each test covers are listed in \cref{app:testplan}.
   \end{tabularx}
 \end{table}
 
+\paragraph{Code coverage.} The whole regression was also run with the code coverage of the
+simulator, to see which parts of the \ac{rtl} the tests never execute. \Cref{tab:coverage} gives
+the coverage of every block in the configuration it has inside the TPU top. Over the 14 modules,
+the tests execute 781 of the 785 statements (\SI{99.5}{\percent}), take 316 of the 319 branches
+(\SI{99.1}{\percent}) and see 236 of the 242 conditions both true and false
+(\SI{97.5}{\percent}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Code coverage of the block regression, each block as configured in the TPU top
+    (covered / total)}
+  \label{tab:coverage}
+  \small
+  \begin{tabular}{@{}l r r r@{}}
+    \toprule
+    \textbf{Block} & \textbf{Statements} & \textbf{Branches} & \textbf{Conditions}\\
+    \midrule
+    \module{pe}             & 14 / 14   & 7 / 7   & 4 / 4\\
+    \module{skew_buffer}    & 151 / 151 & 75 / 75 & 30 / 30\\
+    \module{array_drain}    & 22 / 22   & 10 / 10 & 8 / 8\\
+    \module{rescale_unit}   & 76 / 76   & 19 / 19 & 17 / 18\\
+    \module{gemm_tile}      & 52 / 52   & 24 / 24 & 27 / 28\\
+    \module{a_buffer}       & 28 / 28   & 8 / 8   & 2 / 2\\
+    \module{b_tile_buffer}  & 52 / 52   & 16 / 16 & 12 / 12\\
+    \module{sync_fifo}      & 32 / 34   & 13 / 14 & 12 / 14\\
+    \module{gemm_loader}    & 73 / 74   & 40 / 41 & 54 / 54\\
+    \module{out_packer}     & 24 / 25   & 12 / 13 & 13 / 14\\
+    \module{gemm_ctrl}      & 102 / 102 & 46 / 46 & 45 / 46\\
+    \module{axil_regs}      & 154 / 154 & 46 / 46 & 12 / 12\\
+    \module{tpu_top}        & 1 / 1     & --      & --\\
+    \midrule
+    Total                    & 781 / 785 & 316 / 319 & 236 / 242\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The \module{systolic_array} has no statement of its own: it only connects its \acp{pe}, whose
+line covers all four arrays of the testbench. Every item left uncovered was read in the reports,
+and none points to a missing test. Most are parameter checks that are constant for the design,
+such as the guard of the \ac{fifo} size or the multiple-of-4 check of the Output Packer, and the
+unreachable default branch of a state machine. One guard of the GEMM Controller is never false,
+which is one of the redundant conditions discussed below. The last one, an accumulator outside 26
+bits, never occurs in real tiles; the own tests of the Rescale Unit cover all 18 of its
+conditions. The simulator also records toggle coverage, but its data are incomplete (it reports
+no toggle for counters that the tests visibly change), so toggle coverage is not used.
+
 \paragraph{Sensitivity of the tests.} A test that passes is only meaningful if it would fail on a
 faulty design. Bugs were therefore injected into several blocks to check that the tests detect
-them. All 10 bugs injected into the register file are caught (for example a start accepted while
-busy, clear winning over set, or a cycle counter off by one), as are all wiring bugs injected into
-the TPU top (an unconnected soft reset, an open overflow or protocol-error signal, reversed
-lanes). Of 11 bugs injected into the GEMM Controller, 8 are caught; the other 3 remove redundant
-conditions whose absence cannot change the behavior, because the stream order of the loader and
-the handshake of the GEMM Tile already guarantee them.
+them. All 10 bugs injected into the register file are caught, for example a start accepted while
+busy, clear winning over set, or a cycle counter off by one. So are all wiring bugs injected into
+the TPU top: an unconnected soft reset, an open overflow or protocol-error signal, reversed lanes.
+Of 11 bugs injected into the GEMM Controller, 8 are caught. The other 3 remove redundant conditions
+whose absence cannot change the behavior, because the stream order of the loader and the handshake
+of the GEMM Tile already guarantee them.
 
 \section{Accuracy}\label{sec:eval-accuracy}
 
 \paragraph{Bit-exactness.} The chain from the golden model to the hardware is checked link by
-link. First, the job reference reproduces all \num{3844368} results of the $Q$, $K$, $V$, score,
-context, attention-output and \ac{ffn} products of the golden model, computed on real sentences
-through all 12 layers, without a single mismatch or 32-bit overflow; 200 random jobs covering
-the whole shift range $[-16, 61]$ also match. Second, the Rescale Unit reproduces 3\,880 real
-elements of all job types. Third, 16 real MiniLM tiles of every job type ($Q$, $K$, $V$,
-score, context, attention output, \ac{ffn}1 and \ac{ffn}2, with $K$ from 14 to 1536) pass through
-the GEMM Tile with all 256 result rows bit-exact, and through the complete TPU top as jobs
-over its AXI interfaces with the same result. The hardware therefore computes exactly what
+link. First, the job reference reproduces all \num{3844368} results of the products of the golden
+model ($Q$, $K$, $V$, score, context, attention output and \ac{ffn}), computed on real sentences
+through all 12 layers. Not a single result differs or overflows 32 bits, and 200 random jobs
+covering the whole shift range $[-16, 61]$ also match. Second, the Rescale Unit reproduces 3\,880
+real elements of all job types. Third, 16 real MiniLM tiles of every job type, with $K$ from 14 to
+1536, pass through the GEMM Tile with all 256 result rows bit-exact. The same tiles, sent as jobs
+over the AXI interfaces of the complete TPU top, give the same result. The hardware therefore computes exactly what
 the golden model computes, as far as the matrix products are concerned.
 
 \paragraph{Golden model versus floating point.} The accuracy of the integer arithmetic itself was
@@ -591,5 +636,13 @@ it carries. On the same chip, the accelerator shortens a sentence 19 to 56 times
 length, and cuts its energy 18 times (\SI{1.52}{\joule} against \SI{27.5}{\joule} at 128
 tokens). The laptop processor and \ac{gpu} are faster, but they need a complete host computer,
 and the \ac{gpu} alone drew 34 to \SI{48}{\watt} in these runs, whereas the whole K26 module draws
-\SI{3.9}{\watt} while it embeds a sentence. The comparison with the laptop shows how far the board is from a desktop
-machine; the comparison on the same chip shows what the accelerator itself contributes.
+\SI{3.9}{\watt} while it embeds a sentence. The comparison with the laptop shows how far the
+board is from a desktop machine. The comparison on the same chip shows what the accelerator itself
+contributes.
+
+In summary, the accelerator does what it was designed to do. It is verified at four levels and
+reproduces the golden model bit for bit on every sentence run on the board. It meets
+\SI{200}{\mega\hertz} with a quarter of the \ac{dsp} slices, and it brings a sentence of 128
+tokens to \SI{391}{\milli\second} at \SI{3.9}{\watt}. Two weaknesses remain: long sentences
+fall slightly below the accuracy target, and the processor, not the accelerator, now bounds the
+latency. \Cref{sec:conclusion} draws the conclusions and plans the second phase around them.

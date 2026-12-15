@@ -238,3 +238,10 @@ as AXI4-Stream transfers through an AMD AXI \ac{dma}~\cite{amd_pg021}, which rea
 the \ac{dma} and the memory buffers. The software of this project runs without an operating
 system and programs the \ac{dma} and the accelerator registers directly
 (\cref{sec:impl-software}).
+
+In summary, the encoder spends almost all of its arithmetic in six kinds of matrix product. With
+per-token and per-channel INT8 scales of the form $m\cdot2^{-n}$, each product becomes a pure
+integer sum followed by one multiplication and one shift per result. A systolic array computes
+such sums efficiently, and the KV260 offers both a processor for the remaining operators and
+programmable logic for the products. \Cref{sec:related-work} reviews how earlier work has combined
+these elements.

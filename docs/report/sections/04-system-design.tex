@@ -195,8 +195,9 @@ $s^{row}+n^{col} \in [-16, 61]$, which fixes the widths of the rescale datapath
 
 The equivalence between \cref{eq:job} and the golden model was checked before any hardware was
 built. A function of the golden model, the \emph{job reference}, computes \cref{eq:job} from
-exactly these fields, and a check program recomputes with it every $Q$, $K$, $V$, score, context,
-attention-output and \ac{ffn} product of the golden model on real sentences through all 12 layers.
+exactly these fields. A check program then recomputes with it every product of the golden model
+($Q$, $K$, $V$, score, context, attention output and \ac{ffn}) on real sentences through all 12
+layers.
 All \num{3844368} results are equal bit for bit, and no 32-bit overflow occurs
 (\cref{sec:eval-accuracy}).
 
@@ -553,3 +554,10 @@ per sentence, within its \SI{100}{\milli\second} target; the target would still 
 times longer than the \ac{pl}, so the latency of the \ac{mvp} is bounded by the \ac{ps}. A larger
 array would therefore not shorten it noticeably, and the array is kept at $16\times16$. For the
 same reason, the operators on the \ac{ps} were written in C (\cref{sec:impl-sw-ops}).
+
+In summary, the design rests on four decisions. Every matrix product of the encoder is one
+\ac{gemm} job, so a single engine serves the whole model. The engine visits the weight tiles in the
+outer loop, so the activations stay on chip and each weight byte is read once. A $16\times16$
+output-stationary array matches one 128-bit stream beat per operand. Finally, the budget shows that
+this array is enough, because the processor bounds the latency. \Cref{sec:implementation}
+describes how each block of this design was built and verified.

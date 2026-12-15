@@ -36,10 +36,20 @@ compresses the weights of transformer models with block-circulant matrices, so t
 in the resources of an \ac{fpga}. Lu et al.~\cite{lu2020mhaffn} accelerate the multi-head attention
 and the feed-forward blocks of the transformer with hardware shared between the two.
 FQ-BERT~\cite{liu2021fqbert} quantizes the whole of BERT, including softmax and LayerNorm, to 4-bit
-weights and 8-bit activations, and runs it on ZCU102 and ZCU111 boards.
+weights and 8-bit activations, and runs it on ZCU102 and ZCU111 boards. FQ MA-BERT~%
+\cite{fuketa2025fqmabert} goes further on a Zynq UltraScale+ device. It replaces the nonlinear
+layers of BERT by matrix arithmetic, with INT8 activations and ternary weights, so that its
+accelerator needs only two kinds of integer matrix-multiplication unit. This changes the model
+itself, whereas the present design keeps the pretrained model and its nonlinear operators.
+Integer-only inference has also been scaled out: Gao et al.~\cite{gao2024multifpga} implement one
+encoder of I-BERT across six \acp{fpga} in a data-center setting. At the other end, vendor
+toolchains can deploy sentence-pair models without custom hardware: Praveen and K~%
+\cite{praveen2026paraphrase} run an INT8 BERT paraphrase classifier on an Intel Agilex~7
+\ac{fpga} through the Intel FPGA AI Suite.
 
 Closest in platform, Li and Chen~\cite{li2025kv260} accelerate the $Q$, $K$ and $V$ projections of
-DistilBERT on the same KV260 board with PYNQ\@. They report a speedup of up to seven times for these
+DistilBERT on the same KV260 board, with a tiled matrix-multiplication engine written in C++ for
+Vitis \ac{hls} and driven from PYNQ\@. They report a speedup of up to seven times for these
 layers, but only about two times end to end, which they attribute largely to the cost of data
 transfers between the \ac{ps} and the \ac{pl}. This observation is relevant to the present design,
 which keeps the activation matrix of a job on chip so that each weight byte crosses the memory
@@ -52,10 +62,9 @@ four times lower power than \acp{cpu}.
 \Cref{tab:related} summarizes the works discussed above.
 
 This project uses neither the \ac{dpu} that AMD provides for its Kria boards through Vitis AI nor
-high-level synthesis. Its arithmetic must match a golden model bit
-for bit, with per-token and per-channel scales of the form $m\cdot2^{-n}$ chosen by the team, and
-its purpose is the design of the datapath itself; a hand-written \ac{rtl} design gives full control
-over both.\note{Confirm the reasons for choosing hand-written RTL over the Vitis AI DPU and over
+high-level synthesis. Its arithmetic must match a golden model bit for bit, with per-token and
+per-channel scales of the form $m\cdot2^{-n}$ chosen by the team. Its purpose is also the design
+of the datapath itself. A hand-written \ac{rtl} design gives full control over both.\note{Confirm the reasons for choosing hand-written RTL over the Vitis AI DPU and over
 HLS, and add any the team had; do not add claims about what the DPU supports without a checked
 AMD source.}
 
@@ -80,6 +89,8 @@ AMD source.}
       tiled \acs{gemm}; classification\\
     NPE~\cite{khan2021npe} & Zynq Z-7100 & Whole BERT model, as a programmable overlay & Matrix-multiply
       unit and vector unit for the nonlinear functions; 8- or 16-bit\\
+    FQ MA-BERT~\cite{fuketa2025fqmabert} & Zynq UltraScale+ & Whole BERT, nonlinear layers replaced
+      by matrix arithmetic & Ternary weights, INT8 activations; modified model\\
     \textbf{This work} & KV260 & All six matrix products of every layer; other operators on the
       \acs{ps} & INT8 with per-token and per-channel scales, bit-exact with a golden model; multilingual
       sentence embedding for \acs{rag}\\
@@ -92,7 +103,7 @@ closest to this project report, together with the conditions under which they we
 models, sequence lengths, precisions and boards differ. None of the papers gives enough data to
 convert its results to the model of this project, so the figures are reproduced as published. The
 row of this work repeats results of \cref{sec:evaluation}, so that the conditions can be compared
-side by side.
+side by side. The work on the same board, Li and Chen, is compared in more detail below.
 
 \begin{table}[H]
   \centering
@@ -110,10 +121,6 @@ side by side.
       \acs{fpga}; 1\,751 of 2\,520 \acs{dsp} slices on ZCU102 & \SI{43.89}{\milli\second} at
       \SI{9.8}{\watt} (ZCU102); \SI{23.79}{\milli\second} at \SI{13.2}{\watt} (ZCU111);
       \SI{145.06}{\milli\second} on an Intel Core i7-8700\\  % chktex 8
-    Li and Chen~\cite{li2025kv260} & KV260, \SI{100}{\mega\hertz}, PYNQ & $Q$, $K$, $V$ projections
-      of DistilBERT\@; INT8 with a fixed scale; $32\times32$ \acs{mac} array, 1\,040 of 1\,248
-      \acs{dsp} slices & $768\times3072$ product in \SI{9.67}{\milli\second}, 7.0 times faster
-      than PyTorch on the Cortex-A53; about 2 times end to end\\
     NPE~\cite{khan2021npe} & Zynq Z-7100, \SI{200}{\mega\hertz} & BERT\@; 8- or 16-bit matrix
       multiply; 1\,994 to 2\,019 of 2\,020 \acs{dsp} slices & Under \SI{10}{\milli\second} at
       sequence length 64 (8-bit); about \SI{20}{\watt}\\
@@ -144,10 +151,55 @@ the two figures are not directly comparable. Within this project, the comparison
 same benchmark sentences, the per-token and per-channel scales raise the mean cosine with float32
 from 0.9745, with one scale per tensor, to 0.9994 (\cref{sec:eval-bench}).
 
+\paragraph{Same board, measured side by side.} Because Li and Chen use the same KV260 and publish
+their resources, clock, throughput and power, the two designs can be compared directly.
+\Cref{tab:kv260-compare} puts their published figures next to the measurements of this design.
+The shapes of the products differ, so the comparison is one of order of magnitude, not a precise
+ratio.
+
+\begin{table}[H]
+  \centering
+  \caption{Matrix-multiplication engines on the KV260: Li and Chen as published, and this design
+    as measured}
+  \label{tab:kv260-compare}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}
+      >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    & \textbf{Li and Chen~\cite{li2025kv260}} & \textbf{This design}\\
+    \midrule
+    Design entry & C++ for Vitis \acs{hls}, PYNQ & Hand-written SystemVerilog, bare metal\\
+    Clock & \SI{100}{\mega\hertz} & \SI{200}{\mega\hertz}\\
+    \acs{dsp} slices & 1\,040 (\SI{83}{\percent}) & 304 (\SI{24.4}{\percent})\\
+    INT8 \acsp{mac} per cycle & up to 1\,024 & 256\\
+    Products in the \acs{pl} & $Q$, $K$, $V$ projections of DistilBERT & All six products of every
+      layer of \modelname{}\\
+    Measured throughput & 3.12~GFLOP/s for $64\times768\times3072$;
+      2.85 with the data transfers & 38.6~GMAC/s (77~GOPS) for $64\times384\times384$ with the
+      transfers; 49.0~GMAC/s at best (\cref{sec:eval-performance})\\
+    Board power & about \SI{3.3}{\watt} while the \acs{fpga} computes, \SI{3}{\watt} idle &
+      4.12 to \SI{4.26}{\watt} running jobs, \SI{3.73}{\watt} idle (K26 module, INA260 sensor)\\
+    End to end & about 2 times (DistilBERT) & 19 to 56 times faster than the Cortex-A53 alone,
+      whole sentences\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two design choices contribute to the difference. First, the activation matrix of a job stays on
+chip, so each weight byte crosses the memory interface once and the array is fed from on-chip
+buffers at one operand pair per cycle. Second, the hand-written datapath closes timing at twice
+the clock while using less than a third of the \ac{dsp} slices. The powers are measured
+in different ways (the board in their case, the K26 module here), so they are given only to show
+that both designs stay within a few watts.
+
 \paragraph{Hardware for retrieval.} Chameleon~\cite{jiang2024chameleon} accelerates the vector
-search of a \ac{rag} system on \acp{fpga}, while the language model runs on \acp{gpu}. It speeds up
-the \emph{search} for the nearest passages, whereas this project speeds up the
-\emph{computation} of the embedding of the question. The two steps are complementary.
+search of a \ac{rag} system on \acp{fpga}, while the language model runs on \acp{gpu}. Two recent
+edge designs target the same step in silicon: DIRC-RAG~\cite{shao2025dircrag} stores the
+document embeddings in a digital in-ReRAM computing macro, and Liao et al.~%
+\cite{liao2025wearablerag} propose a two-stage retrieval architecture for wearable medical
+agents; both are evaluated in simulation of 40\,nm and 28\,nm processes. All three speed up the
+\emph{search} among stored embeddings, whereas this project speeds up the \emph{computation} of the
+embedding of the question. The two steps are complementary.
 
 \section{Summary and Positioning}\label{sec:rw-summary}
 
@@ -163,9 +215,16 @@ therefore defined by three points:
 
 \begin{itemize}
   \item the target workload, a multilingual sentence-embedding model for \ac{rag}, executed on an
-        edge \ac{fpga};
+        edge \ac{fpga}, with its accuracy judged by the embeddings themselves on public
+        multilingual benchmarks (\cref{sec:eval-accuracy}) rather than by a classification score;
   \item the methodology, an integer golden model that defines every bit of the hardware and checks
-        the width of every register;
+        the width of every register, so that the board reproduces it exactly
+        (\cref{sec:impl-golden,sec:eval-system});
   \item the architecture, a single generic \ac{gemm} engine in hand-written \ac{rtl} that executes
-        all matrix products of the encoder, rather than one datapath per layer type.
+        all matrix products of the encoder, rather than one datapath per layer type, and keeps
+        the pretrained model unchanged (\cref{sec:design-job}).
 \end{itemize}
+
+The measurements that make this position checkable are given in \cref{sec:evaluation}: the
+accuracy against float32 and against two common INT8 implementations, and the latency, power and
+resources on the same KV260 board as the closest related work.

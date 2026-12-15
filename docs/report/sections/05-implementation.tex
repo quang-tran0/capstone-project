@@ -57,9 +57,9 @@ integer-only in the golden model. Each one replaces a function that would need f
 \textbf{Softmax} (\cref{alg:softmax}) uses the identity $e^{-t} = 2^{-t\log_2 e}$. After the row
 maximum is subtracted, every exponent is negative, so $2^{-w}$ splits into a shift by the integer
 part of $w$ and a table lookup for its fractional part. The operator stops before the division by
-the sum $S$: the codes it produces are not normalized, and the reciprocal of $S$ becomes the row
-field of the context job (\cref{tab:job-fields}), so the division is done for free by the
-rescale of the \ac{pl}.
+the sum $S$, so the codes it produces are not normalized. Instead, the reciprocal of $S$ becomes
+the row field of the context job (\cref{tab:job-fields}), and the rescale of the \ac{pl} performs
+the division at no extra cost.
 
 \begin{algorithm}[H]
   \caption{Integer softmax of one row of attention scores}
@@ -307,7 +307,7 @@ The two buffers hold the operands of a job between the input stream and the GEMM
 (\cref{tab:buffers}). Both are built from URAM288 blocks of $4096\times72$ bits~\cite{amd_ug573},
 so a 128-bit beat occupies two blocks side by side (\cref{fig:buffers-structure}). The A Buffer
 cascades three depths of two blocks, 6 \acs{uram} in total. The B Tile Buffer uses 2 \acs{uram},
-each split into two banks of 2048 words; a bank holds one tile of up to 1536 beats, and six of its
+each split into two banks of 2048 words. A bank holds one tile of up to 1536 beats, and six of its
 unused words hold the column fields and the bias of that tile.
 
 \begin{figure}[H]
@@ -606,3 +606,9 @@ each starting with the title of its section; the board tokenizes and embeds ever
 the embeddings in memory. A question typed on the console is then tokenized, embedded and scored
 against every chunk with the integer cosine, and the best chunks are printed together with the time
 of each step. Further chunks can be added from the console.
+
+In summary, three artifacts implement the design. The golden model fixes every operation and bit
+width. The hardware blocks, eleven of them placed and routed on their own at \SI{200}{\mega\hertz}, form
+the TPU top. The bare-metal runner executes the rest of the model on the processor and drives the
+accelerator. \Cref{sec:evaluation} checks that the three agree bit for bit and measures what they
+achieve on the board.
