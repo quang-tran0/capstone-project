@@ -4,6 +4,11 @@
 # Usage: hw/sim/xsim_regress.sh <repo root> <report file>   (from the repo root)
 # VIVADO_BIN: folder of xvlog/xelab/xsim (default C:/Xilinx/2025.1/Vivado/bin). ONLY=<regex>
 # runs only the matching tests. Logs: hw/sim/xsim/rlog/ (ignored by git).
+# COV=1: also collect code coverage (statement, branch, condition, toggle). Every snapshot
+# accumulates the coverage of all its runs in hw/sim/xsim/cov/xsim.codeCov/<snapshot>; at the end
+# xcrg writes one HTML report per snapshot, hw/sim/xsim/cov_reports/<snapshot>/codeCoverageReport/
+# (xcrg 2025.1 crashes when it merges snapshots of different parameters).
+# hw/sim/xsim_cov_summary.py turns a report into a CSV per module.
 set -uo pipefail
 REPO=$1
 REPORT=$2
@@ -20,6 +25,12 @@ echo "compile: $(date '+%F %T')"
 "$BIN/xvlog" -sv -i "$HW/testcases" "${RTL[@]}" "${SVA[@]}" "$HW/tb/testbench.sv" \
     > rlog/xvlog.log 2>&1 || { echo "COMPILE FAILED"; tail -20 rlog/xvlog.log; exit 1; }
 
+CC=()
+if [[ ${COV:-0} == 1 ]]; then
+    rm -rf cov cov_reports
+    CC=(-cc_type sbct -cov_db_dir cov)
+fi
+
 declare -A SNAP
 snap_for() {   # sets SNAPNAME for option string $1 (elaborated once per configuration)
     local opts=$1 tag
@@ -28,7 +39,9 @@ snap_for() {   # sets SNAPNAME for option string $1 (elaborated once per configu
     if [[ -z ${SNAP[$tag]:-} ]]; then
         : > rlog/$tag.opt
         for o in $opts; do echo "-generic_top ${o#-g}" >> rlog/$tag.opt; done
-        if "$BIN/xelab" -debug typical -f rlog/$tag.opt testbench sva_bind -s $tag \
+        local cc=()
+        [[ ${#CC[@]} -gt 0 ]] && cc=("${CC[@]}" -cov_db_name "$tag")
+        if "$BIN/xelab" -debug typical "${cc[@]}" -f rlog/$tag.opt testbench sva_bind -s $tag \
                 -log rlog/xelab_$tag.log > /dev/null 2>&1; then
             SNAP[$tag]=$tag
         else
@@ -73,3 +86,12 @@ done < <(tr -d '\r' < "$HW/sim/regress.list")
     echo "PASSED $pass  FAILED $fail"
 } > "$REPORT"
 echo "----"; echo "PASSED $pass  FAILED $fail   end: $(date '+%F %T')"
+
+if [[ ${COV:-0} == 1 ]]; then
+    for t in "${!SNAP[@]}"; do
+        [[ ${SNAP[$t]} == FAILED ]] && continue
+        "$BIN/xcrg" -cov_db_dir cov -cov_db_name "$t" -report_dir "cov_reports/$t" \
+            -report_format html -log "rlog/xcrg_$t.log" > /dev/null 2>&1 || echo "XCRG FAILED $t"
+    done
+    echo "coverage reports: $WORK/cov_reports/<snapshot>/codeCoverageReport/dashboard.html"
+fi

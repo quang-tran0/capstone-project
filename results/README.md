@@ -15,6 +15,7 @@ report takes its numbers from these files.
 | [`2026-12-14-regression-xsim/`](2026-12-14-regression-xsim/) | i7-10750H laptop, Vivado xsim 2025.1 | Block regression, first xsim run: 97/149 (testbench problems; superseded) |
 | [`2026-12-15-regression-xsim/`](2026-12-15-regression-xsim/) | i7-10750H laptop, Vivado xsim 2025.1 | Block regression after the testbench fixes: 149/149 |
 | [`2026-12-15-accuracy-rag-example/`](2026-12-15-accuracy-rag-example/) | i7-10750H laptop | Golden model vs float32 on the 22-sentence retrieval example (D016) |
+| [`2026-12-15-coverage-xsim/`](2026-12-15-coverage-xsim/) | i7-10750H laptop, Vivado xsim 2025.1 | Code coverage of the block regression (D017): statements 99.5 %, branches 99.1 %, conditions 97.5 % |
 
 Earlier board results from the first bring-up are in [`sw/results/`](../sw/results/)
 (`bench.py`, `rag_demo.py` and the host tests write there by default).

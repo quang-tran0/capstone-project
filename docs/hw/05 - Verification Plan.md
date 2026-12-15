@@ -36,7 +36,7 @@ The tests run on QuestaSim through the Makefile in `hw/sim/`, or on Vivado xsim 
 
 ## Test Plan
 
-Table "Test plan" lists every test with the block it targets, the requirements it covers and its current status. All tests in simulation pass (last complete run: `results/2026-12-15-regression-xsim/`); the board test T17 passes its bit-exact part and partly its cosine part (long sentences). {
+Table "Test plan" lists every test with the block it targets, the requirements it covers and its current status. All tests in simulation pass (last complete run: `results/2026-12-15-regression-xsim/`). Code coverage of the RTL as configured in the TPU top (`COV=1 bash hw/sim/xsim_regress.sh`, `results/2026-12-15-coverage-xsim/`): statements 99.5 %, branches 99.1 %, conditions 97.5 %; every uncovered item is explained there; the board test T17 passes its bit-exact part and partly its cosine part (long sentences). {
 
 | ID | Block | Test | Description | Status |
 | --- | --- | --- | --- | --- |

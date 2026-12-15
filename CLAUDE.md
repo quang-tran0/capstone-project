@@ -157,6 +157,8 @@ make lint-c / make format-c                  # clang-format + clang-tidy of sw/ 
 make lint-py / make format-py                # Ruff check + format of the Python (ruff.toml)
 hw/sim/xsim_wave.sh <test> [--batch]         # Vivado xsim instead of QuestaSim
 bash hw/sim/xsim_regress.sh "$(pwd)" <report> # whole regress.list on Vivado xsim (ONLY=<regex>)
+COV=1 bash hw/sim/xsim_regress.sh "$(pwd)" <report>  # same, with code coverage (xcrg HTML report)
+python hw/sim/xsim_cov_summary.py hw/sim/xsim/cov_reports/snap_default/codeCoverageReport  # per module, CSV
 ```
 
 Tests live in `hw/testcases/<block>/` (one file per test plus a `*_common.sv`), are included by

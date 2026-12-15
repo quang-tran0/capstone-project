@@ -34,6 +34,7 @@ Each entry gives:
 | D014 | 2026-12-13 | `06f2284`+ | Accuracy on public benchmarks (golden model = board arithmetic, run on the PC): STS-B multilingual en/de/es/fr/zh (1379 pairs each) and Tatoeba vie/deu/cmn–eng (1000 pairs each), against fp32, ONNX Runtime INT8 and PyTorch dynamic INT8 | `results/2026-12-13-accuracy-benchmarks/` | STS Spearman within 0.04–0.12 points of fp32 (ORT INT8 0.24–0.59, PyTorch INT8 0.14–1.06 below); Tatoeba Recall@1 within 0.10 points; cosine with fp32 mean 0.99940, min 0.99354, 0.3 % of 18,506 sentences below 0.998 (ORT INT8 78.4 %) |
 | D015 | 2026-12-14 | `06f2284`+ | Ablation: D014 benchmarks with a per-tensor-scale variant of the golden model (one scale per activation, Q, K, V and weight tensor; embedding rows unchanged), PC only | `results/2026-12-14-accuracy-per-tensor/` | Cosine with fp32 mean 0.97450, min 0.70921, 100 % of sentences below 0.998 (design: 0.99940, 0.99354, 0.3 %); STS Spearman −0.73 to +0.16 points vs fp32; Tatoeba Recall@1 up to 0.70 points below; close to PyTorch INT8, below ORT INT8 |
 | D016 | 2026-12-15 | `77a0110` | Golden model vs PyTorch float32 on a Vietnamese retrieval example (1 query, 21 passages), PC only; repeat of the untracked `model/report.md` | `results/2026-12-15-accuracy-rag-example/report.md` | 22 embeddings: cosine min 0.998461, mean 0.99923; score error mean 0.00456, max 0.01058; best passage and first 11 ranks identical; per layer cosine ≥ 0.999056 |
+| D017 | 2026-12-15 | `58f2ba2` | Code coverage of the block regression (149 runs, Vivado xsim 2025.1, statement/branch/condition), modules as configured in the TPU top | `results/2026-12-15-coverage-xsim/coverage_design.csv` | 149/149 pass; statements 781/785 (99.5 %), branches 316/319 (99.1 %), conditions 236/242 (97.5 %); uncovered items are parameter checks, an FSM default, one redundant guard, one rescale condition covered in its own tests; toggle not used (incomplete in xsim) |
 
 ## Entry details
 
@@ -125,6 +126,18 @@ Each entry gives:
   [`results/2026-12-15-accuracy-rag-example/README.md`](../../results/2026-12-15-accuracy-rag-example/README.md).
 - **Caveats:** one short query (10 tokens) and 21 passages; the output is byte-identical to the
   earlier local `model/report.md` that the report's table `tab:accuracy` was first taken from.
+
+### D017: code coverage of the block regression, 2026-12-15
+
+- **Commit:** `58f2ba2` on `dev`, with the coverage option of `hw/sim/xsim_regress.sh` and
+  `hw/sim/xsim_cov_summary.py` committed together with the raw output.
+- **Build:** no board build; simulation only (i7-10750H laptop, Windows 11, Vivado Simulator
+  2025.1, `-cc_type sbct`).
+- **Commands and files:**
+  [`results/2026-12-15-coverage-xsim/README.md`](../../results/2026-12-15-coverage-xsim/README.md).
+- **Caveats:** one report per parameter set (xcrg cannot merge them); the design figures come from
+  the default parameter set, which holds the real instances of every block. Toggle coverage was
+  recorded but is incomplete in xsim and is not used.
 
 ## Wanted
 

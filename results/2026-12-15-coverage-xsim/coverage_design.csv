@@ -1,0 +1,16 @@
+module,variant,stmt_cov,stmt_total,branch_cov,branch_total,cond_cov,cond_total
+pe,default,14,14,7,7,4,4
+systolic_array,default,0,0,0,0,0,0
+skew_buffer,default,151,151,75,75,30,30
+array_drain,default,22,22,10,10,8,8
+rescale_unit,(TAG_WIDTH=5),76,76,19,19,17,18
+gemm_tile,default,52,52,24,24,27,28
+a_buffer,default,28,28,8,8,2,2
+b_tile_buffer,default,52,52,16,16,12,12
+sync_fifo,"(DATA_WIDTH=513,DEPTH=16)",32,34,13,14,12,14
+gemm_loader,default,73,74,40,41,54,54
+out_packer,default,24,25,12,13,13,14
+gemm_ctrl,default,102,102,46,46,45,46
+axil_regs,(VERSION=32'b01011110111011010000000001000010),154,154,46,46,12,12
+tpu_top,default,1,1,0,0,0,0
+total,,781,785,316,319,236,242
