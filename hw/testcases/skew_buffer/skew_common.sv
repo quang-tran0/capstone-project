@@ -63,6 +63,7 @@ endtask
 task automatic skew_cycle(input bit step, input logic [SKEW_LANES-1:0] valid,
                           input bit pattern = 0, input bit reset_n = 1);
     skew_beat_t beat;
+    string      when_text;
     @(negedge clk);
     skew_rst_n   = reset_n;
     skew_step_en = step;
@@ -80,7 +81,8 @@ task automatic skew_cycle(input bit step, input logic [SKEW_LANES-1:0] valid,
         if (skew_history.size() > SKEW_LANES) void'(skew_history.pop_back());
     end
     #1;
-    skew_check_outputs(reset_n ? (step ? "step" : "stall") : "reset");
+    when_text = reset_n ? (step ? "step" : "stall") : "reset";   // xsim 2025.1 crashes on a
+    skew_check_outputs(when_text);                 // string ternary passed to a string argument
 endtask
 
 // Every skew test starts from reset (with step_en = 1, as in SK1).

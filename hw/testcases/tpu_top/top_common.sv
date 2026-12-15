@@ -68,6 +68,7 @@ endtask
 task automatic top_run(input int valid_pct = 100, input int ready_pct = 100,
                        input bit expect_proto_err = 0);
     int idx = 0, got = 0, cycle = 0, limit;
+    bit top_take = 1'b0;                         // the beat offered in the previous cycle was taken
     gc_beat_t e;
     logic [31:0] st, cyc;
     limit = 200 * (gc_stream.size() + gc_expect.size()) + 20000;
@@ -77,12 +78,15 @@ task automatic top_run(input int valid_pct = 100, input int ready_pct = 100,
     ax_expect(AX_STATUS, 1, "BUSY after START");
     @(negedge clk);
     while (got < gc_expect.size()) begin
-        top_tvalid = (idx < gc_stream.size()) && ($urandom_range(1, 100) <= valid_pct);
+        // AXI4-Stream: a beat offered and not taken stays offered (hw/sva AXIS1)
+        top_tvalid = (idx < gc_stream.size()) &&
+                     ((top_tvalid && !top_take) || $urandom_range(1, 100) <= valid_pct);
         top_tdata  = (idx < gc_stream.size()) ? gc_stream[idx].data : '0;
         top_tlast  = (idx < gc_stream.size()) ? gc_stream[idx].last : 1'b0;
         top_m_tready = ($urandom_range(1, 100) <= ready_pct);
         #1;
-        if (top_tvalid && top_tready) idx++;
+        top_take = top_tvalid && top_tready;
+        if (top_take) idx++;
         if (top_m_tvalid && top_m_tready) begin
             e = gc_expect[got];
             for (int w = 0; w < 4; w++) if (e.ovf[w]) e.data[32*w +: 32] = top_m_tdata[32*w +: 32];

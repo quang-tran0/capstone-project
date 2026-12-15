@@ -26,6 +26,7 @@ task automatic bt_cycle(input bit wr, input int wr_addr, input logic [127:0] dat
                         input bit release_, input bit ready, input bit reset_n = 1);
     bit        req_take, out_take, valid_q, do_commit, do_release;
     buf_word_t got, exp;
+    string     when_text;
     @(negedge clk);
     bt_rst_n     = reset_n;
     bt_wr_en     = wr;
@@ -78,7 +79,8 @@ task automatic bt_cycle(input bit wr, input int wr_addr, input logic [127:0] dat
     end
     #1;
     if (!reset_n && bt_rd_valid !== 1'b0) tb_error("reset: rd_valid not 0");
-    bt_check_flags(reset_n ? "cycle" : "reset");
+    when_text = reset_n ? "cycle" : "reset";       // xsim 2025.1 crashes on a string ternary
+    bt_check_flags(when_text);                     // passed straight to a string argument
     if (reset_n && valid_q && !ready &&
         (bt_rd_valid !== 1'b1 || bt_rd_data !== got.data || bt_rd_tag !== got.tag))
         tb_error("back-pressure: read data changed");

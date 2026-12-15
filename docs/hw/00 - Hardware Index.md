@@ -52,7 +52,7 @@ flowchart TD
 
 | Module | Spec | RTL | Testbench | Synth | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `pe` | [pe](pe.md) | ✅ | 🔄 being rewritten | ⬜ | INT8 MAC, forwards A/B |
+| `pe` | [pe](pe.md) | ✅ | ✅ | ⬜ | INT8 MAC, forwards A/B; synthesized inside `systolic_array` only |
 | `systolic_array` | [systolic_array](systolic_array.md) | ✅ | ✅ | ✅ 16×16 @ 200 MHz, OOC | Output-stationary mesh; see synthesis results below |
 | `sync_fifo` | [sync_fifo](sync_fifo.md) | ✅ | ✅ | ✅ 64×128 LUTRAM @ 200 MHz, OOC | Single-clock FIFO, show-ahead read |
 | `skew_buffer` | [skew_buffer](skew_buffer.md) | ✅ | ✅ | ✅ 16 lanes @ 200 MHz, OOC | Lane i delayed by i steps; lane 0 is a wire |

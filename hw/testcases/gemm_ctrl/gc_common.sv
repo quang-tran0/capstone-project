@@ -31,6 +31,9 @@ task automatic gc_make_job(input int k, mt, nt, batch, input bit realistic = 1,
     gc_beat_t  bt;
     rs_result_t r;
     longint acc;
+    int row, col;
+    logic signed [7:0] av, bv;               // xsim 2025.1 widens a[i][k] of a 2-D dynamic
+                                             // array to longint with wrong upper bits: copy first
     gc_stream.delete(); gc_expect.delete(); gc_any_ovf = 0;
     gc_k = k; gc_mt = mt; gc_nt = nt; gc_batch = batch;
     for (int sj = 0; sj < batch; sj++) begin
@@ -88,10 +91,14 @@ task automatic gc_make_job(input int k, mt, nt, batch, input bit realistic = 1,
                 for (int i = 0; i < 16; i++)
                     for (int q = 0; q < 4; q++) begin
                         for (int w = 0; w < 4; w++) begin
-                            int row = 16*rt + i, col = 16*ct + 4*q + w;
+                            row = 16*rt + i;
+                            col = 16*ct + 4*q + w;
                             acc = 0;
-                            for (int kk = 0; kk < k; kk++)
-                                acc += longint'(a[row][kk]) * longint'(b[kk][col]);
+                            for (int kk = 0; kk < k; kk++) begin
+                                av = a[row][kk];
+                                bv = b[kk][col];
+                                acc += longint'(av) * longint'(bv);
+                            end
                             r = rs_model(rs_elem(acc, m_row[row], s_row[row], m_col[col],
                                                  n_col[col], bias[col]));
                             bt.data[32*w +: 32] = r.c;

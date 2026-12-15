@@ -188,9 +188,10 @@ make -C hw/sim all TESTNAME=pe_random_test SEED=7
 | R9 | `pe_overflow_test` | Practical bound $K = 1536$, then wrap past $2^{31}$ |
 | All | `pe_random_test` | Tens of thousands of random cycles with random reset and clear |
 
-> [!todo] Status
-> The testbench is being rewritten after removing `acc_load` / `acc_init`. Update this table when
-> done, including the list of deliberately injected bugs the testbench catches.
+> [!note] Status
+> All seven tests pass in Vivado xsim 2025.1 with no `[SVA]` message (regression of 2026-12-15,
+> `results/2026-12-15-regression-xsim/`). Still to do: the list of deliberately injected bugs the
+> testbench catches.
 
 ## 8. Synthesis results
 

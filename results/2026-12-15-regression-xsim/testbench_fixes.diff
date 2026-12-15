@@ -1,0 +1,128 @@
+diff --git a/hw/testcases/array_drain/drain_common.sv b/hw/testcases/array_drain/drain_common.sv
+index 9c2edfe..174dd9d 100644
+--- a/hw/testcases/array_drain/drain_common.sv
++++ b/hw/testcases/array_drain/drain_common.sv
+@@ -43,6 +43,7 @@ task automatic drain_cycle(input bit start, input bit ready, input bit reset_n =
+     logic signed [ACC_WIDTH-1:0] data_q [DR_COLS];
+     int                          row_q;
+     drain_row_t                  expected, entry;
++    string                       when_text;
+ 
+     @(negedge clk);
+     drain_rst_n     = reset_n;
+@@ -88,7 +89,8 @@ task automatic drain_cycle(input bit start, input bit ready, input bit reset_n =
+             tb_error($sformatf("reset: busy=%b out_valid=%b", drain_busy, drain_out_valid));
+     end
+     else begin
+-        drain_check_busy(start ? "start" : "cycle");
++        when_text = start ? "start" : "cycle";     // xsim 2025.1 crashes on a string ternary
++        drain_check_busy(when_text);              // passed straight to a string argument
+         // Back-pressure: a pending row must not change (DR4).
+         if (valid_q && !ready) begin
+             if (drain_out_valid !== 1'b1 || drain_out_row != row_q || drain_out_last != last_q)
+diff --git a/hw/testcases/b_tile_buffer/bt_common.sv b/hw/testcases/b_tile_buffer/bt_common.sv
+index 98aebbf..066108c 100644
+--- a/hw/testcases/b_tile_buffer/bt_common.sv
++++ b/hw/testcases/b_tile_buffer/bt_common.sv
+@@ -26,6 +26,7 @@ task automatic bt_cycle(input bit wr, input int wr_addr, input logic [127:0] dat
+                         input bit release_, input bit ready, input bit reset_n = 1);
+     bit        req_take, out_take, valid_q, do_commit, do_release;
+     buf_word_t got, exp;
++    string     when_text;
+     @(negedge clk);
+     bt_rst_n     = reset_n;
+     bt_wr_en     = wr;
+@@ -78,7 +79,8 @@ task automatic bt_cycle(input bit wr, input int wr_addr, input logic [127:0] dat
+     end
+     #1;
+     if (!reset_n && bt_rd_valid !== 1'b0) tb_error("reset: rd_valid not 0");
+-    bt_check_flags(reset_n ? "cycle" : "reset");
++    when_text = reset_n ? "cycle" : "reset";       // xsim 2025.1 crashes on a string ternary
++    bt_check_flags(when_text);                     // passed straight to a string argument
+     if (reset_n && valid_q && !ready &&
+         (bt_rd_valid !== 1'b1 || bt_rd_data !== got.data || bt_rd_tag !== got.tag))
+         tb_error("back-pressure: read data changed");
+diff --git a/hw/testcases/gemm_ctrl/gc_common.sv b/hw/testcases/gemm_ctrl/gc_common.sv
+index 75fa984..b867f83 100644
+--- a/hw/testcases/gemm_ctrl/gc_common.sv
++++ b/hw/testcases/gemm_ctrl/gc_common.sv
+@@ -31,6 +31,9 @@ task automatic gc_make_job(input int k, mt, nt, batch, input bit realistic = 1,
+     gc_beat_t  bt;
+     rs_result_t r;
+     longint acc;
++    int row, col;
++    logic signed [7:0] av, bv;               // xsim 2025.1 widens a[i][k] of a 2-D dynamic
++                                             // array to longint with wrong upper bits: copy first
+     gc_stream.delete(); gc_expect.delete(); gc_any_ovf = 0;
+     gc_k = k; gc_mt = mt; gc_nt = nt; gc_batch = batch;
+     for (int sj = 0; sj < batch; sj++) begin
+@@ -88,10 +91,14 @@ task automatic gc_make_job(input int k, mt, nt, batch, input bit realistic = 1,
+                 for (int i = 0; i < 16; i++)
+                     for (int q = 0; q < 4; q++) begin
+                         for (int w = 0; w < 4; w++) begin
+-                            int row = 16*rt + i, col = 16*ct + 4*q + w;
++                            row = 16*rt + i;
++                            col = 16*ct + 4*q + w;
+                             acc = 0;
+-                            for (int kk = 0; kk < k; kk++)
+-                                acc += longint'(a[row][kk]) * longint'(b[kk][col]);
++                            for (int kk = 0; kk < k; kk++) begin
++                                av = a[row][kk];
++                                bv = b[kk][col];
++                                acc += longint'(av) * longint'(bv);
++                            end
+                             r = rs_model(rs_elem(acc, m_row[row], s_row[row], m_col[col],
+                                                  n_col[col], bias[col]));
+                             bt.data[32*w +: 32] = r.c;
+diff --git a/hw/testcases/skew_buffer/skew_common.sv b/hw/testcases/skew_buffer/skew_common.sv
+index 786b63b..a6afb5a 100644
+--- a/hw/testcases/skew_buffer/skew_common.sv
++++ b/hw/testcases/skew_buffer/skew_common.sv
+@@ -63,6 +63,7 @@ endtask
+ task automatic skew_cycle(input bit step, input logic [SKEW_LANES-1:0] valid,
+                           input bit pattern = 0, input bit reset_n = 1);
+     skew_beat_t beat;
++    string      when_text;
+     @(negedge clk);
+     skew_rst_n   = reset_n;
+     skew_step_en = step;
+@@ -80,7 +81,8 @@ task automatic skew_cycle(input bit step, input logic [SKEW_LANES-1:0] valid,
+         if (skew_history.size() > SKEW_LANES) void'(skew_history.pop_back());
+     end
+     #1;
+-    skew_check_outputs(reset_n ? (step ? "step" : "stall") : "reset");
++    when_text = reset_n ? (step ? "step" : "stall") : "reset";   // xsim 2025.1 crashes on a
++    skew_check_outputs(when_text);                 // string ternary passed to a string argument
+ endtask
+ 
+ // Every skew test starts from reset (with step_en = 1, as in SK1).
+diff --git a/hw/testcases/tpu_top/top_common.sv b/hw/testcases/tpu_top/top_common.sv
+index fcdb6d3..1e3f7df 100644
+--- a/hw/testcases/tpu_top/top_common.sv
++++ b/hw/testcases/tpu_top/top_common.sv
+@@ -68,6 +68,7 @@ endtask
+ task automatic top_run(input int valid_pct = 100, input int ready_pct = 100,
+                        input bit expect_proto_err = 0);
+     int idx = 0, got = 0, cycle = 0, limit;
++    bit top_take = 1'b0;                         // the beat offered in the previous cycle was taken
+     gc_beat_t e;
+     logic [31:0] st, cyc;
+     limit = 200 * (gc_stream.size() + gc_expect.size()) + 20000;
+@@ -77,12 +78,15 @@ task automatic top_run(input int valid_pct = 100, input int ready_pct = 100,
+     ax_expect(AX_STATUS, 1, "BUSY after START");
+     @(negedge clk);
+     while (got < gc_expect.size()) begin
+-        top_tvalid = (idx < gc_stream.size()) && ($urandom_range(1, 100) <= valid_pct);
++        // AXI4-Stream: a beat offered and not taken stays offered (hw/sva AXIS1)
++        top_tvalid = (idx < gc_stream.size()) &&
++                     ((top_tvalid && !top_take) || $urandom_range(1, 100) <= valid_pct);
+         top_tdata  = (idx < gc_stream.size()) ? gc_stream[idx].data : '0;
+         top_tlast  = (idx < gc_stream.size()) ? gc_stream[idx].last : 1'b0;
+         top_m_tready = ($urandom_range(1, 100) <= ready_pct);
+         #1;
+-        if (top_tvalid && top_tready) idx++;
++        top_take = top_tvalid && top_tready;
++        if (top_take) idx++;
+         if (top_m_tvalid && top_m_tready) begin
+             e = gc_expect[got];
+             for (int w = 0; w < 4; w++) if (e.ovf[w]) e.data[32*w +: 32] = top_m_tdata[32*w +: 32];

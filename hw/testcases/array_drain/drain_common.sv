@@ -43,6 +43,7 @@ task automatic drain_cycle(input bit start, input bit ready, input bit reset_n =
     logic signed [ACC_WIDTH-1:0] data_q [DR_COLS];
     int                          row_q;
     drain_row_t                  expected, entry;
+    string                       when_text;
 
     @(negedge clk);
     drain_rst_n     = reset_n;
@@ -88,7 +89,8 @@ task automatic drain_cycle(input bit start, input bit ready, input bit reset_n =
             tb_error($sformatf("reset: busy=%b out_valid=%b", drain_busy, drain_out_valid));
     end
     else begin
-        drain_check_busy(start ? "start" : "cycle");
+        when_text = start ? "start" : "cycle";     // xsim 2025.1 crashes on a string ternary
+        drain_check_busy(when_text);              // passed straight to a string argument
         // Back-pressure: a pending row must not change (DR4).
         if (valid_q && !ready) begin
             if (drain_out_valid !== 1'b1 || drain_out_row != row_q || drain_out_last != last_q)

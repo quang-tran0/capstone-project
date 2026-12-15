@@ -1,0 +1,22 @@
+== skew_reset_test_SKEW_LANES1_404838.log
+Running skew_reset_test (FIFO 256x2, array 16x16, skew 1x8, drain 16x16)
+FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition ...
+Time: 16 ns  Iteration: 0  Process: /testbench(SKEW_LANES=1)/skew_cycle
+== drain_reset_test_DR_ROWS16DR_COLS16_318183.log
+Running drain_reset_test (FIFO 256x2, array 16x16, skew 16x8, drain 16x16)
+FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition ...
+Time: 26 ns  Iteration: 0  Process: /testbench/drain_cycle
+== bt_reset_test_710309.log
+Running bt_reset_test (FIFO 256x2, array 16x16, skew 16x8, drain 16x16)
+FATAL_ERROR: Vivado Simulator kernel has discovered an exceptional condition ...
+Time: 16 ns  Iteration: 0  Process: /testbench/bt_cycle
+== gc_reset_test_728636.log
+Running gc_reset_test (FIFO 256x2, array 16x16, skew 16x8, drain 16x16)
+ERROR at 3501000 ns [gc_reset_test]: beat 0 (tile 0, row 0, beat 0): 0004c4ab000b46e20009e1300006773f tlast 0, expected 0004fd0b00146e0c001f001a0006a76b 0
+ERROR at 3511000 ns [gc_reset_test]: beat 1 (tile 0, row 0, beat 1): 00010d680002a5e300048fd000057ff9 tlast 0, expected 00065ccc0002e9ea0006492c000a3c14 0
+ERROR at 3521000 ns [gc_reset_test]: beat 2 (tile 0, row 0, beat 2): 00071dd90001badefffb6bb5000814b9 tlast 0, expected 00073ab000032d81fffbc234000bea4b 0
+== top_reset_test_295792.log
+Running top_reset_test (FIFO 256x2, array 16x16, skew 16x8, drain 16x16)
+ERROR at 1241000 ns [top_reset_test]: beat 0 (tile 0, row 0, beat 0): 00060269000ad800fff8e49a000623ab tlast 0, expected 000629c4000f91d8fff9256e0007c456 0
+ERROR at 1251000 ns [top_reset_test]: beat 1 (tile 0, row 0, beat 1): fff706e1fffbbc47fffb65d2000bc402 tlast 0, expected fffd9b4600020273fffc2a23003d56da 0
+ERROR at 1261000 ns [top_reset_test]: beat 2 (tile 0, row 0, beat 2): 000854a4fffe177b00040927fffb6aad tlast 0, expected 0009261000174029000cee4d0022e5bd 0

@@ -156,6 +156,7 @@ make lint-verilator                          # Verilator -Wall on hw/rtl, top tp
 make lint-c / make format-c                  # clang-format + clang-tidy of sw/ (sw/.clang-*)
 make lint-py / make format-py                # Ruff check + format of the Python (ruff.toml)
 hw/sim/xsim_wave.sh <test> [--batch]         # Vivado xsim instead of QuestaSim
+bash hw/sim/xsim_regress.sh "$(pwd)" <report> # whole regress.list on Vivado xsim (ONLY=<regex>)
 ```
 
 Tests live in `hw/testcases/<block>/` (one file per test plus a `*_common.sv`), are included by
