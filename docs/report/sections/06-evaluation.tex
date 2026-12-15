@@ -66,11 +66,10 @@ that each test covers are listed in \cref{app:testplan}.
 \end{table}
 
 \paragraph{Code coverage.} The whole regression was also run with the code coverage of the
-simulator, to see which parts of the \ac{rtl} the tests never execute. \Cref{tab:coverage} gives
-the coverage of every block in the configuration it has inside the TPU top. Over the 14 modules,
-the tests execute 781 of the 785 statements (\SI{99.5}{\percent}), take 316 of the 319 branches
-(\SI{99.1}{\percent}) and see 236 of the 242 conditions both true and false
-(\SI{97.5}{\percent}).
+simulator, to see which parts of the \ac{rtl} the tests never execute. \Cref{tab:coverage} gives the
+coverage of every block in the configuration it has inside the TPU top. Over the 14 modules, the
+tests execute 781 of the 785 statements (\SI{99.5}{\percent}) and take 316 of the 319 branches
+(\SI{99.1}{\percent}). They see 236 of the 242 conditions both true and false (\SI{97.5}{\percent}).
 
 \begin{table}[tbp]
   \centering
@@ -122,20 +121,21 @@ of the GEMM Tile already guarantee them.
 
 \section{Accuracy}\label{sec:eval-accuracy}
 
-\paragraph{Bit-exactness.} The chain from the golden model to the hardware is checked link by
-link. First, the job reference reproduces all \num{3844368} results of the products of the golden
-model ($Q$, $K$, $V$, score, context, attention output and \ac{ffn}), computed on real sentences
-through all 12 layers. Not a single result differs or overflows 32 bits, and 200 random jobs
-covering the whole shift range $[-16, 61]$ also match. Second, the Rescale Unit reproduces 3\,880
-real elements of all job types. Third, 16 real MiniLM tiles of every job type, with $K$ from 14 to
-1536, pass through the GEMM Tile with all 256 result rows bit-exact. The same tiles, sent as jobs
-over the AXI interfaces of the complete TPU top, give the same result. The hardware therefore computes exactly what
-the golden model computes, as far as the matrix products are concerned.
+\paragraph{Bit-exactness.} The chain from the golden model to the hardware is checked link by link.
+First, the job reference reproduces all \num{3844368} results of the products of the golden model
+($Q$, $K$, $V$, score, context, attention output and \ac{ffn}), computed on real sentences through
+all 12 layers. Not a single result differs or overflows 32 bits, and 200 random jobs covering the
+whole shift range $[-16, 61]$ also match. Second, the Rescale Unit reproduces 3\,880 real elements
+of all job types. Third, 16 real MiniLM tiles of every job type, with $K$ from 14 to 1536, pass
+through the GEMM Tile with all 256 result rows bit-exact. The same tiles, sent as jobs over the AXI
+interfaces of the complete TPU top, give the same result. The hardware therefore computes exactly
+what the golden model computes, as far as the matrix products are concerned.
 
 \paragraph{Golden model versus floating point.} The accuracy of the integer arithmetic itself was
 measured by running the golden model and the PyTorch float32 model, with the same weights and the
-same tokenizer, on a Vietnamese retrieval example: one query and 21 passages on varied
-topics, one of which answers the query; 22 sentences in total. \Cref{tab:accuracy} summarizes the result.
+same tokenizer, on a Vietnamese retrieval example. It has one query and 21 passages on varied
+topics, one of which answers the query: 22 sentences in total. \Cref{tab:accuracy} summarizes the
+result.
 
 \begin{table}[H]
   \centering
@@ -183,16 +183,16 @@ summarizes the result.
   \end{tabularx}
 \end{table}
 
-Every embedding and every retrieval score computed on the board is bit-exact with the golden
-model, which confirms the bit-exactness requirement on these sentences. Against float32, the
-cosine is at least 0.99518 and 0.99837 on average, but 21 of the 79 sentences stay below the
-accuracy target of 0.998, 17 of them among the 39 sentences of 80 tokens or more. The ranking is not affected: for all three questions the board
-returns the same best chunk as the float32 model. \Cref{fig:acc-length} plots the cosine against
-the length. In a sweep of one text over 69 lengths, 63 lengths reach 0.998, five stay between
-0.9977 and 0.9980, and only the input of 2 tokens falls clearly below, at 0.9914. In the retrieval
-run, the points below the line gather above 80 tokens. The operator responsible for this growth
-of the error has not been identified yet; the softmax probabilities in INT8 and the quantization
-of long rows are the first candidates, and locating it is part of the plan for phase 2
+Every embedding and every retrieval score computed on the board is bit-exact with the golden model,
+which confirms the bit-exactness requirement on these sentences. Against float32, the cosine is at
+least 0.99518 and 0.99837 on average, but 21 of the 79 sentences stay below the accuracy target of
+0.998, 17 of them among the 39 sentences of 80 tokens or more. The ranking is not affected: for all
+three questions the board returns the same best chunk as the float32 model. \Cref{fig:acc-length}
+plots the cosine against the length. In a sweep of one text over 69 lengths, 63 lengths reach 0.998,
+five stay between 0.9977 and 0.9980, and only the input of 2 tokens falls clearly below, at 0.9914.
+In the retrieval run, the points below the line gather above 80 tokens. The operator responsible for
+this growth of the error has not been identified yet. The softmax probabilities in INT8 and the
+quantization of long rows are the first candidates, and locating it is part of the plan for phase 2
 (\cref{sec:future-work}).
 
 \begin{figure}[H]
@@ -207,15 +207,16 @@ of long rows are the first candidates, and locating it is part of the plan for p
 
 \paragraph{Public benchmarks.}\label{sec:eval-bench} To test far more sentences, the golden model,
 which the board reproduces bit for bit, was run on a PC on two public multilingual benchmarks with
-\num{18506} distinct sentences. The \ac{sts} benchmark~\cite{cer2017semeval} is used in five languages, in
-the version \file{PhilipMay/stsb\_multi\_mt} on Hugging Face~\cite{may2021stsbmultimt}, with
-\num{1379} pairs per language; its German, Spanish, French and Chinese sentences were translated
-from English by machine (DeepL). It is scored by the Spearman correlation between the cosine of a
-pair and its human similarity score. Tatoeba~\cite{artetxe2019laser} is used for Vietnamese,
-German and Chinese, in the version of the MTEB benchmark~\cite{muennighoff2023mteb}
-(\file{mteb/tatoeba-bitext-mining}, \num{1000} pairs each). It is scored by how often a sentence
-finds its English translation first (Recall@1). The float32 model and two common INT8 implementations were scored as well: ONNX
-Runtime on the INT8 graph published with the model, and the dynamic INT8 quantization of PyTorch.
+\num{18506} distinct sentences. The \ac{sts} benchmark~\cite{cer2017semeval} is used in five
+languages, in the version \file{PhilipMay/stsb\_multi\_mt} on Hugging
+Face~\cite{may2021stsbmultimt}, with \num{1379} pairs per language; its German, Spanish, French and
+Chinese sentences were translated from English by machine (DeepL). It is scored by the Spearman
+correlation between the cosine of a pair and its human similarity score.
+Tatoeba~\cite{artetxe2019laser} is used for Vietnamese, German and Chinese, in the version of the
+MTEB benchmark~\cite{muennighoff2023mteb} (\file{mteb/tatoeba-bitext-mining}, \num{1000} pairs
+each). It is scored by how often a sentence finds its English translation first (Recall@1). The
+float32 model and two common INT8 implementations were scored as well: ONNX Runtime on the INT8
+graph published with the model, and the dynamic INT8 quantization of PyTorch.
 \Cref{tab:accuracy-bench} gives the scores.
 
 \begin{table}[H]
@@ -236,27 +237,26 @@ Runtime on the INT8 graph published with the model, and the dynamic INT8 quantiz
 \end{table}
 
 On the \ac{sts} benchmark this design stays within 0.04 to 0.12 points of float32 in all five
-languages, against up to 0.59 points for ONNX Runtime and 1.06 for PyTorch; on Tatoeba it finds
-the right translation as often as float32, within 0.10 points. Over all \num{18506} sentences,
+languages, against up to 0.59 points for ONNX Runtime and 1.06 for PyTorch. On Tatoeba it finds the
+right translation as often as float32, within 0.10 points. Over all \num{18506} sentences,
 \SI{99.7}{\percent} of its embeddings reach the accuracy target of 0.998 (mean 0.9994, minimum
-0.9935), against
-\SI{21.6}{\percent} for ONNX Runtime INT8 and none for PyTorch INT8. The
-margin comes from the per-token and per-channel scales of the design (\cref{sec:impl-golden}): with
-one scale per tensor instead, everything else unchanged, no sentence reaches 0.998 (mean cosine
-0.9745), close to PyTorch INT8, which also uses one scale per tensor. The benchmark sentences are
-short, however (16 tokens on average, 105 at most), so they do not test the long chunks of
-\cref{tab:accuracy-board}.
+0.9935), against \SI{21.6}{\percent} for ONNX Runtime INT8 and none for PyTorch INT8. The margin
+comes from the per-token and per-channel scales of the design (\cref{sec:impl-golden}). With one
+scale per tensor instead, everything else unchanged, no sentence reaches 0.998 and the mean cosine
+falls to 0.9745, close to PyTorch INT8, which also uses one scale per tensor. The benchmark
+sentences are short, however (16 tokens on average, 105 at most), so they do not test the long
+chunks of \cref{tab:accuracy-board}.
 
 \section{Timing and Resource Utilization}\label{sec:eval-timing}
 
 \paragraph{Method.} Each block is synthesized, placed and routed \ac{ooc} with Vivado 2025.1 on the
 device \texttt{xck26-sfvc784-2LV-c} at \SI{200}{\mega\hertz} (period \SI{5.000}{\nano\second});  % chktex 8
 the clock is never lowered to make a block pass. A wrapper registers every input and output of the
-block, as its real neighbors will, so that every path is timed from register to register; the
-only methodology warning, TIMING-18 (no input or output delay on the \ac{ooc} ports), is expected
-for this reason. Placement and routing are heuristic, so the same netlist gives slightly different
-results on another machine (up to \SI{0.34}{\nano\second} of slack here); the machine of every run
-is recorded with its reports.
+block, as its real neighbors will, so that every path is timed from register to register. For this
+reason the only methodology warning, TIMING-18 (no input or output delay on the \ac{ooc} ports), is
+expected. Placement and routing are heuristic, so the same netlist gives slightly different results
+on another machine (up to \SI{0.34}{\nano\second} of slack here); the machine of every run is
+recorded with its reports.
 
 \paragraph{Results by block.} \Cref{tab:impl-blocks} lists the timing and the resources of every
 block after place and route. Every block meets the \SI{200}{\mega\hertz} target with positive setup
@@ -289,10 +289,10 @@ and hold slack and no pulse-width violation.
 \end{table}
 
 Resources are those of the block itself, without the registers of the \ac{ooc} wrapper. Blocks
-placed together share logic, so the sum of the individual blocks differs from the larger blocks
-that contain them. Inside the GEMM Tile, for example, the Array Drain needs 228 \acp{lut} instead of
-2\,076, because its row multiplexer merges with the output logic of the \acp{pe}, whereas the
-systolic array needs 2\,110 instead of 143, because its accumulators are now read.
+placed together share logic, so the sum of the individual blocks differs from the larger blocks that
+contain them. Inside the GEMM Tile, for example, the Array Drain needs 228 \acp{lut} instead of
+2\,076, because its row multiplexer merges with the output logic of the \acp{pe}. The systolic
+array, in turn, needs 2\,110 instead of 143, because its accumulators are now read.
 
 \paragraph{Critical paths.} In the systolic array alone, the critical path is the \sig{step_en}
 signal, which fans out to all 256 \acp{pe}. The GEMM Tile removes this problem by driving
@@ -362,31 +362,30 @@ resources. The design clock is \SI{200.000}{\mega\hertz}
 The critical path is the same as in the core alone, from the row index of the array drain to the
 first rescale stage, with \SI{0.465}{\nano\second} of slack instead of \SI{0.610}{\nano\second}.
 The \ac{dma}, the interconnects and the clock logic add about 5\,000 \acp{lut} and 8\,100 \acp{ff}
-to the core, so the complete design uses one sixth of the \acp{lut} and a quarter of the \ac{dsp}
-slices of the device, which leaves ample room for the stretch goals.
+to the core. The complete design therefore uses one sixth of the \acp{lut} and a quarter of the
+\ac{dsp} slices of the device, which leaves ample room for the stretch goals.
 
 \section{Performance on the Board}\label{sec:eval-performance}
 
 All times in this section were measured on the board with the generic timer of the \ac{ps}
-(\SI{99.999}{\mega\hertz}), from the moment the token identifiers are available until the
-embedding is computed; tokenization, which takes well under a millisecond on the board, and the
-transfers over \ac{jtag} are excluded. Six sentences of 8 to 127 tokens, taken from the course
-chapter and from sample questions, were each run once in the configuration of this project and
-once with the \ac{gemm} jobs executed by the \ac{cpu} instead of the \ac{pl}
-(\cref{sec:impl-sw-ops}); both configurations produce the same bit-exact embeddings. The longest
-of these real sentences has 127 tokens, one less than the limit of 128; the sweep over every
-length and the power runs below go up to 128 tokens, where the latency is
-\SI{0.6}{\milli\second} higher.
+(\SI{99.999}{\mega\hertz}), from the moment the token identifiers are available until the embedding
+is computed. They exclude the tokenization, which takes well under a millisecond on the board, and
+the transfers over \ac{jtag}. Six sentences of 8 to 127 tokens, taken from the course chapter and
+from sample questions, were each run in two configurations. The first is that of this project; in
+the second, the \ac{cpu} executes the \ac{gemm} jobs instead of the \ac{pl}
+(\cref{sec:impl-sw-ops}). Both configurations produce the same bit-exact embeddings. The longest of
+these real sentences has 127 tokens, one less than the limit of 128; the sweep over every length and
+the power runs below go up to 128 tokens, where the latency is \SI{0.6}{\milli\second} higher.
 
 \paragraph{Latency per sentence.} \Cref{tab:split} splits the latency of every sentence into the
-work of the \ac{ps} and the \ac{gemm} jobs. With the \ac{pl}, a sentence of 127 tokens, close to
-the limit of 128, takes \SI{390}{\milli\second}, of which \SI{72}{\milli\second} are \ac{pl} jobs
+work of the \ac{ps} and the \ac{gemm} jobs. With the \ac{pl}, a sentence of 127 tokens, close to the
+limit of 128, takes \SI{390}{\milli\second}, of which \SI{72}{\milli\second} are \ac{pl} jobs
 including the \ac{dma} transfers. Both figures are within the latency targets
-(\SI{500}{\milli\second} end to end and \SI{100}{\milli\second} for the \ac{pl}), and the \ac{pl} time agrees with the
-estimate of \SI{71.1}{\milli\second} of \cref{tab:latency}. The end-to-end estimate of that table
-holds as well: it assumed about \SI{402}{\milli\second} for a sentence of 128 tokens with the
-\ac{ps} operators in C, and the measured sentence of 128 tokens takes \SI{390.8}{\milli\second},
-about \SI{3}{\percent} less. Executed on one Cortex-A53 core with
+(\SI{500}{\milli\second} end to end and \SI{100}{\milli\second} for the \ac{pl}), and the \ac{pl}
+time agrees with the estimate of \SI{71.1}{\milli\second} of \cref{tab:latency}. The end-to-end
+estimate of that table holds as well. It assumed about \SI{402}{\milli\second} for a sentence of 128
+tokens with the \ac{ps} operators in C\@; the measured sentence of 128 tokens takes
+\SI{390.8}{\milli\second}, about \SI{3}{\percent} less. Executed on one Cortex-A53 core with
 \ac{simd} instructions, the same \ac{gemm} jobs take about 100 times longer, so that a sentence of
 127 tokens takes \SI{7.4}{\second} without the accelerator.
 
@@ -415,18 +414,17 @@ $K + 49$ cycles per tile.
 
 \paragraph{Latency over every length.} To cover the whole range, the measurement was repeated for
 every length from 2 to 128 tokens, each sentence made of the first tokens of the course chapter
-(first run, 12 December).
-\Cref{fig:perf-latency} shows that the latency with the \ac{pl} grows almost linearly, by
-\SI{3.06}{\milli\second} per token on a least-squares fit, with a step every 16 tokens where a
-new row tile starts. The speed-up of the whole sentence is highest for the shortest sentences, 56
-at 2 tokens, and falls to 19 at 128 tokens. The reason is that the work of the \ac{ps} is the same
-in both configurations and grows with the length, while the accelerated \ac{gemm} jobs become a
-small part of the total. All
-138 embeddings of this sweep are bit-exact with the golden model. The latency on the board hardly
-varies: measured 100 times, the sentence of 128 tokens takes \SI{390.798}{\milli\second} with a
-standard deviation of \SI{0.043}{\milli\second}, and over 30 runs of six other sentences no two
-runs of the same sentence differ by more than \SI{0.4}{\milli\second}. The final run of 13
-December, with the runner built from the final sources, repeated every measurement of this section
+(first run, 12 December). \Cref{fig:perf-latency} shows that the latency with the \ac{pl} grows
+almost linearly, by \SI{3.06}{\milli\second} per token on a least-squares fit, with a step every 16
+tokens where a new row tile starts. The speed-up of the whole sentence is highest for the shortest
+sentences, 56 at 2 tokens, and falls to 19 at 128 tokens. The reason is that the work of the \ac{ps}
+is the same in both configurations and grows with the length, while the accelerated \ac{gemm} jobs
+become a small part of the total. All 138 embeddings of this sweep are bit-exact with the golden
+model. The latency on the board hardly varies. Measured 100 times, the sentence of 128 tokens takes
+\SI{390.798}{\milli\second} with a standard deviation of \SI{0.043}{\milli\second}. Over 30 runs of
+six other sentences, no two runs of the same sentence differ by more than \SI{0.4}{\milli\second}.
+The final run of 13 December, with the runner built from the final sources, repeated every
+measurement of this section
 with bit-exact results and mean latencies within 0.012\% of the figures above.
 
 \begin{figure}[H]
@@ -456,24 +454,24 @@ new tile starts with few rows, the same steps as in \cref{fig:perf-latency}.
   \label{fig:gemm-efficiency}
 \end{figure}
 
-A job is bounded either by the array, 256 \acp{mac} per cycle, or by the input stream, 16 bytes
-per cycle or \SI{3.2}{\giga\byte\per\second}. The jobs with few rows ($M = 1$ to 128, $K = N =
-384$) are bounded by the stream, which carries their weights at up to
-\SI{2.15}{\giga\byte\per\second}; the largest jobs reach 47.2\,GMAC/s even with their \ac{dma}
-transfers counted, \SI{92}{\percent} of the peak of the array.
+A job is bounded either by the array, 256 \acp{mac} per cycle, or by the input stream, 16 bytes per
+cycle or \SI{3.2}{\giga\byte\per\second}. The jobs with few rows ($M = 1$ to 128, $K = N = 384$) are
+bounded by the stream, which carries their weights at up to \SI{2.15}{\giga\byte\per\second}. The
+largest jobs reach 47.2\,GMAC/s even with their \ac{dma} transfers counted, \SI{92}{\percent} of the
+peak of the array.
 
-\paragraph{Power.} The power was measured with the INA260 monitor that the K26 module carries on
-its \SI{5}{\volt} input, which supplies the Zynq device, its DDR4 memory and the regulators of the
+\paragraph{Power.} The power was measured with the INA260 monitor that the K26 module carries on its
+\SI{5}{\volt} input. This input supplies the Zynq device, its DDR4 memory and the regulators of the
 module, but not the carrier card or its fan. It was read over \ac{jtag} every 10 to
-\SI{30}{\milli\second} while the runner was idle, while it ran 1\,023 identical \ac{gemm} jobs back
-to back (eight batches for each job of a layer at 128 tokens), and while it embedded a sentence of
-128 tokens. \Cref{tab:power} gives the results. Idle, the module draws \SI{3.73}{\watt}, mostly for
-the \ac{ps}, the memory and the static power of the device. Running jobs, the \ac{pl}, the
-\ac{dma} and the memory traffic add only 0.38 to \SI{0.53}{\watt}. The energy of a sentence
-therefore follows its latency: \SI{1.52}{\joule} for 128 tokens with the \ac{pl}, against
-\SI{27.5}{\joule}, 18 times more, on the \ac{cpu} only. Vivado estimates \SI{3.46}{\watt} for the
-device from the routed design, of which \SI{0.91}{\watt} for the \ac{pl}; the sensor also sees the
-memory and the regulators.
+\SI{30}{\milli\second} in three situations: while the runner was idle, while it ran 1\,023 identical
+\ac{gemm} jobs back to back, and while it embedded a sentence of 128 tokens. The jobs were eight
+batches for each job of a layer at 128 tokens. \Cref{tab:power} gives the results. Idle, the module
+draws \SI{3.73}{\watt}, mostly for the \ac{ps}, the memory and the static power of the device.
+Running jobs, the \ac{pl}, the \ac{dma} and the memory traffic add only 0.38 to \SI{0.53}{\watt}.
+The energy of a sentence therefore follows its latency: \SI{1.52}{\joule} for 128 tokens with the
+\ac{pl}, against \SI{27.5}{\joule}, 18 times more, on the \ac{cpu} only. Vivado estimates
+\SI{3.46}{\watt} for the device from the routed design, of which \SI{0.91}{\watt} for the \ac{pl};
+the sensor also sees the memory and the regulators.
 
 \begin{table}[H]
   \centering
@@ -497,9 +495,10 @@ module. The score and context jobs, whose inner dimension or number of columns i
 size of one attention head, fill the array less and reach 14.5 and 22.3~GMAC/s.
 
 \paragraph{Where the time goes.} \Cref{fig:perf-breakdown} splits the latency of every length by
-step. The \ac{gemm} jobs take more than half of it only for the shortest sentences; from 16 tokens
-on they take 17 to 29\%, while the runtime quantization, the handling of the result streams and
-the nonlinear steps on the \ac{ps} grow with the length. These run as scalar C on one core while
+step. The \ac{gemm} jobs take more than half of it only for the shortest sentences. From 16 tokens
+on
+they take 17 to 29\%, while the runtime quantization, the handling of the result streams and the
+nonlinear steps on the \ac{ps} grow with the length. These run as scalar C on one core while
 the \ac{cpu} waits during each job; they are the first target of the next phase
 (\cref{sec:future-work}).
 
@@ -513,7 +512,7 @@ the \ac{cpu} waits during each job; they are the first target of the next phase
 \Cref{tab:jobs-long} gives the \ac{pl} jobs of the longest chunk of the course chapter by kind,
 summed over the 12 layers.
 The column ``ms at 200\,MHz'' converts the \reg{CYCLES} register of each job, counted from
-\reg{CTRL.START} to \reg{STATUS.DONE}; the column ``job ms'' is the time the \ac{ps} waits for the
+\reg{CTRL.START} to \reg{STATUS.DONE}. The column ``job ms'' is the time the \ac{ps} waits for the
 job, which adds the start of the \ac{dma} transfers. The weight products dominate, and the input
 rate stays far below the \SI{3.2}{\giga\byte\per\second} of the stream, which confirms that long
 sentences are limited by the array.
@@ -533,18 +532,18 @@ sentences are limited by the array.
 \end{table}
 
 \paragraph{Retrieval on the board.} With the question console of \cref{sec:impl-sw-console}, the
-board indexed the 76 chunks of the course chapter in \SI{18.8}{\second} and, for each of the three
-questions of \cref{sec:eval-system}, including the Vietnamese question against the English
-document, returned the chunks that answer it.
+board indexed the 76 chunks of the course chapter in \SI{18.8}{\second}. For each of the three
+questions of \cref{sec:eval-system}, including the Vietnamese question against the English document,
+it returned the chunks that answer it.
 
 \section{Comparison with General-Purpose Processors}\label{sec:eval-cpu}
 
 To place these figures, the same six sentences were embedded on a laptop processor, an Intel Core
-i7-10750H with 6 cores and 12 threads, in the same measurement session as the board. Three  % chktex 8
-implementations were run: the float32 PyTorch model, PyTorch's dynamic INT8 quantization of every
-linear layer, and ONNX Runtime on the INT8 graph published with the model (PyTorch 2.15.0, ONNX
-Runtime 1.32.0), each on one thread and on the 6 cores. \Cref{tab:latency-cpu} compares the
-medians of 20 runs with the board.
+i7-10750H with 6 cores and 12 threads, in the same measurement session as the board.  % chktex 8
+Three implementations were run, each on one thread and on the 6 cores: the float32 PyTorch model,
+PyTorch's dynamic INT8 quantization of every linear layer, and ONNX Runtime on the INT8 graph
+published with the model. The versions were PyTorch 2.15.0 and ONNX Runtime 1.32.0.
+\Cref{tab:latency-cpu} compares the medians of 20 runs with the board.
 
 \begin{table}[tbp]
   \centering
@@ -623,21 +622,22 @@ within three percent. Fourth, the \ac{pl} is not the
 bottleneck: as predicted, the operators on the \ac{ps} dominate the latency, so the next gains
 are in software, not in a larger array.
 
-Compared with the closest related work, Li and Chen~\cite{li2025kv260}, who accelerate only the
-$Q$, $K$, $V$ projections of DistilBERT on the KV260 and observe that data transfers limit the
-end-to-end speedup, this design moves all six matrix products of every layer into the \ac{pl} and
-keeps the activations of a job on chip, so that each weight byte is transferred only once per job.
+The closest related work, Li and Chen~\cite{li2025kv260}, accelerates only the $Q$, $K$, $V$
+projections of DistilBERT on the KV260 and observes that data transfers limit the end-to-end
+speedup. This design, in contrast, moves all six matrix products of every layer into the \ac{pl}
+and keeps the activations of a job on chip, so that each weight byte is transferred only once per
+job.
 Their speedup and ours are measured against different baselines and models, so the two are not
 compared numerically here.
 
-Finally, the laptop processor of \cref{sec:eval-cpu} is faster than the board, so the value of
-the accelerator lies elsewhere. The fair point of comparison for an edge device is the processor
-it carries. On the same chip, the accelerator shortens a sentence 19 to 56 times, depending on its
-length, and cuts its energy 18 times (\SI{1.52}{\joule} against \SI{27.5}{\joule} at 128
-tokens). The laptop processor and \ac{gpu} are faster, but they need a complete host computer,
-and the \ac{gpu} alone drew 34 to \SI{48}{\watt} in these runs, whereas the whole K26 module draws
-\SI{3.9}{\watt} while it embeds a sentence. The comparison with the laptop shows how far the
-board is from a desktop machine. The comparison on the same chip shows what the accelerator itself
+Finally, the laptop processor of \cref{sec:eval-cpu} is faster than the board, so the value of the
+accelerator lies elsewhere. The fair point of comparison for an edge device is the processor it
+carries. On the same chip, the accelerator shortens a sentence 19 to 56 times, depending on its
+length, and cuts its energy 18 times (\SI{1.52}{\joule} against \SI{27.5}{\joule} at 128 tokens).
+The laptop processor and \ac{gpu} are faster, but they need a complete host computer, and the
+\ac{gpu} alone drew 34 to \SI{48}{\watt} in these runs. The whole K26 module, by contrast, draws
+\SI{3.9}{\watt} while it embeds a sentence. The comparison with the laptop shows how far the board
+is from a desktop machine. The comparison on the same chip shows what the accelerator itself
 contributes.
 
 In summary, the accelerator does what it was designed to do. It is verified at four levels and

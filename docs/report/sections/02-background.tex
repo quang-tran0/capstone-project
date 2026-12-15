@@ -40,7 +40,11 @@ MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation
   \item \textbf{Self-attention.} In every encoder layer, each token vector is projected to a query,
         a key and a value ($Q$, $K$, $V$). For each of the 12 heads, the scores $QK^\top$ are
         scaled by $1/\sqrt{32}$, normalized by softmax into probabilities $P$, and used to mix the
-        values, $PV$. An output projection combines the heads, and a residual addition and a
+        values, $PV$. Intuitively, the query of a token says what it looks for, the key of every
+        token says what it offers, and the score $QK^\top$ measures how well the two match; the
+        values are what is passed on in proportion to these scores. The 12 heads do this in
+        parallel on separate slices of 32 values, so each can follow a different relation between
+        the tokens. An output projection combines the heads, and a residual addition and a
         LayerNorm follow.
   \item \textbf{Feed-forward network.} Each token vector passes through a \ac{ffn} of two linear
         layers with the \ac{gelu} activation~\cite{hendrycks2016gelu} between them, again followed
@@ -102,7 +106,8 @@ $L\times1536\times384$), and the per-head attention products $QK^\top$ and $PV$.
 products amount to 239.08~million \acp{mac} per layer and 2.869~billion per sentence. The remaining
 operators (softmax, LayerNorm, \ac{gelu}, the residual additions and pooling) are elementwise or
 row-wise and cost only a small fraction of this. Accelerating the matrix products therefore removes
-almost all of the arithmetic from the processor.
+almost all of the arithmetic from the processor. \Cref{fig:sentence-flow} in \cref{sec:design}
+shows these products and operators for one layer, with the part of the chip that executes each.
 
 \section{Integer Quantization}\label{sec:bg-quantization}
 
@@ -117,12 +122,36 @@ symmetric INT8 codes in $[-127, 127]$ and scales of the form
 \end{equation}
 so that a real value $x$ is represented as $x \approx q \cdot S$ with an INT8 code $q$.
 
+\Cref{tab:quant-example} works through a small example. The four values $0.50$, $-1.27$, $0.03$
+and $2.10$ share one scale. The largest magnitude, $2.10$, must map to a code of at most 127, so
+the scale must be at least $2.10/127 \approx 0.01654$. The smallest scale of the form of
+\cref{eq:scale} above this bound is $S = 17\cdot2^{-10} \approx 0.01660$. Dividing by $S$ and
+rounding gives the codes, and multiplying the codes by $S$ gives the values back. Each value is
+off by at most half a step of the scale, $S/2 \approx 0.0083$. The example illustrates the
+principle; the exact choice of the scale in the golden model is given in \cref{sec:impl-golden}.
+
+\begin{table}[H]
+  \centering
+  \caption{Quantization of four values with one scale $S = 17\cdot2^{-10}$}
+  \label{tab:quant-example}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    \textbf{Value $x$}            & $0.50$   & $-1.27$   & $0.03$   & $2.10$\\
+    $x/S$                         & $30.12$  & $-76.50$  & $1.81$   & $126.49$\\
+    \textbf{Code $q$ (INT8)}      & $30$     & $-76$     & $2$      & $126$\\
+    $q\cdot S$                    & $0.4980$ & $-1.2617$ & $0.0332$ & $2.0918$\\
+    Error $x - q\cdot S$          & $0.0020$ & $-0.0083$ & $-0.0032$ & $0.0082$\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \paragraph{Fixed-point values.}\label{sec:bg-fixed-point} Values that are not inputs of a matrix
 product, such as the residual stream and the outputs of LayerNorm, need more range and precision
 than INT8 gives. They are stored in \emph{fixed point}: an integer whose last $f$ bits are
 fractional, so that the raw integer $r$ stands for $r\cdot2^{-f}$. The wide values of this design
-are \qf{16} in 32 bits, with $f = 16$: the value 1.0 is stored as \num{65536}, and the step between
-two values is $2^{-16} \approx 1.5\times10^{-5}$. Because all wide values share this one format, a
+are \qf{16} in 32 bits, with $f = 16$: the value 1.0 is stored as \num{65536}, the value $-0.75$
+as $-\num{49152}$, and the step between two values is $2^{-16} \approx 1.5\times10^{-5}$. Because all wide values share this one format, a
 residual addition is a plain integer addition.
 
 \paragraph{Granularity of the scales.} A single scale for a whole tensor is simple but inaccurate

@@ -60,18 +60,37 @@ same integer operations.
 The objective of the project is an accelerator that computes the matrix products of the model in
 the \ac{pl} of the KV260. It must give exactly the same bits as an integer golden model, and it
 must work with software on the \ac{ps} that runs the rest of the model. The team designs,
-implements and verifies both parts. The work is divided into a \ac{mvp} and stretch goals:
+implements and verifies both parts. The \ac{mvp} of this phase has four objectives, each with the
+condition under which it counts as reached:
 
-\begin{description}
-  \item[Minimum viable product] One generic matrix-multiplication engine in the \ac{pl} that
-        executes every matrix product of the encoder together with its rescale to fixed point.
-        Everything else runs on the \ac{ps}: activation quantization, softmax, LayerNorm,
-        \ac{gelu}, the residual additions, mean pooling and the cosine. In this phase this
-        software is a bare-metal C program (\cref{sec:impl-software}); whether a later phase moves
-        it under Linux is still open (\cref{sec:future-work}).
-  \item[Stretch goals] The nonlinear operators in the \ac{pl}, and overlapping consecutive tiles of
-        the engine. These are started only after the \ac{mvp} has been measured on the board.
-\end{description}
+\begin{enumerate}
+  \item \textbf{Integer arithmetic.} An integer-only version of the whole model, the golden
+        model, that defines every bit the hardware must produce. Reached when its embeddings meet
+        the accuracy target below.
+  \item \textbf{A generic matrix-multiplication engine in the \ac{pl}.} One engine that executes
+        every matrix product of the encoder together with its rescale to fixed point. Reached
+        when it meets the clock target after place and route and reproduces the golden model bit
+        for bit.
+  \item \textbf{A complete system on the board.} Software on the \ac{ps} that runs everything
+        else (activation quantization, softmax, LayerNorm, \ac{gelu}, the residual additions,
+        mean pooling and the cosine) and drives the engine. In this phase it is a bare-metal C
+        program (\cref{sec:impl-software}). Reached when the board embeds sentences of up to 128
+        tokens bit-exactly within the latency targets.
+  \item \textbf{A reproducible evaluation.} Accuracy, latency, power and resources, compared
+        with general-purpose processors and with published accelerators. Reached when every
+        number can be traced to an archived raw measurement.
+\end{enumerate}
+
+Two stretch goals follow the \ac{mvp}: the nonlinear operators in the \ac{pl}, and overlapping
+consecutive tiles of the engine. They are started only after the \ac{mvp} has been measured on the
+board, and whether a later phase moves the software under Linux is still open
+(\cref{sec:future-work}).
+
+\paragraph{Out of scope.} The project does not train or fine-tune the model: it uses the published
+weights unchanged. It embeds one sentence at a time, of at most 128 tokens; a longer document is
+split into chunks before it reaches the board. It does not accelerate the vector search of
+retrieval, which other work addresses (\cref{sec:related-work}), and it does not run under an
+operating system in this phase.
 
 \Cref{tab:requirements} turns these objectives into nine system requirements. The first two fix
 the model and the size of its input, the next two the device, the clock and the split of work
@@ -79,6 +98,14 @@ between the \ac{ps} and the \ac{pl}. Two requirements set the accuracy: the hard
 reproduce the golden model exactly, and the embeddings must stay close to those of the
 floating-point model. The last three fix the software platform, the latency targets and the
 schedule. \Cref{sec:eval-discussion} reports how far each requirement has been met.
+
+The accuracy target comes from the first integer version of the golden model. Once the
+activations were given one scale per token, its embeddings of short test sentences reached a
+cosine of 0.998 with the floating-point model, and that level was kept as the requirement. It is
+measured on public multilingual benchmarks and on the sentences run on the board, so that it
+covers far more than the sentences on which it was first observed.\note{Add the reasons for the
+latency targets (100 ms for the PL, 500 ms end to end) and for the 200 MHz clock, if the team
+recorded them.}
 
 \begin{table}[H]
   \centering
