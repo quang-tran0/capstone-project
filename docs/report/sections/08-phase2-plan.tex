@@ -1,0 +1,190 @@
+\chapter{Plan for Phase 2}\label{sec:future-work}
+
+\section{Starting Point and Direction}\label{sec:p2-aims}
+
+The first phase was a feasibility study, which showed that the complete model runs on the board, bit-exact
+with the golden model, in \SI{391}{\milli\second} and \SI{1.52}{\joule} for a sentence of 128
+tokens. On the board, the system was run on texts we collected ourselves, a chapter of an
+operating-systems course and sample questions, and its result was the best-matching chunk for a
+question. The public benchmarks of \cref{sec:eval-bench} were scored only with the golden model on
+a PC, for accuracy. The design has therefore not yet been measured on common datasets, and its
+figures cannot yet be compared directly with published work. The measurements also show that the
+integer operators on one \ac{ps} core take \SIrange{69}{82}{\percent} of the latency
+(\cref{sec:eval-performance}).
+
+The second phase changes direction on three points:
+
+\begin{itemize}
+  \item \textbf{Everything in the \ac{pl}.} All operators of the encoder move into the \ac{pl}:
+        quantization, LayerNorm, softmax and \ac{gelu}, then the residual additions and the
+        packing of the streams, so that the activations of a layer remain on chip between jobs. The
+        timing of the larger design is then optimized again.
+  \item \textbf{A measurable output.} The result of the system is no longer the chunk it returns,
+        but figures that can be measured and compared: the \emph{energy per embedding}
+        (\si{\milli\joule} per embedding, or embeddings per joule) measured on the K26 module,
+        together with the latency and the accuracy. On an edge device, energy is the figure that
+        matters, and recent works on the KV260 also report energy-based figures
+        (\cref{sec:rw-fpga}).
+  \item \textbf{Public datasets and published baselines.} The board is measured on public
+        datasets, and the results are compared with general-purpose processors and with
+        published accelerators in the same units.\note{Choose the public retrieval datasets (in
+        addition to the STS benchmark and Tatoeba already used for accuracy).}
+\end{itemize}
+
+\section{Work Already Prepared}\label{sec:p2-prepared}
+
+The largest hardware item, the nonlinear operators in the \ac{pl}, is already designed on a
+development branch, separate from the design measured in this report. This \emph{Operator Engine}
+executes quantization, LayerNorm, softmax and \ac{gelu} as operator jobs through the same
+registers, \ac{dma} and streams as the \ac{gemm} jobs, with integer operations and lookup tables
+generated from the golden model. On rows exported from the golden model (913 \ac{gelu} values, 60
+quantized and 60 softmax rows of up to 1536 values, 56 LayerNorm rows of up to 384 values,
+including zero rows, outliers and the whole int32 range) no output differs, and 7 of 9 injected
+bugs are caught, the other 2 changing no result. \Cref{tab:p2-ops} shows that it meets
+\SI{200}{\mega\hertz} after place and route. From the cycle counts of the tests, the four
+operators of the 12 layers would take about \SI{19}{\milli\second} at 128 tokens, against about
+\SI{239}{\milli\second} on the \ac{ps} today for the longest chunk of the course chapter
+(\cref{fig:perf-breakdown}). The runner already has a driver and a start-up self-test for operator
+jobs, but the engine has not yet run on the board. A plan to load the board over Ethernet instead
+of \ac{jtag}, which would shorten every round of measurements, is also written.
+
+\begin{table}[H]
+  \centering
+  \caption{Operator Engine after place and route (200 MHz, development branch)}
+  \label{tab:p2-ops}
+  \small
+  \begin{tabular}{@{}l r r r r@{}}
+    \toprule
+    \textbf{Design} & \textbf{\acs*{wns} (ns)} & \textbf{\acsp*{lut}} & \textbf{\acs*{dsp}} & \textbf{\acs*{bram} tiles}\\
+    \midrule
+    Engine alone (\acs*{ooc})       & 0.519 & 6\,383 (\SI{5.5}{\percent})   & 51 (\SI{4.1}{\percent})   & 15.5 (\SI{10.8}{\percent})\\
+    TPU top + engine (\acs*{ooc}) & 0.459 & 20\,569 (\SI{17.6}{\percent}) & 355 (\SI{28.4}{\percent}) & 15.5 (\SI{10.8}{\percent})\\
+    Complete design + engine   & 0.268 & 25\,576 (\SI{21.8}{\percent}) & 355 (\SI{28.4}{\percent}) & 20.5 (\SI{14.2}{\percent})\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Targets}\label{sec:p2-targets}
+
+\Cref{tab:p2-targets} sets the measurable targets of the phase against the values of the first
+phase. The latency and energy targets are estimates: the \ac{pl} jobs take \SI{72}{\milli\second}
+today and the operators about \SI{19}{\milli\second} in the engine, while the module draws about
+\SI{4.2}{\watt} running jobs.
+
+\begin{table}[H]
+  \centering
+  \caption{Measurable targets of phase 2 (sentence of 128 tokens unless stated)}
+  \label{tab:p2-targets}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}
+      >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Figure} & \textbf{Phase 1 (measured)} & \textbf{Phase 2 (target)}\\
+    \midrule
+    Energy per embedding & \SI{1.52}{\joule} (0.66 embeddings per joule) & At most
+      \SI{0.6}{\joule} (at least 1.7 embeddings per joule), also as an average over a public
+      dataset\\
+    Latency & \SI{391}{\milli\second} & At most \SI{150}{\milli\second}\\
+    Work in the \acs*{pl} & Matrix products only & All operators of the encoder layers\\
+    Clock & \SI{200}{\mega\hertz}, \SI{0.465}{\nano\second} of slack & \SI{200}{\mega\hertz} or
+      more for the larger design, never lowered\\
+    Accuracy & Cosine $\ge 0.998$ for \SI{99.7}{\percent} of the benchmark sentences (golden
+      model on a PC); 21 of 79 board sentences below & The same benchmarks measured on the board;
+      long sentences at 0.998\\
+    Data and comparison & Texts we collected; laptop \acs*{cpu} and \acs*{gpu} & Public
+      datasets; the same baselines and published accelerators, in energy per embedding\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Schedule}\label{sec:p2-schedule}
+
+We plan to submit a paper on the results to a conference in March~2027, so the
+implementation, the measurements and the comparisons must be finished by the end of
+February.\note{Add the name and the submission deadline of the March conference, and the date of
+the final defense.} The phase therefore has three periods: eight weeks of implementation and
+measurement (January and February), two weeks for the paper and two for revising this report with
+the new results (March), and from the end of March the time to collect the feedback of the
+supervisor and to complete the project. \Cref{tab:p2-weeks} gives the tasks of each week, and
+\cref{fig:phase2-gantt} shows the same plan as a chart. The week of the Lunar New Year (Tết) is
+kept light.
+
+\begin{table}[H]
+  \centering
+  \caption{Schedule of phase 2 by week}
+  \label{tab:p2-weeks}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Week} & \textbf{Dates} & \textbf{Tasks}\\
+    \midrule
+    1 & 4--10 Jan & Merge the Operator Engine into the design measured on the board; build the
+      bitstream; run its self-test on the board. Choose the public datasets; extend the power
+      measurement to the energy of each embedding.\\
+    2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences bit-exact
+      on the board; first latency and energy per embedding (milestone M1).\\
+    3 & 18--24 Jan & Golden model first: residual additions and stream packing in the \acs*{pl},
+      activations kept on chip between the jobs of a layer.\\
+    4 & 25--31 Jan & \acs*{rtl} and tests of these blocks; post-route timing of the full design,
+      timing optimization.\\
+    5 & 1--7 Feb & Tết (light week): locate the operator behind the error of long sentences by
+      substituting float32 for each integer operator of the golden model, layer by layer;
+      documentation.\\
+    6 & 8--14 Feb & Entire encoder in the \acs*{pl} on the board, bit-exact; timing closed;
+      stand-alone boot to speed up measurements (milestone M2).\\
+    7 & 15--21 Feb & Measurements on the public datasets: accuracy, latency, energy per
+      embedding; the same datasets on the laptop \acs*{cpu} and \acs*{gpu} and on the Cortex-A53.\\
+    8 & 22--28 Feb & Comparison with published accelerators; results frozen and archived
+      (milestone M3).\\
+    9--10 & 1--14 Mar & Write and submit the paper (milestone M4).\\
+    11--12 & 15--28 Mar & Revise this report with the results of phase 2 and submit it
+      (milestone M5).\\
+    13-- & from 29 Mar & Feedback of the supervisor; fix the issues found and complete the
+      remaining parts; prepare the defense (milestone M6).\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \input{figures/phase2_gantt}
+  \caption{Schedule of phase 2 by week; diamonds mark the milestones of \cref{tab:phase2-milestones}}
+  \label{fig:phase2-gantt}
+\end{figure}
+
+\section{Milestones and Risks}\label{sec:p2-milestones}
+
+\Cref{tab:phase2-milestones} defines the six milestones of \cref{fig:phase2-gantt}, each with its
+date and the result that shows it is reached. Overlapping tiles, a decision on Linux and a UVM
+bench of the TPU top are kept as extensions, done if time allows.
+
+\begin{table}[H]
+  \centering
+  \caption{Milestones of phase 2}
+  \label{tab:phase2-milestones}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Milestone} & \textbf{Due} & \textbf{Result that shows it is reached}\\
+    \midrule
+    M1 & 17 Jan (week 2)  & The Operator Engine runs on the board; complete sentences are bit-exact
+                            with the golden model; first latency and energy per embedding.\\
+    M2 & 14 Feb (week 6)  & The entire encoder runs in the \acs*{pl} on the board, bit-exact;
+                            timing closed after place and route.\\
+    M3 & 28 Feb (week 8)  & Accuracy, latency and energy per embedding measured on public
+                            datasets, compared with the baselines; results frozen and archived.\\
+    M4 & 14 Mar (week 10) & Paper submitted.\\
+    M5 & 28 Mar (week 12) & This report revised with the results of phase 2 and submitted.\\
+    M6 & after 29 Mar     & Feedback of the supervisor addressed; project completed and ready
+                            for the defense.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The schedule is tight, so each main risk has a backup plan. If the engine is not bit-exact
+on the board, its self-test points to the failing operator and the C operators keep sentences
+running. If a hardware change misses its clock, the path is pipelined, never the clock lowered.
+If fixing long sentences changes the arithmetic, the golden model is changed first so that the
+hardware remains bit-exact with it. If the residual additions and stream packing in the \ac{pl}
+are late at milestone M2, the measurements of week 7 are made with the Operator Engine alone,
+which already removes most of the time of the \ac{ps}.

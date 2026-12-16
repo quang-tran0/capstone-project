@@ -1,0 +1,43 @@
+% Schedule of phase 2 by week, from Monday 4 January 2027 (tab:p2-weeks); in
+% 08-phase2-plan.tex. A plan, not measured data.
+\begin{tikzpicture}[x=6.6mm, y=-5.0mm, font=\scriptsize]
+  \def\lab{-0.2}
+  % months (week 1 starts on 4 Jan; weeks 5-8 Feb, 9-12 Mar, 13-16 Apr)
+  \foreach \a/\b/\m in {0/4/January, 4/8/February, 8/12/March, 12/16/April} {
+    \draw[gray!60] (\a,-1.9) -- (\a,-1.15);
+    \node at ({(\a+\b)/2},-1.5) {\m};
+  }
+  \draw[gray!60] (16,-1.9) -- (16,-1.15);
+  % week grid; week 5 (Tet) shaded
+  \foreach \w in {1,...,16} {
+    \fill[gray!6] ({\w-1+0.02},0.2) rectangle ({\w-0.02},10.8);
+    \node[anchor=south] at ({\w-0.5},0.15) {\w};
+  }
+  \fill[orange!12] (4.02,0.2) rectangle (4.98,10.8);
+  \node[text=orange!70!black] at (4.5,9) {Tết};
+  \node[anchor=south east] at (\lab,0.15) {Week};
+  % tasks: row/name/first week/last week
+  \foreach \r/\name/\a/\b in {
+      1/Operator Engine on the board/1/2,
+      2/Residual and packing in the PL/3/4,
+      3/Timing optimization/4/6,
+      4/Whole encoder on the board/6/6,
+      5/Long-sentence accuracy/5/5,
+      6/Measurements on public datasets/7/7,
+      7/{Comparison, results frozen}/8/8,
+      8/Paper/9/10,
+      9/Revision of this report/11/12,
+      10/Feedback and completion/13/16} {
+    \node[anchor=east] at (\lab,\r) {\name};
+    \draw[peedge, fill=pefill] ({\a-1+0.08},{\r-0.3}) rectangle ({\b-0.08},{\r+0.3});
+  }
+  \draw[peedge, -{Stealth[length=1.4mm]}] (15.92,10) -- (16.5,10);
+  % milestones at the end of their week
+  \foreach \w/\m in {2/M1, 6/M2, 8/M3, 10/M4, 12/M5} {
+    \draw[orange!80!black, densely dotted] (\w,0.2) -- (\w,10.8);
+    \node[draw=orange!80!black, fill=orange!60, diamond, inner sep=1.6pt] at (\w,11.3) {};
+    \node[anchor=north, text=orange!80!black] at (\w,11.6) {\m};
+  }
+  \node[draw=orange!80!black, fill=orange!60, diamond, inner sep=1.6pt] at (16.5,11.3) {};
+  \node[anchor=north, text=orange!80!black] at (16.5,11.6) {M6};
+\end{tikzpicture}
