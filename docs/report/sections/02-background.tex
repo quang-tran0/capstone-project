@@ -18,7 +18,8 @@ extended the approach to many languages by multilingual knowledge
 distillation~\cite{reimers2020multilingual}: a student model learns to map a sentence and its
 translations to the same vector as an English teacher model.
 
-In a \ac{rag} system~\cite{lewis2020rag}, these embeddings drive the retrieval step. Every passage
+In a \ac{rag} system~\cite{lewis2020rag}, these embeddings drive the retrieval step
+(\cref{fig:rag-overview}). Every passage
 of the document collection is embedded once and stored in an index. When a question arrives, it is
 embedded with the same model, the passages with the highest cosine similarity are retrieved, and
 they are given to a language model together with the question. What matters for retrieval is the ranking of the passages, not the exact values of the cosines.

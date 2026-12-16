@@ -1,0 +1,54 @@
+% Retrieval-augmented generation and the step this project accelerates (fig:rag-overview,
+% chapter 1). Top row: the documents are split into chunks and embedded once, and the vectors
+% are stored. Bottom row: every question is embedded when it is asked, compared with the stored
+% vectors, and the nearest chunks go to a language model. The two embedding steps (shaded, in the
+% dashed frame) are what the KV260 computes in this project; 391 ms is the measured latency of a
+% sentence of 128 tokens (chapter 6). The language model is outside the project.
+\begin{tikzpicture}[x=1mm, y=1mm,
+    st/.style={blk, fill=white, font=\footnotesize, minimum width=25mm, minimum height=11mm,
+      inner sep=1pt},
+    hl/.style={blk, font=\footnotesize, minimum width=29mm, minimum height=11mm, inner sep=1pt,
+      thick},
+    dt/.style={blk, fill=blkorange, font=\footnotesize, minimum width=25mm, minimum height=11mm,
+      inner sep=1pt}]
+  % ---------------- grid ----------------
+  \def\cA{14} \def\cB{48} \def\cC{82} \def\cD{116} \def\cE{146}   % columns
+  \def\rA{0} \def\rB{-30}                                           % rows
+
+  % ---------------- row A: indexing, once ----------------
+  \node[grouplabel] at (1,12.5) {Indexing, once per document};
+  \node[dt] (doc)  at (\cA,\rA) {Documents};
+  \node[st] (cut)  at (\cB,\rA) {Split\bdetail{$\le$ 128 tokens each}};
+  \node[hl] (embc) at (\cC,\rA) {Embed chunks\bdetail{384 values each}};
+  \node[dt] (idx)  at (\cD,\rA) {Vector index\bdetail{one per chunk}};
+  \draw[->] (doc) -- (cut);
+  \draw[->] (cut) -- (embc);
+  \draw[->] (embc) -- (idx);
+
+  % ---------------- row B: every question ----------------
+  \node[grouplabel] at (1,\rB+12.5) {Every question, while the user waits};
+  \node[st] (q)    at (\cA,\rB) {Question};
+  \node[hl] (embq) at (\cC,\rB) {Embed question\bdetail{391\,ms, 128 tokens}};
+  \node[st] (near) at (\cD,\rB) {Nearest chunks\bdetail{cosine similarity}};
+  \node[st, minimum width=22mm] (llm) at (\cE,\rB) {Language\\model};
+  \draw[->] (q) -- (embq);
+  \draw[->] (embq) -- (near);
+  \draw[->] (near) -- (llm);
+  \draw[->] (idx) -- node[lbl, right] {stored vectors} (near);
+  \draw[->] (llm.south) -- ++(0,-7) node[lbl, below] {answer};
+
+  % ---------------- the part of this project ----------------
+  \draw[group] (\cC-17,\rA+8.5) rectangle (\cC+17,\rB-8.5);
+  \node[lbl, anchor=north, font=\scriptsize\bfseries] at (\cC,\rB-9.5) {KV260 (this project)};
+
+  % ---------------- legend ----------------
+  \begin{scope}[shift={(1,-50)},
+      every node/.append style={text height=1.5ex, text depth=0.25ex}]
+    \draw[fill=blkblue, thick] (0,0) rectangle ++(6,-4);
+    \node[lbl, anchor=west] at (7,-2) {computed on the KV260};
+    \draw[fill=white] (44,0) rectangle ++(6,-4);
+    \node[lbl, anchor=west] at (51,-2) {other steps of the system};
+    \draw[fill=blkorange] (94,0) rectangle ++(6,-4);
+    \node[lbl, anchor=west] at (101,-2) {stored data};
+  \end{scope}
+\end{tikzpicture}

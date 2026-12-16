@@ -15,7 +15,19 @@ step relies on \emph{sentence embeddings}~\cite{reimers2019sbert}: every sentenc
 fixed-length vector, and the closeness of two sentences is measured by the cosine of the angle
 between their vectors. The passages of the collection are embedded once, offline, whereas every
 new question must be embedded at the moment it is asked. The latency of this step is therefore
-directly visible to the user.
+directly visible to the user. \Cref{fig:rag-overview} shows the two halves of such a system and
+the step that this project computes on the board.
+
+\begin{figure}[tbp]
+  \centering
+  \input{figures/rag_overview}
+  \caption[Retrieval-augmented generation and the part accelerated in this project]{Retrieval-%
+           augmented generation. Documents are embedded once and stored; every question is
+           embedded when it is asked and compared with the stored vectors. The two embedding
+           steps run on the KV260 in this project (latency measured in
+           \cref{sec:eval-performance}); the language model is outside its scope.}
+  \label{fig:rag-overview}
+\end{figure}
 
 Sentence embeddings are computed by transformer encoders~\cite{vaswani2017attention}, whose cost
 lies almost entirely in matrix multiplications. On a server, a \ac{gpu} performs these products
