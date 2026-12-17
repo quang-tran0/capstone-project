@@ -18,9 +18,9 @@ each test checks the listed requirements one by one.
   \bottomrule
   \endfoot
   T01 & \module{pe} & R1, R7: reset during accumulation and clear. & passed\\
-  T02 & \module{pe} & R2, R8: directed \acsp{mac}, extreme pairs $-128$, $127$. & passed\\
+  T02 & \module{pe} & R2, R8: directed \acsp*{mac}, extreme pairs $-128$, $127$. & passed\\
   T03 & \module{pe} & R3--R5: hold on \sig{step_en} = 0 and on invalid operands. & passed\\
-  T04 & \module{pe} & R6: clear during a stall, clear with a valid \acs{mac}. & passed\\
+  T04 & \module{pe} & R6: clear during a stall, clear with a valid \acs*{mac}. & passed\\
   T05 & \module{pe} & R9: wrap past $2^{31}$. & passed\\
   T06 & \module{systolic_array} & Random $A$ and $B$ with valid bubbles and stalls, compared
         with a matrix product. & passed\\
@@ -46,7 +46,7 @@ each test checks the listed requirements one by one.
         back-pressure, \sig{tlast} errors, random. Packer OP1--OP7: beat order, \sig{tlast},
         \sig{done}, overflow, reset, one beat per cycle, back-pressure, random jobs up to 9\,216
         tiles. & passed\\
-  T16 & \module{tpu_top} & Through AXI4-Lite and AXI4-Stream as the \acs{ps} drives it: random jobs
+  T16 & \module{tpu_top} & Through AXI4-Lite and AXI4-Stream as the \acs*{ps} drives it: random jobs
         of every shape, weight job as two transfers, $\reg{BATCH} = 12$, overflow,
         \reg{PROTO_ERR}, soft reset; 16 real MiniLM tiles of all job types as jobs, bit-exact. &
         passed\\

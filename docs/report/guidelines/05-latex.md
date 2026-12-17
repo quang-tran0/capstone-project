@@ -31,7 +31,14 @@ In the body use `\thecourse`, `\theinstructor`, … instead of retyping.
 
 - Declare them in `preamble/abbreviations.tex` and use `\ac{key}` in the text. The first use
   prints the full form, later uses the short form. Plural: `\acp{key}`.
-- Only terms used with `\ac` appear in the List of Abbreviations.
+- For the short form only (tables, captions, column heads), write `\acs*{key}` or `\acsp*{key}`,
+  always with the star: without it `acro` counts the short form as the first use, and the full
+  form is then never printed (team request, 2026-12-19).
+- Only terms used with `\ac` appear in the List of Abbreviations: every abbreviation in a table
+  needs at least one `\ac` in the text.
+- Write the sentence so that it reads well with the full form too: an article before `\ac` must
+  fit the full form at its first use ("an \ac{fpga}" printed "an field-programmable gate
+  array"), and the full form contains no remark in parentheses.
 
 ## Macros for technical names
 
