@@ -42,22 +42,25 @@ bottom:
    committee is written as code + name, as in the sample reports ("2CC COMPUTER ENGINEERING",
    "4CC COMPUTER ENGINEERING PROJECT").
 5. Information block centered, labels right-aligned:
-   - `Supervisor:` Assoc. Prof. Dr. Pham Quoc Cuong
+   - `Supervisor:` Assoc. Prof. Dr. Phạm Quốc Cường
    - `Committee Members:` one per line, role in parentheses in a third column:
-     Assoc. Prof. Dr. Tran Ngoc Thinh (Chair), B.Sc. Nguyen Thanh Loc (Secretary),
-     M.Sc. Pham Kieu Nhat Anh (Member)
+     Assoc. Prof. Dr. Trần Ngọc Thịnh (Chair), B.Sc. Nguyễn Thành Lộc (Secretary),
+     M.Sc. Phạm Kiều Nhật Anh (Member)
    - `Reviewer:` shown only once a reviewer has been assigned (`\addreviewer`)
    - `Authors:` full names with Vietnamese diacritics and student IDs of the 3 members
 6. `Ho Chi Minh City, <month year>` at the bottom of the page, **taken from the build month** (no
    fixed `\date`). The team submits in December 2026.
 
-Name conventions: names of lecturers and committee members are written **without diacritics**,
-titles in English (PGS. TS. → Assoc. Prof. Dr.; ThS. → M.Sc.; CN. → B.Sc.). Student names are
-written **with diacritics**. No email addresses on the cover.
+Name conventions: every Vietnamese name, of lecturers, committee members and students alike, is
+written in full **with its diacritics**: writing a name correctly is a matter of respect (team
+decision of 2026-12-17, replacing the earlier rule that wrote lecturers and committee members
+without diacritics). Titles are in English (PGS. TS. → Assoc. Prof. Dr.; ThS. → M.Sc.; CN. →
+B.Sc.). No email addresses on the cover.
 
-In the Acknowledgement, the names of the people thanked keep their **diacritics**, even when the
-same person appears without diacritics on the cover (team decision of 2026-12-14). The laboratory
+In the Acknowledgement, too, the names of the people thanked keep their **diacritics** (team
+decision of 2026-12-14). The laboratory
 has no name; it is called only "the laboratory", without its room number.
+The names are written alone, without Mr./Ms. or a degree (team decision of 2026-12-19).
 
 Committee information: Committee 5CC, Computer Engineering Project, defense at 07:30 on
 2027-01-05 at campus CS1, 5 projects.
