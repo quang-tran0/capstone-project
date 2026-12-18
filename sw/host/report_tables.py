@@ -52,7 +52,7 @@ def latency(b):
         p, a, l1, la = r["board_pspl"], r["board_arm"], r["laptop_1t"], r["laptop_all"]
         rows.append(
             f"{r['tokens']} & {f(p['total'])} & {f(a['total'], 0)} & "
-            f"{a['total'] / p['total']:.0f} & {f(l1['torch_fp32'])} & "
+            f"{a['total'] / p['total']:.0f}$\\times$ & {f(l1['torch_fp32'])} & "
             f"{f(l1['torch_int8'])} & {f(l1['ort_int8'])} & {f(la['ort_int8'])}\\\\"
         )
     write("latency.tex", "\n".join(rows) + "\n")
@@ -62,7 +62,7 @@ def latency(b):
         rows.append(
             f"{r['tokens']} & {f(p['ps'])} & {f(p['gemm'])} & "
             f"{f(r['board_pspl']['pl_cycles'], 0)} & {f(a['ps'])} & {f(a['gemm'], 0)} & "
-            f"{a['gemm'] / p['gemm']:.0f}\\\\"
+            f"{a['gemm'] / p['gemm']:.0f}$\\times$\\\\"
         )
     write("split.tex", "\n".join(rows) + "\n")
 
