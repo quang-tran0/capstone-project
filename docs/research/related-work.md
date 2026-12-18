@@ -151,3 +151,26 @@ In order of priority; check: board, MHz, scope on the PL, latency, resources, po
 8. ⚠ QFlash, IEEE TC 2026, `10.1109/tc.2026.3740849`
 9. I-BERT (open)
 10. Chameleon, VLDB 2024 (open)
+
+## 5. Recent KV260 works read in full (added 2026-12-19)
+
+Found by web search on 2026-12-19 (not part of the OpenAlex survey of 2026-11-27, so they do not
+change its counts). Each was read in its full text (arXiv PDF or thesis PDF); the numbers below
+are as published, with the table they come from. Cited in chapter 3 of the report
+(`tab:related`).
+
+| Work | Board, design | Model, precision | Result (as published) | Source of the numbers |
+|---|---|---|---|---|
+| Bekmyrza, *Language Model Inference on FPGA with Integer-only Operations*, M.A.Sc. thesis, U. Waterloo, 2025 ([PDF](https://uwspace.uwaterloo.ca/bitstreams/3a3b6d67-d8fa-4610-aca8-434aa68b1b2b/download)) | KV260 (and PYNQ-Z1), 250 MHz, 1,123 DSP (90 %), 63,946 LUT | I-BERT-base (RoBERTa-base, integer-only), whole encoder with softmax/LayerNorm/GELU in the PL, sequence of 32 tokens | 53.5 ms batch 1, 12 W measured on the board (Vivado: 5.5 W for the batched design); batch 4: 80 ms, 50 seq/s | Tables 5.9, 5.12, 5.13, 5.16, 5.18 |
+| COBRA, arXiv 2504.16269v2 (Qiao et al., UC Irvine, 2025) | KV260 and ZCU102, Vitis HLS, 300 MHz | BERT-base binarized (W1A1), max length 512 | KV260: 846.28 GOPS, 4.07 W, 207.93 GOPS/W; 86K LUT, 45 DSP (Npe = 16) | Tables II, III |
+| Hummingbird, arXiv 2507.03308v2, accepted at ICCAD 2025 (Li et al.) | KV260 and ZCU104, SpinalHDL (RTL), KV260 at 300 MHz | LLaMA3-8B decoding, 4-bit weights | KV260: 4.8 tokens/s, 3.81 W, 26K LUT, 179 DSP | Table V (last column) |
+| TeLLMe v2, arXiv 2510.15926v2 (Qiao et al., UC Irvine, 2025) | KV260, Vitis HLS, 250 MHz | BitNet 0.73B, ternary weights, 8-bit activations | 143 tokens/s prefill, 25 tokens/s decode, 4.8 W; 98K LUT, 610 DSP | Tables 1, 3 |
+
+Also checked and not cited: MIVE (arXiv 2606.17781) is a 28 nm ASIC normalization unit for
+INT8 LLMs, not an FPGA design; *Automating Versatile Time-Series Analysis with Tiny Transformers
+on Embedded FPGAs* (ISVLSI 2025) targets a Spartan-7 and one-layer models; EdgeLLM (arXiv
+2407.21325) targets a VCU128, a data-centre board.
+
+Consequence for the evaluation: the KV260 works report energy-based figures (GOPS/W,
+tokens per joule or per watt), so phase 2 reports **energy per embedding** (J/embedding and
+embeddings/J) on public datasets, measured on the K26 module.
