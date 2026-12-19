@@ -64,7 +64,8 @@ outside the team gets its point on the first reading.
 - A section about a hardware block follows the order **Problem → Position in the Design →
   Interface → Operation → Functional Requirements → Implementation Results**. The report may merge
   or shorten parts (see `04-structure.md`), but keeps that line of argument.
-- Bullet lists only for things that really are lists (features, assumptions). Arguments are
+- Bullet lists only for things that really are lists (features, assumptions, the chapter overview
+  in Report Structure: one item per chapter, team request of 2026-12-20). Arguments are
   written as paragraphs.
 
 ## Never write

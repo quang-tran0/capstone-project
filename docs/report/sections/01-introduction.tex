@@ -10,10 +10,28 @@ step relies on \emph{sentence embeddings}~\cite{reimers2019sbert}: every sentenc
 fixed-length vector, and how similar two sentences are is measured by the cosine of the angle
 between their vectors. The stored passages are embedded once, offline, whereas every
 new question must be embedded at the moment it is asked. The latency of this step is therefore
-directly visible to the user. \Cref{fig:rag-overview} shows the two halves of such a system and
-the step that this project computes on the board.
+directly visible to the user.
 
-\begin{figure}[tbp]
+Sentence embeddings are computed by transformer encoders~\cite{vaswani2017attention}, whose cost
+lies almost entirely in matrix multiplications. On a server, a \ac{gpu} performs these products
+easily. Many applications, however, need retrieval close to the data or to the user, for example
+on an embedded device that must keep its documents private or work without a network connection.
+The processors of such devices execute the matrix products of an encoder slowly. A \ac{soc}
+that combines processor cores with the \ac{pl} of a \ac{fpga} on one chip makes it possible to move
+the encoder into dedicated hardware, starting with its matrix products, while the rest of the
+application remains in software.
+
+This project targets the AMD Kria KV260 board~\cite{amd_ds986} and the model
+\modelname{}~\cite{hf2021minilmmodel}. With 12 encoder layers and a hidden size of 384, the
+model is small enough for an edge device. It is also multilingual: trained by multilingual
+knowledge distillation~\cite{reimers2020multilingual}, it maps sentences with the same meaning in
+different languages, Vietnamese included, to nearby vectors. A user can therefore ask in one
+language and find passages written in another.
+
+\Cref{fig:rag-overview} puts these pieces together: it shows the two halves of a \ac{rag} system
+and the step that this project computes on the KV260.
+
+\begin{figure}[H]
   \centering
   \input{figures/rag_overview}
   \caption[Retrieval-augmented generation and the part accelerated in this project]{Retrieval-%
@@ -23,21 +41,6 @@ the step that this project computes on the board.
            \cref{sec:eval-performance}); the language model is outside its scope.}
   \label{fig:rag-overview}
 \end{figure}
-
-Sentence embeddings are computed by transformer encoders~\cite{vaswani2017attention}, whose cost
-lies almost entirely in matrix multiplications. On a server, a \ac{gpu} performs these products
-easily. Many applications, however, need retrieval close to the data or to the user, for example
-on an embedded device that must keep its documents private or work without a network connection.
-The processors of such devices execute the matrix products of an encoder slowly. A \ac{soc}
-that combines processor cores with the \ac{pl} of a \ac{fpga} on one chip makes it possible to move
-these products into dedicated hardware while the rest of the application remains in software.
-
-This project targets the AMD Kria KV260 board~\cite{amd_ds986} and the model
-\modelname{}~\cite{hf2021minilmmodel}. With 12 encoder layers and a hidden size of 384, the
-model is small enough for an edge device. It is also multilingual: trained by multilingual
-knowledge distillation~\cite{reimers2020multilingual}, it maps sentences with the same meaning in
-different languages, Vietnamese included, to nearby vectors. A user can therefore ask in one
-language and find passages written in another.
 
 \section{Problem Statement}\label{sec:problem}
 
@@ -74,10 +77,13 @@ what is measured: latency and energy per embedding rather than peak throughput.
 
 \section{Objectives and Scope}\label{sec:objectives}
 
-The objective of the project is an accelerator that computes the matrix products of the model in
-the \ac{pl} of the KV260, gives exactly the same bits as an integer golden model, and works with
-software on the \ac{ps} that runs the rest of the model; we design, implement and verify both
-parts. The \ac{mvp} of this phase has four objectives, each with a completion criterion:
+The objective of the project is an accelerator that runs the encoder of the model in the \ac{pl}
+of the KV260 and gives exactly the same bits as an integer golden model, while software on the
+\ac{ps} handles the rest of the application. We reach it in two phases. In this phase, the
+\ac{pl} computes the matrix products of the model and software on the \ac{ps} runs the other
+operators; we design, implement and verify both parts. The second phase moves those operators
+into the \ac{pl} (\cref{sec:future-work}). The \ac{mvp} of this phase has four objectives, each
+with a completion criterion:
 
 \begin{enumerate}
   \item \textbf{Integer arithmetic.} An integer-only version of the complete model, the golden
@@ -99,14 +105,18 @@ parts. The \ac{mvp} of this phase has four objectives, each with a completion cr
 
 Two stretch goals follow the \ac{mvp}: the nonlinear operators in the \ac{pl}, and overlapping
 consecutive tiles of the engine. They are started only after the \ac{mvp} has been measured on the
-board, and whether a later phase moves the software under Linux is still open
+board. For the software, the second phase is not tied to one platform: we plan to use Kria
+Ubuntu with PYNQ where its benefits help, such as loading the board from its SD card and running
+the application in Python on the board, and keep bare metal where it gives better figures
 (\cref{sec:future-work}).
 
-\paragraph{Out of scope.} The project does not train or fine-tune the model: it uses the published
-weights unchanged. It embeds one sentence at a time, of at most 128 tokens; a longer document is
-split into chunks before it reaches the board. It does not accelerate the vector search of
-retrieval, which other work addresses (\cref{sec:related-work}), and it does not run under an
-operating system in this phase.
+\paragraph{Out of scope.} The following points are outside the scope of the project for now. It
+does not train or fine-tune the model: it uses the published weights unchanged. It embeds one
+sentence at a time, of at most 128 tokens; a longer document is split into chunks before it
+reaches the board. It does not accelerate the vector search of retrieval, which other work
+addresses (\cref{sec:related-work}), and it does not run under an operating system. If later
+results show that one of these points would clearly improve the work, for example fine-tuning
+the model to recover the accuracy of long sentences, we will consider adding it.
 
 \Cref{tab:requirements} turns these objectives into nine system requirements. They specify the
 model and its input size, the device and clock, and how the work is split between the \ac{ps} and
@@ -163,9 +173,10 @@ them. Its contributions are the following:
 \begin{enumerate}
   \item \textbf{A multilingual sentence-embedding model for retrieval on an edge \ac{fpga}.} In a
         survey of the literature indexed by OpenAlex up to 2026-11-27, screening titles and  % chktex 8
-        abstracts, we found no
-        \ac{fpga} accelerator for a sentence-embedding model used for retrieval, nor for a
-        multilingual transformer model (\cref{sec:rw-summary}).
+        abstracts, and in web searches of arXiv and publisher sites on 2026-12-20, we found no  % chktex 8
+        \ac{fpga} accelerator for a sentence-embedding model used for retrieval. The only
+        multilingual transformer we found on an \ac{fpga} translates text rather than producing
+        embeddings~\cite{lokhande2026bhasha} (\cref{sec:rw-summary}).
   \item \textbf{A bit-exact integer golden model.} A NumPy model executes the entire encoder with
         integer operations only, declares the width of every register and raises an error on any
         overflow. On public benchmarks its embeddings reach a mean cosine of 0.9994 with the
@@ -187,15 +198,21 @@ them. Its contributions are the following:
 
 \section{Report Structure}\label{sec:structure}
 
-The rest of this report is organized as follows. \Cref{sec:background} introduces the background
-on sentence embeddings, the transformer encoder, integer quantization, systolic arrays and the
-target platform. \Cref{sec:related-work} reviews related work and positions the project.
-\Cref{sec:design} presents the system design: the top-level architecture, the partition between
-hardware and software, the number formats, the \ac{gemm} job, the datapath, the memory
-organization, the interface between the \ac{ps} and the \ac{pl} and the software stack. \Cref{sec:implementation}
-describes the implementation of the golden model, of every hardware block and of the software flow.
-\Cref{sec:evaluation} reports the verification, the accuracy, the timing and resource results and
-the performance measured on the board. \Cref{sec:conclusion} concludes the report, and \cref{sec:future-work} sets out the plan for the
-second phase: the work already prepared, the work packages, a schedule by week, the milestones
-and the risks.
+The rest of this report is organized as follows:
+\begin{itemize}
+  \item \textbf{\Cref{sec:background}} introduces the background on sentence embeddings, the
+        transformer encoder, integer quantization, systolic arrays and the target platform.
+  \item \textbf{\Cref{sec:related-work}} reviews related work and positions the project.
+  \item \textbf{\Cref{sec:design}} presents the system design: the top-level architecture, the
+        partition between hardware and software, the number formats, the \ac{gemm} job, the
+        datapath, the memory organization, the interface between the \ac{ps} and the \ac{pl} and
+        the software stack.
+  \item \textbf{\Cref{sec:implementation}} describes the implementation of the golden model, of
+        every hardware block and of the software flow.
+  \item \textbf{\Cref{sec:evaluation}} reports the verification, the accuracy, the timing and
+        resource results and the performance measured on the board.
+  \item \textbf{\Cref{sec:conclusion}} concludes the report.
+  \item \textbf{\Cref{sec:future-work}} sets out the plan for the second phase: the work already
+        prepared, the work packages, a schedule by week, the milestones and the risks.
+\end{itemize}
 The register map and the complete test plan are given in the appendices.
