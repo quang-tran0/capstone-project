@@ -199,11 +199,14 @@ Charts of measured data are pgfplots axes in `figures/*.tex`, rendered like the 
   (per-tensor scales), `e ort` (ONNX Runtime INT8), `e torch` (PyTorch INT8), `e fp32`.
 - A reference line (a requirement such as 0.998, or the peak of the array) is dashed and
   labelled on the line, not in the legend.
-- Chart floats use `[H]`, right after the paragraph that cites them. A full-page figure such as
-  the system architecture uses `[p]`: with `[H]` it left the page before it nearly empty. A
-  float that does not fit on the rest of its page and would leave half a page blank uses
-  `[tbp]` (the tables of tests and of requirements in chapter 6), so that the text after it
-  fills the page; it is still cited before it.
+- Every figure and table appears where the text cites it (team request, 2026-12-20: floats that
+  drifted to the top of a later page, splitting a sentence, made the text hard to follow). Use
+  `[H]`, right after the paragraph that cites it; never `[tbp]`. Change the text only when that
+  also makes it easier to follow, not merely to make a float fit; a float that does not fit
+  starts the next page. Fig. 1.1 is cited at the end of Section 1.1, not after the first
+  paragraph: it shows the KV260, which the third paragraph introduces, and with `[H]` after the
+  first paragraph it left half of the first page blank. A full-page figure such as the system architecture uses `[p]`, with its environment placed
+  right after the sentence that cites it, so that it comes on the next page.
 - One bar per category with its own colour: one `\addplot` per bar with
   `restrict x to domain=i:i`, `bar shift=0pt`; if the axis labels collide, drop them
   (`xtick=\empty`) and let the legend name the bars.
@@ -236,3 +239,5 @@ Each entry: date, figure, what was asked, the rule it produced.
 | 2026-12-14 | Ch. 6 charts | "Are there too many charts?" Yes: 8 charts in about 20 pages, three of them repeating a table of the same section (benchmark scores, resources, jobs of a layer) and one not about the accelerator (laptop CPU/GPU). Those four were removed; chapter 6 keeps four charts (accuracy against length, latency against length, synthetic jobs, time per step), each showing what no table shows. `perf_host.tex` stays in the repository for the Vietnamese copy. | Charts |
 | 2026-12-15 | `system_architecture` (Fig. 4.1, redrawn) | Review before the defense: the figure was dense and mixed the host tool flow with the hardware. Host band replaced by one Host PC box; steps 1-4 of one job numbered on the figure (`\stepno`), matching "Path of one job"; internal field and address widths (1147, 1136, 432, 11, 14) left to the chapter 5 figures; the space gained between the DMA and the TPU top holds the stream label. First render: step 1 label on the PS border, `cmd` against the GEMM Tile border, step 3 touching Skew Buffer A; fixed by moving SmartConnect 1:2 down 4 mm, centring `cmd` in its gap and putting step 3 next to the array. | 9, 15, 28 |
 | 2026-12-16 | `rag_overview` (Fig. 1.1, new) | "Add a RAG illustration to the introduction so the reader is drawn in from the start." Drawn by the team (no external image, so no licence question): indexing and question rows, the two embedding steps shaded and framed as the part on the KV260, the language model shown as outside the project, one measured number (391 ms). First render: row labels touching the boxes, detail lines touching the borders; with `[H]` the figure left half of page 1 blank, so it floats with `[tbp]`. | 3, 9, 11, Charts (float placement) |
+| 2026-12-20 | `array_structure` (Fig. 5.2) | "Ugly and unbalanced": the outline hugged the PE grid on the left and left a wide gap on the right, the example link labels touched their arrows, the `acc_out[2][2]` label and the control arrow crossed the outline. Redrawn with one margin on all four sides (`\m`), input and output stubs of the same length (`\io`), the module name centred under the figure and the control and tap notes moved to a legend row. Then "too big, over half a page": the example link labels (`a, a_valid`, `b, b_valid`) were dropped, since the caption already says what the orange and teal links carry, and the PE pitch went from 36 to 23 mm (width 151 to 105 mm). | 2, 9, 11, 15 |
+| 2026-12-20 | All floats | "Figures should appear where they are mentioned": Fig. 1.1 (`[tbp]`) split a sentence at the top of page 2. Every float now uses `[H]` (full-page figures `[p]`, placed right after the citing sentence); Fig. 1.1 is cited at the end of Section 1.1. | Charts (float placement) |
