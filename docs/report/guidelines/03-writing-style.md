@@ -14,12 +14,24 @@ outside the team gets its point on the first reading.
   ("The accelerator spends 82% of a sentence waiting for the PS"), the rest supports it.
 - One idea per sentence. Split a sentence that carries two clauses joined by "which", "while" or
   a long parenthesis. Aim for sentences under about 25 words.
+- Short does not mean choppy. Ideas that belong together go in one sentence or are linked
+  ("therefore", "because", "but", a colon); a fact and its reason are not split into two bare
+  sentences. Avoid runs of short sentences that all start with "It", "The model" or "This", and
+  vary the openings. Read the paragraph aloud: if it sounds like a list, join or link its
+  sentences (team request, 2026-12-19, after the sentence-shortening pass made paragraphs choppy).
 - Explain a term or a number the first time it matters: what it measures and why the reader
   should care ("95.8% of peak, that is, the array does useful work in 23 of every 24 cycles").
 - Give each number a comparison point (a baseline, the peak, the target) so the reader can tell
   whether it is good.
 - Prefer plain words to jargon when both are exact: *use* rather than *leverage*, *about* rather
   than *approximately* where precision is not lost. Keep the technical terms of the table below.
+- Write in plain English. The writers and many readers are Vietnamese engineers, not native
+  speakers: use common words, and keep rare or literary ones out even when they sound more
+  polished. For example, write *stored passages* not *corpus passages*, *an extra step* not *a
+  detour*, *limits* not *caveats*, *take most of the time* not *dominate*, *drops* not *dips*,
+  *plenty of* not *ample*, *how closely the model is kept* not *fidelity*. Technical terms of the
+  field (slack, wavefront, systolic, quantization) stay. Flowing, linked sentences are still
+  wanted; only the vocabulary is kept simple (team request, 2026-12-20).
 - Lead the reader through a chain of reasoning with signposts ("First", "As a result", "This
   means"), and end a section with what its result implies for the next one.
 - Before finishing a paragraph, reread it as an outsider: if a sentence needs a second reading,
@@ -31,7 +43,8 @@ outside the team gets its point on the first reading.
   *behaviour, colour, optimise, modelling, centre*.
 - Full sentences; present tense for the design ("The array computes..."), past tense for what was
   done and measured ("The design was placed and routed at 200 MHz").
-- First person plural ("we") only for the team's decisions. Otherwise prefer the design or the
+- First person plural ("we") for what the team did, decided or plans ("we chose", "we plan"),
+  never "the team" in the chapters (team request, 2026-12-20). Otherwise prefer the design or the
   module as the subject.
 - No gendered pronouns for real people. Write around pronouns.
 - LTeX-style grammar warnings on technical terms are usually false alarms. Do not change a
@@ -39,8 +52,11 @@ outside the team gets its point on the first reading.
 
 ## Paragraphs and chapters
 
-- Each chapter opens with an introductory paragraph: which question the chapter answers and which
-  parts it has. Never put `\section` right after `\chapter`.
+- Only a long chapter (System Design, Implementation, Verification and Evaluation) opens with an
+  introductory paragraph saying which question it answers and which parts it has, and ends with a
+  short summary paragraph. Short chapters (Introduction, Background, Related Work, Conclusion,
+  Plan for Phase 2) start directly with their first section and have no summary (team request,
+  2026-12-19: such paragraphs said nothing in short chapters).
 - Each section opens with at least one lead-in sentence before a table, figure or list.
 - Each table and figure has a **lead-in sentence in the body** that refers to it with
   `\cref{...}`, placed before the float, saying what the reader should see in it. No "orphan"
@@ -48,7 +64,6 @@ outside the team gets its point on the first reading.
 - A section about a hardware block follows the order **Problem → Position in the Design →
   Interface → Operation → Functional Requirements → Implementation Results**. The report may merge
   or shorten parts (see `04-structure.md`), but keeps that line of argument.
-- A long chapter ends with a short summary paragraph or a sentence leading to the next chapter.
 - Bullet lists only for things that really are lists (features, assumptions). Arguments are
   written as paragraphs.
 
@@ -104,5 +119,7 @@ plain text.
 
 - With units, separated by a thin space: `200\,MHz`, `0.490\,ns`. Or use `siunitx` if it is
   loaded.
-- Thousands separated by commas: 14,011 LUT.
+- Thousands separated by a thin space, `14\,011` or `\num{14011}`, as `siunitx` and the generated
+  tables print them (the report has always used this; the earlier rule "commas" was never applied
+  and was corrected on 2026-12-20). Four-digit numbers may stay unseparated in dimensions (1536).
 - A resource percentage goes with the absolute number: "14,011 LUTs (12.0%)".

@@ -1,19 +1,14 @@
 \chapter{Introduction}\label{sec:introduction}
 
-This chapter introduces the project. It explains why sentence embeddings are worth accelerating on
-an edge device, states the problem that the project addresses, and sets out the objectives, the
-scope and the requirements that the design must meet. It then summarizes the contributions of the
-work and outlines the structure of the report.
-
 \section{Background and Motivation}\label{sec:motivation}
 
 Large language models answer questions fluently, but they answer only from what they learned
 during training and cannot cite a source. A \ac{rag} system~\cite{lewis2020rag} addresses this
-limitation by first retrieving the passages of a document collection that are closest in meaning
-to the question, and then letting the language model answer from these passages. The retrieval
+limitation by first finding the stored passages whose meaning is closest to the question, and
+then letting the language model answer from them. The retrieval
 step relies on \emph{sentence embeddings}~\cite{reimers2019sbert}: every sentence is mapped to a
-fixed-length vector, and the closeness of two sentences is measured by the cosine of the angle
-between their vectors. The passages of the collection are embedded once, offline, whereas every
+fixed-length vector, and how similar two sentences are is measured by the cosine of the angle
+between their vectors. The stored passages are embedded once, offline, whereas every
 new question must be embedded at the moment it is asked. The latency of this step is therefore
 directly visible to the user. \Cref{fig:rag-overview} shows the two halves of such a system and
 the step that this project computes on the board.
@@ -33,64 +28,73 @@ Sentence embeddings are computed by transformer encoders~\cite{vaswani2017attent
 lies almost entirely in matrix multiplications. On a server, a \ac{gpu} performs these products
 easily. Many applications, however, need retrieval close to the data or to the user, for example
 on an embedded device that must keep its documents private or work without a network connection.
-The processors of such devices execute the matrix products of an encoder slowly. An \ac{fpga}
-\ac{soc}, which combines processor cores with \ac{pl} on one chip, makes it possible to move these
-products into dedicated hardware while the rest of the application stays in software.
+The processors of such devices execute the matrix products of an encoder slowly. A \ac{soc}
+that combines processor cores with the \ac{pl} of a \ac{fpga} on one chip makes it possible to move
+these products into dedicated hardware while the rest of the application remains in software.
 
 This project targets the AMD Kria KV260 board~\cite{amd_ds986} and the model
-\modelname{}~\cite{hf2021minilmmodel}. The model is small enough
-for an edge device: 12 encoder layers and a hidden size of 384. It is also multilingual. It was
-trained by multilingual knowledge distillation~\cite{reimers2020multilingual}, so sentences with the
-same meaning in different languages, Vietnamese included, map to nearby vectors. A user can
-therefore ask in one language and find passages written in another.
+\modelname{}~\cite{hf2021minilmmodel}. With 12 encoder layers and a hidden size of 384, the
+model is small enough for an edge device. It is also multilingual: trained by multilingual
+knowledge distillation~\cite{reimers2020multilingual}, it maps sentences with the same meaning in
+different languages, Vietnamese included, to nearby vectors. A user can therefore ask in one
+language and find passages written in another.
 
 \section{Problem Statement}\label{sec:problem}
 
-At a sequence length of 128 tokens, one sentence requires about 2.87 billion \ac{mac} operations
-(\cref{sec:bg-transformer}), almost all of them in the matrix products of the encoder layers. The
-quad-core Arm Cortex-A53 of the KV260 is too slow for this amount of work: measured on the board,
-one core needs \SI{7.4}{\second} to embed a sentence of 127 tokens (\cref{sec:eval-performance}),
-far from an interactive response. The problem addressed by this project is therefore:
+A \ac{rag} system must embed every question at the moment it is asked. On an edge device, without
+a \ac{gpu} or a network connection, this step has to run on the device itself and within a few
+watts. For the model of this project, one sentence of 128 tokens needs
+about 2.87 billion \ac{mac} operations (\cref{sec:bg-transformer}), almost all of them in matrix
+products. One Cortex-A53 core of the KV260 needs \SI{7.4}{\second} for a sentence of 127 tokens
+(\cref{sec:eval-performance}), far from an interactive response.
 
-\begin{quote}
-  \emph{How can the matrix products of a multilingual sentence-embedding model be executed in the
-  programmable logic of the KV260, using only integer arithmetic, while keeping the embeddings
-  close enough to those of the floating-point model for retrieval, and while every result of the
-  hardware can be checked bit for bit against a software reference?}
-\end{quote}
+This project therefore sets out to compute multilingual sentence embeddings on the KV260 fast
+enough for interactive retrieval, using only integer arithmetic, while keeping the
+embeddings close to those of the floating-point model (a cosine of at least 0.998) and making
+every result of the hardware checkable bit for bit against a software reference.
 
-Three difficulties make this problem more than a straightforward port. First, floating-point
-arithmetic is expensive in an \ac{fpga}, so the model must be quantized to narrow integers without
-losing the accuracy that retrieval needs. Second, the weights of the model (about
-\SI{21}{\mega\byte} even as INT8) do not fit in on-chip memory and must be streamed from external
-\ac{ddr} memory, whose bandwidth is limited. Third, a hardware design of this size can only be
-trusted if every intermediate result can be compared with a reference that performs exactly the
-same integer operations.
+Three parts work together to achieve this. An integer golden model quantizes the model to INT8
+with one scale per token and per channel and defines every bit the hardware must produce
+(\cref{sec:impl-golden}). A single generic \ac{gemm} engine in the \ac{pl}, built around a
+$16\times16$ systolic array, executes all six kinds of matrix product of every layer
+(\cref{sec:design}). Bare-metal software on the \ac{ps} runs the remaining operators, drives the
+engine, and its embeddings are compared with the golden model on the board
+(\cref{sec:evaluation}).
+
+All of this has to fit the limits of an edge device. The KV260 is a low-cost edge board, not a
+data-center accelerator card: its device offers 1\,248 \ac{dsp} slices, 117\,120 \acp{lut} and about
+\SI{3}{\mega\byte} of on-chip memory (\cref{tab:device}); earlier BERT accelerators used boards with
+twice as many \ac{dsp} slices~\cite{liu2021fqbert}. The weights of the model, about
+\SI{21}{\mega\byte} even as INT8, and its \SI{96}{\mega\byte} word-embedding table do not fit on chip
+and remain in the \ac{ddr4} memory that the \ac{pl} shares with the processor, from which the
+weights are streamed into the \ac{pl} for every job. The complete K26 module draws about \SI{3.7}{\watt} when idle (\cref{sec:eval-performance}). These limits shape
+the design, which uses a single array of 256 \acp{mac} (a quarter of the \ac{dsp} slices), reads each
+weight byte from memory once per job and keeps the activations of a job on chip. They also decide
+what is measured: latency and energy per embedding rather than peak throughput.
 
 \section{Objectives and Scope}\label{sec:objectives}
 
 The objective of the project is an accelerator that computes the matrix products of the model in
-the \ac{pl} of the KV260. It must give exactly the same bits as an integer golden model, and it
-must work with software on the \ac{ps} that runs the rest of the model. The team designs,
-implements and verifies both parts. The \ac{mvp} of this phase has four objectives, each with the
-condition under which it counts as reached:
+the \ac{pl} of the KV260, gives exactly the same bits as an integer golden model, and works with
+software on the \ac{ps} that runs the rest of the model; we design, implement and verify both
+parts. The \ac{mvp} of this phase has four objectives, each with a completion criterion:
 
 \begin{enumerate}
-  \item \textbf{Integer arithmetic.} An integer-only version of the whole model, the golden
-        model, that defines every bit the hardware must produce. Reached when its embeddings meet
-        the accuracy target below.
-  \item \textbf{A generic matrix-multiplication engine in the \ac{pl}.} One engine that executes
-        every matrix product of the encoder together with its rescale to fixed point. Reached
-        when it meets the clock target after place and route and reproduces the golden model bit
-        for bit.
+  \item \textbf{Integer arithmetic.} An integer-only version of the complete model, the golden
+        model, that defines every bit the hardware must produce and whose embeddings meet the
+        accuracy target below.
+  \item \textbf{A generic matrix-multiplication engine in the \ac{pl}.} A single engine that
+        executes every matrix product of the encoder together with its rescale to fixed point,
+        meets the clock target after place and route and reproduces the golden model bit for
+        bit.
   \item \textbf{A complete system on the board.} Software on the \ac{ps} that runs everything
         else (activation quantization, softmax, LayerNorm, \ac{gelu}, the residual additions,
         mean pooling and the cosine) and drives the engine. In this phase it is a bare-metal C
-        program (\cref{sec:impl-software}). Reached when the board embeds sentences of up to 128
-        tokens bit-exactly within the latency targets.
-  \item \textbf{A reproducible evaluation.} Accuracy, latency, power and resources, compared
-        with general-purpose processors and with published accelerators. Reached when every
-        number can be traced to an archived raw measurement.
+        program (\cref{sec:impl-software}), and the objective is met once the board embeds
+        sentences of up to 128 tokens bit-exactly within the latency targets.
+  \item \textbf{A reproducible evaluation.} Accuracy, latency, power and resources,
+        compared with general-purpose processors and with published accelerators, with every
+        number linked to a saved raw measurement.
 \end{enumerate}
 
 Two stretch goals follow the \ac{mvp}: the nonlinear operators in the \ac{pl}, and overlapping
@@ -104,20 +108,20 @@ split into chunks before it reaches the board. It does not accelerate the vector
 retrieval, which other work addresses (\cref{sec:related-work}), and it does not run under an
 operating system in this phase.
 
-\Cref{tab:requirements} turns these objectives into nine system requirements. The first two fix
-the model and the size of its input, the next two the device, the clock and the split of work
-between the \ac{ps} and the \ac{pl}. Two requirements set the accuracy: the hardware must
-reproduce the golden model exactly, and the embeddings must stay close to those of the
-floating-point model. The last three fix the software platform, the latency targets and the
-schedule. \Cref{sec:eval-discussion} reports how far each requirement has been met.
+\Cref{tab:requirements} turns these objectives into nine system requirements. They specify the
+model and its input size, the device and clock, and how the work is split between the \ac{ps} and
+the \ac{pl}. Two of them set the accuracy: the hardware must reproduce the golden model exactly,
+and the embeddings must reach a cosine similarity of at least 0.998 against the floating-point
+model. The rest
+cover the software platform, the latency targets and the schedule. \Cref{sec:eval-discussion} reports how far each requirement has been met.
 
 The accuracy target comes from the first integer version of the golden model. Once the
 activations were given one scale per token, its embeddings of short test sentences reached a
 cosine of 0.998 with the floating-point model, and that level was kept as the requirement. It is
 measured on public multilingual benchmarks and on the sentences run on the board, so that it
 covers far more than the sentences on which it was first observed.\note{Add the reasons for the
-latency targets (100 ms for the PL, 500 ms end to end) and for the 200 MHz clock, if the team
-recorded them.}
+latency targets (100 ms for the PL, 500 ms end to end) and for the 200 MHz clock, if we recorded
+them.}
 
 \begin{table}[H]
   \centering
@@ -128,23 +132,23 @@ recorded them.}
     \toprule
     \textbf{Requirement} & \textbf{Target}\\
     \midrule
-    Model & \modelname{}: 12 layers, hidden size 384, 12 heads of size 32, \acs{ffn} size 1536.\\
+    Model & \modelname{}: 12 layers, hidden size 384, 12 heads of size 32, \acs*{ffn} size 1536.\\
     Input size & Sequence length $L \le 128$ tokens, batch size 1.\\
-    Platform and clock & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs{pl} clock at  % chktex 8
+    Platform and clock & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs*{pl} clock at  % chktex 8
          \SI{200}{\mega\hertz}.\\
-    Hardware/software split & The \acs{pl} computes every matrix multiplication and its rescale
-         to \qf{16} (plus bias); the \acs{ps} computes everything else
+    Hardware/software split & The \acs*{pl} computes every matrix multiplication and its rescale
+         to \qf{16} (plus bias); the \acs*{ps} computes everything else
          (\qf{16}: \cref{sec:bg-fixed-point}).\\
     Bit-exactness & Embeddings computed on the board are bit-exact with the golden model
          (\cref{sec:impl-golden}).\\
     Accuracy & Cosine similarity of at least 0.998 between the embeddings and those of PyTorch
          float32, measured on public multilingual benchmarks and on the sentences run on the
          board.\\
-    Processor software & \acs{ps} software in C, bare metal (without an operating system) on the
+    Processor software & \acs*{ps} software in C, bare metal (without an operating system) on the
          Cortex-A53.\\
-    Latency & At $L = 128$: \acs{pl} engine (all jobs including \acs{dma}) at most
+    Latency & At $L = 128$: \acs*{pl} engine (all jobs including \acs*{dma}) at most
          \SI{100}{\milli\second}; end to end at most \SI{500}{\milli\second}.\\
-    Schedule & \acs{mvp} completed by 2026-12-31; nonlinear operators in the \acs{pl} are a  % chktex 8
+    Schedule & \acs*{mvp} completed by 2026-12-31; nonlinear operators in the \acs*{pl} are a  % chktex 8
          stretch goal.\\
     \bottomrule
   \end{tabularx}
@@ -159,10 +163,10 @@ them. Its contributions are the following:
 \begin{enumerate}
   \item \textbf{A multilingual sentence-embedding model for retrieval on an edge \ac{fpga}.} In a
         survey of the literature indexed by OpenAlex up to 2026-11-27, screening titles and  % chktex 8
-        abstracts, the team found no
+        abstracts, we found no
         \ac{fpga} accelerator for a sentence-embedding model used for retrieval, nor for a
         multilingual transformer model (\cref{sec:rw-summary}).
-  \item \textbf{A bit-exact integer golden model.} A NumPy model executes the whole encoder with
+  \item \textbf{A bit-exact integer golden model.} A NumPy model executes the entire encoder with
         integer operations only, declares the width of every register and raises an error on any
         overflow. On public benchmarks its embeddings reach a mean cosine of 0.9994 with the
         floating-point model, and it defines every bit that the hardware must produce
@@ -191,6 +195,7 @@ hardware and software, the number formats, the \ac{gemm} job, the datapath, the 
 organization, the interface between the \ac{ps} and the \ac{pl} and the software stack. \Cref{sec:implementation}
 describes the implementation of the golden model, of every hardware block and of the software flow.
 \Cref{sec:evaluation} reports the verification, the accuracy, the timing and resource results and
-the performance measured on the board. \Cref{sec:conclusion} concludes the report and sets out the
-plan for the second phase.
+the performance measured on the board. \Cref{sec:conclusion} concludes the report, and \cref{sec:future-work} sets out the plan for the
+second phase: the work already prepared, the work packages, a schedule by week, the milestones
+and the risks.
 The register map and the complete test plan are given in the appendices.

@@ -1,39 +1,22 @@
 \chapter{Conclusion}\label{sec:conclusion}
 
-This chapter summarizes what the project has achieved, states the limitations of the results, and
-sets out the plan for the second phase of the work.
-
 \section{Summary}\label{sec:summary}
 
-This project set out to accelerate a multilingual sentence-embedding model, \modelname{}, on
-the Kria KV260 for retrieval scoring, within the resources of a low-cost edge device. The approach
-divides the work between the two parts of the \ac{soc}: the \ac{pl} executes every matrix product
-of the encoder as a generic integer \ac{gemm} job, and the \ac{ps} executes the remaining
-operators. The work makes the following contributions.
+This project set out to compute multilingual sentence embeddings for retrieval on the Kria KV260,
+a low-cost edge board. It defined an integer-only version of \modelname{}, with INT8 operands
+scaled per token and per channel, as a bit-exact golden model, and built one generic \ac{gemm}
+engine in the \ac{pl} that executes all six matrix products of every layer, while bare-metal
+software on the \ac{ps} runs the other operators.
 
-\begin{itemize}
-  \item An integer arithmetic for the whole encoder, with INT8 operands scaled per token and per
-        channel, scales of the form $m \cdot 2^{-n}$ and \qf{16} results, implemented as a
-        bit-exact golden model in NumPy.
-  \item A single job format that expresses all six matrix products of a layer, including the
-        rescale and the bias, so that one engine serves the whole model.
-  \item A complete \ac{pl} core in SystemVerilog, built around a $16\times16$ output-stationary
-        systolic array, verified block by block against exact values (\SI{99.5}{\percent} of
-        the statements and \SI{99.1}{\percent} of the branches executed) and integrated with the
-        \ac{ps} and an AXI \ac{dma}. The complete design meets \SI{200}{\mega\hertz} after place and
-        route with \SI{0.465}{\nano\second} of setup slack and uses \SI{16.2}{\percent} of the
-        \acp{lut} and \SI{24.4}{\percent} of the \ac{dsp} slices of the device.
-  \item Bare-metal software that runs the complete model on the board, with every integer operator
-        of the golden model in C, the tokenizer of the model, and a console that answers questions
-        against a document stored on the board.
-  \item Measurements on the board. Every embedding computed on the board is bit-exact with the
-        golden model on all sentences tested. A sentence of 128 tokens, the input limit, takes
-        \SI{391}{\milli\second}, of which \SI{72}{\milli\second} in the \ac{pl}, within the targets
-        of \SI{500}{\milli\second} and \SI{100}{\milli\second}; the \ac{pl} executes the matrix products about 100 times
-        faster than one Cortex-A53 core. On two public multilingual benchmarks, the integer
-        arithmetic scores within 0.12 points of the float32 model. On the similarity benchmark it
-        stays closer to float32 than two common INT8 libraries.
-\end{itemize}
+The complete design meets \SI{200}{\mega\hertz} after place and route, with
+\SI{0.465}{\nano\second} of setup slack, \SI{16.2}{\percent} of the \acp{lut} and
+\SI{24.4}{\percent} of the \ac{dsp} slices of the device. Every embedding computed on the board is
+bit-exact with the golden model. A sentence of 128 tokens takes \SI{391}{\milli\second} and
+\SI{1.52}{\joule}, of which \SI{72}{\milli\second} in the \ac{pl}, within the targets of
+\SI{500}{\milli\second} and \SI{100}{\milli\second}; the \ac{pl} executes the matrix products about
+100 times faster than one Cortex-A53 core. On public multilingual benchmarks, the integer arithmetic
+remains within 0.12 points of float32, closer to it than the INT8 libraries of a PC
+(\cref{sec:eval-quant-cost}).
 
 \section{Limitations}\label{sec:limitations}
 
@@ -54,7 +37,7 @@ The results above are subject to the following limitations.
         ranking is unaffected (\cref{sec:eval-accuracy}). Long sentences are therefore the weak
         point of the integer arithmetic.
   \item \textbf{Speed against a desktop processor.} On the sentences measured, a laptop
-        processor runs the whole model faster than the board, even on one thread, and a laptop
+        processor runs the complete model faster than the board, even on one thread, and a laptop
         \ac{gpu} is faster by more than an order of magnitude (\cref{sec:eval-cpu}). The module
         draws only \SI{3.9}{\watt}, but because a sentence takes so long, it spends
         \SI{1.52}{\joule} per sentence of 128 tokens, more than the laptop \ac{gpu} running
@@ -65,76 +48,3 @@ The results above are subject to the following limitations.
   \item \textbf{Tile overhead.} Filling and draining the array cost 49 cycles per tile, so the
         array reaches only part of its peak throughput (\cref{sec:eval-performance}).
 \end{itemize}
-
-\section{Plan for Phase 2}\label{sec:future-work}
-
-The first phase has delivered a working system on the board and, with the measurements of
-\cref{sec:evaluation}, a clear picture of where the time goes. The second phase therefore has
-three aims: faster software on the \ac{ps}, which now dominates the latency; a deployment that
-does not need a host computer; and a complete evaluation. \Cref{tab:phase2} lists the work packages in
-their planned order. Its latency targets are estimates derived from the measurements of this phase
-and are still to be confirmed on the board.
-
-\begin{table}[H]
-  \centering
-  \caption{Work packages of phase 2}
-  \label{tab:phase2}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{0.26\linewidth}
-      >{\raggedright\arraybackslash}X@{}}
-    \toprule
-    \textbf{WP} & \textbf{Work package} & \textbf{Content and measurable target}\\
-    \midrule
-    1 & Stand-alone boot & Boot image (first-stage boot loader, bitstream, runner) on the SD card
-        or the QSPI flash, model image loaded from the SD card or over Ethernet instead of
-        \ac{jtag}. Target: questions answered after power-on without a host PC.\\
-    2 & Operators on the \ac{ps} & \ac{simd} (NEON) versions of quantization, LayerNorm, \ac{gelu},
-        softmax and of the reading of the result streams; quantization fused with the reading of
-        the results; the rows of a sentence spread over the four Cortex-A53 cores. Target: the
-        \ac{ps} part of a 127-token sentence below \SI{100}{\milli\second}, from
-        \SI{319}{\milli\second} today.\\
-    3 & Overlap of \ac{ps} and \ac{pl} & Pack the next job while the \ac{pl} runs the current one
-        (double-buffered streams), and pipeline the rows of the \ac{ffn} through \ac{gelu} and
-        quantization. Target: hide most of the \SI{72}{\milli\second} of \ac{pl} time at 127
-        tokens behind the work of the \ac{ps}.\\
-    4 & Linux (to be decided) & Whether to run the software under Kria Ubuntu, with or without
-        PYNQ\@. Target: the cost of a job measured against the runner, and a decision taken.\\
-    5 & Overlapping tiles & Pass a ``first'' bit with the operands instead of a global clear, and
-        drain the results from shadow registers, so that one tile drains while the next computes.
-        Target: most of the 49 cycles of overhead per tile recovered.\\
-    6 & Nonlinear operators in the \ac{pl} & The stretch goal of the project: softmax, LayerNorm,
-        \ac{gelu} and quantization, which use only integer operations and lookup tables, moved into
-        the \ac{pl} next to the \ac{gemm} engine, so that whole layers run without the \ac{ps}.\\
-    7 & Evaluation & The error of long sentences: locate in
-        the golden model the operator whose error grows with length (candidates are the softmax
-        probabilities in INT8 and the quantization of long rows) and widen it; retrieval quality on a larger document
-        collection; power of the board with the operators in the \ac{pl}; a baseline of the same model under Linux on
-        the Cortex-A53 cores of the KV260 itself, for a comparison on the same silicon.\\
-    8 & Verification & A UVM bench of the TPU top with sequences and a scoreboard on top of the AXI
-        agents already written.\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\Cref{tab:phase2-milestones} groups the work packages into milestones. Packages 2 and 3 come first
-because they address the measured bottleneck and need no change to the hardware; package 6 changes
-the \ac{pl} and is undertaken only once the software has shown how much time is left to gain.
-\note{Add the dates of the phase-2 milestones once the schedule of the thesis semester is fixed.}
-
-\begin{table}[H]
-  \centering
-  \caption{Milestones of phase 2}
-  \label{tab:phase2-milestones}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
-    \toprule
-    \textbf{Milestone} & \textbf{Packages} & \textbf{Outcome}\\
-    \midrule
-    M1 & 1            & Stand-alone demonstrator.\\
-    M2 & 2, 3         & Faster software on the \ac{ps}; latency of the benchmark sentences measured again.\\
-    M3 & 4, 5, 8      & decision on Linux; overlapping tiles; completed verification.\\
-    M4 & 6, 7         & Nonlinear operators in the \ac{pl}; error of long sentences located and
-                        reduced; final evaluation including power.\\
-    \bottomrule
-  \end{tabularx}
-\end{table}

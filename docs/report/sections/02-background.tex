@@ -1,11 +1,5 @@
 \chapter{Background}\label{sec:background}
 
-This chapter introduces the concepts on which the design is built. It first explains how sentence
-embeddings are used for retrieval and how the transformer encoder computes them, with the
-dimensions of the model used in this project. It then presents integer quantization, which allows
-the encoder to run without floating point, and systolic arrays, which execute its matrix products
-efficiently. The chapter ends with the target platform.
-
 \section{Sentence Embeddings and Retrieval-Augmented Generation}\label{sec:bg-embedding}
 
 A sentence embedding is a fixed-length vector that represents the meaning of a sentence, such that
@@ -18,13 +12,10 @@ extended the approach to many languages by multilingual knowledge
 distillation~\cite{reimers2020multilingual}: a student model learns to map a sentence and its
 translations to the same vector as an English teacher model.
 
-In a \ac{rag} system~\cite{lewis2020rag}, these embeddings drive the retrieval step
-(\cref{fig:rag-overview}). Every passage
-of the document collection is embedded once and stored in an index. When a question arrives, it is
-embedded with the same model, the passages with the highest cosine similarity are retrieved, and
-they are given to a language model together with the question. What matters for retrieval is the ranking of the passages, not the exact values of the cosines.
-An approximate, integer version of the model is therefore acceptable, as long as its embeddings
-stay very close to those of the original model.
+In the retrieval step of a \ac{rag} system (\cref{fig:rag-overview}), the passages are ranked by
+the cosine of their embeddings with that of the question, and only this ranking matters, not the
+exact values of the cosines. An approximate, integer version of the model is therefore acceptable, as long as its embeddings
+remain very close to those of the original model.
 
 \section{Transformer Encoder Architecture}\label{sec:bg-transformer}
 
@@ -41,7 +32,7 @@ MiniLM architecture~\cite{wang2020minilm}, made multilingual by the distillation
   \item \textbf{Self-attention.} In every encoder layer, each token vector is projected to a query,
         a key and a value ($Q$, $K$, $V$). For each of the 12 heads, the scores $QK^\top$ are
         scaled by $1/\sqrt{32}$, normalized by softmax into probabilities $P$, and used to mix the
-        values, $PV$. Intuitively, the query of a token says what it looks for, the key of every
+        values, $PV$. Put simply, the query of a token says what it looks for, the key of every
         token says what it offers, and the score $QK^\top$ measures how well the two match; the
         values are what is passed on in proportion to these scores. The 12 heads do this in
         parallel on separate slices of 32 values, so each can follow a different relation between
@@ -72,8 +63,8 @@ project.
     LayerNorm~\cite{ba2016layernorm} & $y_i = \gamma_i (x_i - \mu)/\sigma + \beta_i$ &
       Gives each token vector zero mean and unit variance ($\mu$, $\sigma$ over its 384
       values), then a learned scale $\gamma$ and offset $\beta$.\\
-    \acs{gelu}~\cite{hendrycks2016gelu} & $x\,\Phi(x)$ &
-      Smooth activation of the \acs{ffn}; $\Phi$ is the cumulative distribution of the standard
+    \acs*{gelu}~\cite{hendrycks2016gelu} & $x\,\Phi(x)$ &
+      Smooth activation of the \acs*{ffn}; $\Phi$ is the cumulative distribution of the standard
       normal law.\\
     Mean pooling & $e = \frac{1}{L}\sum_{t} h_t$ &
       Averages the $L$ output token vectors $h_t$ into the sentence embedding.\\
@@ -94,7 +85,7 @@ project.
     Encoder layers              & --       & 12\\
     Hidden size                 & $N$      & 384\\
     Attention heads, head size  & $H$, $D$ & 12, 32\\
-    \acs{ffn} intermediate size & $F$      & 1536\\
+    \acs*{ffn} intermediate size & $F$      & 1536\\
     Vocabulary (embedding rows) & --       & 250\,037 tokens\\
     Tokens per sentence         & $L$      & $\le 128$ (project limit)\\
     \bottomrule
@@ -161,10 +152,7 @@ rest; with one scale, the ordinary values use only a few of the 255 codes. LLM.i
 showed that \emph{vector-wise} scales, one per row of the activation matrix and one per column of
 the weight matrix, retain far more accuracy. The golden model of this project follows the same
 idea: one scale per token for activations, $Q$ and $K$, and one per output channel for weights and
-for $V$. The gain is large. On the \num{18506} benchmark sentences of \cref{sec:eval-bench}, a
-variant of the golden model with one scale per tensor reaches a mean cosine of 0.9745 with the
-floating-point embeddings, and 0.709 at worst; with the finer scales the mean is 0.9994 and the
-worst 0.9935.
+for $V$. \Cref{sec:eval-quant-cost} measures what this choice is worth.
 
 \paragraph{Why the scales factor out.} The essential property of these scales is that they lie
 outside the sum of the matrix product. If all codes of row $i$ of $A$ share the scale $S^{row}_i$ and
@@ -223,13 +211,13 @@ dimension $K$ grows.
 
 The AMD Kria KV260 Vision AI Starter Kit~\cite{amd_ds986}, shown in \cref{fig:kv260}, is a
 small carrier board with a Kria K26 system-on-module under its fan. The module is built around a
-Zynq UltraScale+ \ac{soc}, the device \texttt{xck26-sfvc784-2LV-c}, and its \ac{ddr}4 memory. The  % chktex 8
-whole design of this project, processor and accelerator, runs on this one chip. The chip combines
+Zynq UltraScale+ \ac{soc}, the device \texttt{xck26-sfvc784-2LV-c}, and its \ac{ddr4} memory. The  % chktex 8
+entire design of this project, processor and accelerator, runs on this one chip. The chip combines
 two parts:  % chktex 8
 
 \begin{itemize}
   \item a \ac{ps} with a quad-core Arm Cortex-A53, for which AMD provides Kria Ubuntu and the
-        PYNQ framework, and a \ac{ddr}4 memory controller;
+        PYNQ framework, and a \ac{ddr4} memory controller;
   \item a \ac{pl} fabric with the resources listed in \cref{tab:device}.
 \end{itemize}
 
@@ -238,7 +226,7 @@ two parts:  % chktex 8
   \includegraphics[width=0.48\linewidth]{kv260_board}
   \caption[The KV260 Vision AI Starter Kit]{The KV260 Vision AI Starter Kit. The K26
            system-on-module with the Zynq UltraScale+ device sits under the fan; the carrier
-           board provides power, the \acs{jtag} and \acs{uart} port and the connectors. Photograph:
+           board provides power, the \acs*{jtag} and \acs*{uart} port and the connectors. Photograph:
            AMD~\cite{amd_kv260_page}.}
   \label{fig:kv260}
 \end{figure}
@@ -252,26 +240,20 @@ two parts:  % chktex 8
     \toprule
     \textbf{Resource} & \textbf{Available} & \textbf{Use in this design}\\
     \midrule
-    CLB \acsp{lut}         & 117\,120 & Logic, multiplexers, distributed RAM (\acs{lutram}), shift registers (\acs{srl}).\\
-    CLB \acsp{ff}          & 234\,240 & Pipeline and state registers.\\
-    DSP48E2 slices         & 1\,248   & One $27\times18$ multiplier with a 48-bit accumulator each~\cite{amd_ug579}; one per INT8 \acs{mac}.\\
+    CLB \acsp*{lut}         & 117\,120 & Logic, multiplexers, distributed RAM (\acs*{lutram}), shift registers (\acs*{srl}).\\
+    CLB \acsp*{ff}          & 234\,240 & Pipeline and state registers.\\
+    DSP48E2 slices         & 1\,248   & One $27\times18$ multiplier with a 48-bit accumulator each~\cite{amd_ug579}; one per INT8 \acs*{mac}.\\
     Block RAM (36 Kb)      & 144      & Not used by the core.\\
     UltraRAM (288 Kb)      & 64       & $4096\times72$-bit blocks~\cite{amd_ug573}; operand buffers.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The \ac{ps} and the \ac{pl} communicate through \ac{axi} ports. This design uses two kinds of port. The \ac{ps} configures the accelerator through a
-memory-mapped AXI4-Lite interface, like writing to registers. The operands and the results move
+The \ac{ps} and the \ac{pl} communicate through \ac{axi} ports, of which this design uses two
+kinds. The \ac{ps} configures the accelerator through a memory-mapped AXI4-Lite interface, as if it
+wrote to registers, whereas the operands and the results move
 as AXI4-Stream transfers through an AMD AXI \ac{dma}~\cite{amd_pg021}, which reads and writes
 \ac{ddr} memory through a high-performance port. Under Kria Ubuntu, PYNQ provides Python drivers for
 the \ac{dma} and the memory buffers. The software of this project runs without an operating
 system and programs the \ac{dma} and the accelerator registers directly
 (\cref{sec:impl-software}).
-
-In summary, the encoder spends almost all of its arithmetic in six kinds of matrix product. With
-per-token and per-channel INT8 scales of the form $m\cdot2^{-n}$, each product becomes a pure
-integer sum followed by one multiplication and one shift per result. A systolic array computes
-such sums efficiently, and the KV260 offers both a processor for the remaining operators and
-programmable logic for the products. \Cref{sec:related-work} reviews how earlier work has combined
-these elements.
