@@ -115,8 +115,10 @@ hardware softmax/LayerNorm.
 **Remaining gaps** (according to this survey):
 
 1. **An encoder producing sentence embeddings for RAG** on an FPGA: no paper found.
-2. **A multilingual model (including Vietnamese)** on an FPGA: none found; the closest work does
-   BETO in Spanish (⚠).
+2. **A multilingual model (including Vietnamese)** on an FPGA: none found in OpenAlex; the closest
+   work there does BETO in Spanish (⚠). **Superseded by the web search of 2026-12-20 (section 6):**
+   Bhasha-Rupantarika runs a multilingual translation model (NLLB-200) on a ZCU104, so only
+   *multilingual sentence embeddings* remain a gap, not multilingual transformers in general.
 3. **A bit-exact golden-model method** (a `Fixed` type that checks bit widths like registers) as
    the reference for hand-written RTL: the KV260 papers all use HLS and describe no bit-exact
    reference model.
@@ -174,3 +176,25 @@ on Embedded FPGAs* (ISVLSI 2025) targets a Spartan-7 and one-layer models; EdgeL
 Consequence for the evaluation: the KV260 works report energy-based figures (GOPS/W,
 tokens per joule or per watt), so phase 2 reports **energy per embedding** (J/embedding and
 embeddings/J) on public datasets, measured on the K26 module.
+
+## 6. Web search beyond OpenAlex (added 2026-12-20)
+
+Web searches on 2026-12-20 (general web search covering arXiv, IEEE Xplore, ScienceDirect and
+university repositories; queries: FPGA + Sentence-BERT/MiniLM/sentence embedding, KV260 + BERT,
+FPGA + RAG embedding, multilingual transformer + FPGA, FCCM/FPL/FPGA edge transformer, integer-only
+BERT on Zynq). Not part of the OpenAlex counts. The two works below were read in their arXiv HTML
+full text (not the PDF); the others are leads seen only in search snippets.
+
+| Work | What it is | Relevance |
+|---|---|---|
+| Lokhande et al., *Bhasha-Rupantarika: Algorithm-Hardware Co-design approach for Multilingual Neural Machine Translation*, arXiv 2510.10676, ISQED 2026 (arXiv journal reference) | NLLB-200 600M encoder-decoder translation; SystemVerilog RTL on a ZCU104 at 250 MHz (Table IV: 79.4K LUT, 8.12 W, 684.48 GOPS); INT4/FP4/FP8/BF16; which parts of the model run on the FPGA is not stated; Vietnamese not mentioned | **A multilingual transformer on an FPGA**: the report no longer says none exists (chapters 1 and 3 cite it). Translation, not embeddings |
+| Li et al. (U. Sydney), *PLiC: Hard-Logic Conversion of Attention Networks…*, arXiv 2611.24381, v4 15 Dec 2026, no venue | Post-hoc conversion of a fine-tuned BERT-base (6 blocks) into integer tables, rules and wires; classification tasks (SST-2, AG News…); KV260 figures are analytic estimates (22-40 µs per 25-token sentence, 873 DSP), not measured; original weights replaced by fitted tables | KV260 + BERT family, but estimated only and the model is replaced; not cited in the report |
+
+Leads not read (check before citing): T-OPU (UCLA thesis, overlay for quantized BERT on a Zynq
+Z-7100, 200 MHz); *Enhancing Transformer Inference Efficiency on FPGA Through Fully Fusion and
+Integer-Only Quantization* (IEEE Xplore 11311068, BERT on a Zynq Z-7100; possibly the ICCD 2025
+paper of section 2.3); a layer-wise precision FPGA transformer paper (ScienceDirect 2026, ZCU104);
+TATAA (arXiv 2411.03697, Alveo U280); ProTEA (Alveo U55C).
+
+Result: still **no FPGA accelerator for a sentence-embedding model used for retrieval** was found.
+Before a paper claims it, read the closest works in full (decision 0005).

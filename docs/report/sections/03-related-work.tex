@@ -64,8 +64,11 @@ macros~\cite{shao2025dircrag}.
 \section{Positioning}\label{sec:rw-summary}
 
 This project builds on known techniques; its contribution is to combine them for an
-edge workload that has received little study. In our survey of OpenAlex up to 2026-11-27, screening titles and abstracts, no \ac{fpga} accelerator was  % chktex 8
-found for a sentence-embedding model used for retrieval, nor for a multilingual transformer. The
+edge workload that has received little study. In our survey of OpenAlex up to 2026-11-27, screening titles and abstracts, and in web  % chktex 8
+searches of arXiv and publisher sites on 2026-12-20, no \ac{fpga} accelerator was found for a  % chktex 8
+sentence-embedding model used for retrieval. Multilingual transformers have reached \acp{fpga}
+only for machine translation: Bhasha-Rupantarika runs parts of the 600M-parameter NLLB-200
+translation model in 4- and 8-bit formats on a ZCU104~\cite{lokhande2026bhasha}. The
 project differs from the works above in three ways: its workload, multilingual sentence
 embeddings judged by their cosine similarity against float32; a golden model that defines
 every bit of the hardware; and one generic \ac{gemm} engine that keeps the pretrained model unchanged, using a
