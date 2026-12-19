@@ -44,8 +44,8 @@ pages.
 - [ ] Every number has a source in the repo and matches its current source (`01-integrity.md`)
 - [ ] Every `\cite` points to a verified document, for what that document says
 - [ ] No details about people that the team has not provided
-- [ ] Each chapter has an opening paragraph; each table/figure has a lead-in sentence and a
-      `\cref` (`03-writing-style.md`)
+- [ ] Only the long chapters (4–6) have an opening and a summary paragraph; each table and
+      figure has a lead-in sentence and a `\cref` (`03-writing-style.md`)
 - [ ] American spelling, terms as in the term table
 - [ ] Abbreviations declared in `abbreviations.tex` and used with `\ac`
 - [ ] No presentation decision changed without the team's approval

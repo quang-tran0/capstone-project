@@ -9,7 +9,7 @@ the \ac{ps}. The register map through which the software controls the accelerato
 
 \section{Golden Model}\label{sec:impl-golden}
 
-The golden model executes the whole encoder, from token identifiers to the
+The golden model executes the entire encoder, from token identifiers to the
 sentence embedding, with integer operations only: addition, subtraction, multiplication, shifts,
 comparisons and table lookups. Floating point, division, square roots, $\exp$ and $\mathrm{erf}$
 appear only in the offline preparation of the weights, the constants and the lookup tables. The
@@ -22,15 +22,15 @@ follows the width-growth rules of a hardware description language, so the width 
 intermediate result is known. The method \texttt{resize(bits)} plays the role of declaring a  % chktex 36
 register: it raises an error if a value does not fit. A second class, \texttt{Scale}, holds a scale
 $m\cdot2^{-n}$ and implements the rescale of \cref{eq:job}. Because no run-time value is a bare
-64-bit integer, an overflow anywhere in the model is detected instead of being silently absorbed.
+64-bit integer, an overflow anywhere in the model is detected instead of going unnoticed.
 
-\paragraph{Quantization.} Weights are quantized offline, one scale per output channel. Activations
-are quantized at run time, with one scale per token, by \cref{alg:quantize}. The idea is to choose
-the scale $m\cdot2^{-n}$ just large enough for the largest value of the row, and then to divide
-every value by it without a divider. The peak is divided by 127 through a multiplication by a
-constant. The largest exponent $n$ for which the mantissa $m$ still fits in 7 bits is then
-selected, as a priority encoder would do in hardware. Finally, the division by $m$ becomes a
-multiplication with an entry of a 128-entry reciprocal table and a shift.
+\paragraph{Quantization.} Weights are quantized offline, one scale per output channel, whereas
+activations are quantized at run time, one scale per token, by \cref{alg:quantize}. The algorithm
+chooses the scale $m\cdot2^{-n}$ just large enough for the largest value of the row and then
+divides every value by it, without a divider. It first divides the peak by 127 through a
+multiplication by a constant, then selects the largest exponent $n$ for which the mantissa $m$
+still fits in 7 bits, as a priority encoder would in hardware. The division by $m$ finally becomes
+a multiplication with an entry of a 128-entry reciprocal table and a shift.
 
 \begin{algorithm}[H]
   \caption{Quantization of one row of activations}
@@ -78,7 +78,7 @@ the division at no extra cost.
       \State $P_j \gets \operatorname{rshift}(127\cdot e_j,\ 15)$
     \EndFor
     \State $(m^{row}, s^{row}) \gets$ reciprocal of $127\cdot S$
-      \Comment{applied by the \acs{pl} in the context job}
+      \Comment{applied by the \acs*{pl} in the context job}
   \end{algorithmic}
 \end{algorithm}
 
@@ -126,10 +126,10 @@ expected outputs, are exported from it as test vectors for the \ac{rtl}.
 The \ac{pl} core is written in synthesizable SystemVerilog and consists of the fourteen modules of
 \cref{tab:modules}. All modules follow the same conventions: one clock, a synchronous active-low
 reset \sig{rst_n}, explicitly signed arithmetic, and valid/ready handshakes between blocks. Control
-registers and valid bits are reset. Wide datapath registers, such as forwarded operands and memory
-contents, are deliberately not reset. Their content is never used while the matching valid bit is
-0, and leaving out the reset lets the tools map them to \acs{dsp}, \acs{srl}, \acs{lutram} or
-\acs{uram} resources.
+registers and valid bits are reset, but wide datapath registers, such as forwarded operands and
+memory contents, are deliberately not: their content is never used while the matching valid bit is
+0, and leaving out the reset lets the tools map them to \acs*{dsp}, \acs*{srl}, \acs*{lutram} or
+\acs*{uram} resources.
 
 \begin{table}[H]
   \centering
@@ -140,26 +140,25 @@ contents, are deliberately not reset. Their content is never used while the matc
     \toprule
     \textbf{Module} & \textbf{Role}\\
     \midrule
-    \module{pe}             & INT8 \acs{mac} cell.\\
-    \module{systolic_array} & $16\times16$ mesh of \acsp{pe}.\\
-    \module{sync_fifo}      & Single-clock show-ahead \acs{fifo}.\\
+    \module{pe}             & INT8 \acs*{mac} cell.\\
+    \module{systolic_array} & $16\times16$ mesh of \acsp*{pe}.\\
+    \module{sync_fifo}      & Single-clock show-ahead \acs*{fifo}.\\
     \module{skew_buffer}    & Lane $i$ delayed by $i$ steps.\\
     \module{array_drain}    & Reads the accumulators one row per cycle.\\
     \module{rescale_unit}   & Rescale to \qf{16} (16 instances).\\
-    \module{a_buffer}       & Whole $A$ of a job, \acs{uram}.\\
-    \module{b_tile_buffer}  & Ping-pong $B$ tiles, \acs{uram}.\\
+    \module{a_buffer}       & Whole $A$ of a job, \acs*{uram}.\\
+    \module{b_tile_buffer}  & Ping-pong $B$ tiles, \acs*{uram}.\\
     \module{gemm_tile}      & Sequencer, skew, array, drain and rescale.\\
     \module{gemm_loader}    & AXI4-Stream input to the buffers.\\
     \module{out_packer}     & Result rows to the AXI4-Stream output.\\
     \module{gemm_ctrl}      & Tile loops, buffer reads, tile commands.\\
     \module{axil_regs}      & AXI4-Lite register file and interrupt.\\
-    \module{tpu_top}        & The whole \acs{pl} core.\\
+    \module{tpu_top}        & The whole \acs*{pl} core.\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-The timing and resource figures quoted in this section were obtained after place and route of each
-block on its own; the method and the complete results are given in \cref{sec:eval-timing}.
+The timing and resources of every block after place and route are given in \cref{sec:eval-timing}.
 
 % -------------------------------------------------------------------
 \subsection{Processing Element and Systolic Array}\label{sec:impl-array}
@@ -174,7 +173,7 @@ together with its valid bit, empty slots in the stream never corrupt a result. A
 \begin{figure}[H]
   \centering
   \input{figures/pe_internal}
-  \caption[PE internal structure]{\acs{pe} internal structure. Grey boxes with a clock mark are
+  \caption[PE internal structure]{\acs*{pe} internal structure. Grey boxes with a clock mark are
            registers; /$n$ is a bus width in bits.}
   \label{fig:pe}
 \end{figure}
@@ -197,9 +196,8 @@ in the input stream without additional logic.
 \end{figure}
 
 Each \ac{pe} maps its multiply-accumulate to one DSP48E2 slice~\cite{amd_ug579}, so the array uses
-256 \ac{dsp} slices, 3\,808 \acp{ff} and 143 \acp{lut}. It meets the \SI{200}{\mega\hertz} target
-with a \ac{wns} of \SI{1.070}{\nano\second}; its critical path is \sig{step_en}, which fans out to
-all 256 \acp{pe}. The GEMM Tile therefore drives \sig{step_en} from replicated registers.
+256 \ac{dsp} slices. Its critical path is \sig{step_en}, which fans out to all 256 \acp{pe}, so the
+GEMM Tile drives \sig{step_en} from replicated registers.
 
 % -------------------------------------------------------------------
 \subsection{Skew Buffer}\label{sec:impl-skew}
@@ -220,9 +218,7 @@ a flip-flop.
   \label{fig:skew-lanes}
 \end{figure}
 
-The delay stages map to \ac{srl} shift registers followed by a final flip-flop. One 16-lane
-instance uses 135 \acp{lut} (124 as shift registers) and 164 \acp{ff}, with a \ac{wns} of
-\SI{3.542}{\nano\second}.
+The delay stages map to \ac{srl} shift registers followed by a final flip-flop.
 
 % -------------------------------------------------------------------
 \subsection{Array Drain}\label{sec:impl-drain}
@@ -243,9 +239,6 @@ tile start one cycle before that row is accepted.
   \caption{Array Drain structure}
   \label{fig:drain-internal}
 \end{figure}
-
-On its own, the 512-bit multiplexer costs 2\,076 \acp{lut}; placed inside the GEMM Tile, it merges
-with the output logic of the \acp{pe} and needs only 229 (\cref{sec:eval-timing}).
 
 % -------------------------------------------------------------------
 \subsection{Rescale Unit}\label{sec:impl-rescale}
@@ -297,17 +290,15 @@ $m_w = 80$, $n_w = 16$, its bias $-1202$ and its accumulator $-26\,375$.
 The result $-40\,352/2^{16} = -0.615723$ agrees with the floating-point value $-0.6157$, and the
 golden model and the \ac{rtl} produce the same integer. The rounding mode, half up with ties towards
 $+\infty$, was chosen because it is the one implemented by the golden model; any other mode would
-differ on ties and break bit-exactness. One unit uses 3 \ac{dsp} slices, 646 \acp{lut} (mostly for
-the barrel shifter and the 64-bit rounding adder) and 318 \acp{ff}, with a \ac{wns} of
-\SI{1.639}{\nano\second}.
+differ on ties and break bit-exactness.
 
 % -------------------------------------------------------------------
 \subsection{A Buffer and B Tile Buffer}\label{sec:impl-buffers}
 
 The two buffers hold the operands of a job between the input stream and the GEMM Tile
-(\cref{tab:buffers}). Both are built from URAM288 blocks of $4096\times72$ bits~\cite{amd_ug573},
-so a 128-bit beat occupies two blocks side by side (\cref{fig:buffers-structure}). The A Buffer
-cascades three depths of two blocks, 6 \acs{uram} in total. The B Tile Buffer uses 2 \acs{uram},
+(\cref{tab:buffers}). Both are built from the \ac{uram} of the device, in blocks of $4096\times72$
+bits~\cite{amd_ug573}, so a 128-bit beat occupies two blocks side by side (\cref{fig:buffers-structure}). The A Buffer
+cascades three depths of two blocks, 6 \acs*{uram} in total. The B Tile Buffer uses 2 \acs*{uram},
 each split into two banks of 2048 words. A bank holds one tile of up to 1536 beats, and six of its
 unused words hold the column fields and the bias of that tile.
 
@@ -318,7 +309,7 @@ unused words hold the column fields and the bias of that tile.
   \label{fig:buffers-structure}
 \end{figure}
 
-Both buffers share the same read pipeline of three registers: the \acs{uram} read, its output
+Both buffers share the same read pipeline of three registers: the \acs*{uram} read, its output
 register and the cascade register. Read data therefore appears three cycles after its request, and
 the pipeline holds its contents under back-pressure. The B Tile Buffer adds a bank control that
 tracks the write bank, the read bank and the number of full banks. \Cref{fig:buffers-pingpong} shows
@@ -332,9 +323,7 @@ the other bank, and the input stream is stalled only when both banks are full.
   \label{fig:buffers-pingpong}
 \end{figure}
 
-The tools infer exactly the planned \acs{uram} blocks. The A Buffer meets the
-\SI{200}{\mega\hertz} target with a \ac{wns} of \SI{1.283}{\nano\second} on the path through the
-\acs{uram} cascade, the B Tile Buffer with \SI{2.796}{\nano\second}.
+The tools infer exactly the planned \acs*{uram} blocks.
 
 % -------------------------------------------------------------------
 \subsection{GEMM Tile}\label{sec:impl-gemm-tile}
@@ -364,10 +353,6 @@ stream into the array while the previous one is still being rescaled, and every 
 with the fields of its own tile. As a result, consecutive tiles follow each other every $K + 49$
 cycles, and the first result row of a tile leaves $K + 41$ cycles after its command.
 
-The GEMM Tile uses 304 \ac{dsp} slices (256 for the \acp{pe} and 48 for the Rescale Units),
-12\,780 \acp{lut} and 11\,235 \acp{ff}, and meets the \SI{200}{\mega\hertz} target with a \ac{wns} of
-\SI{0.346}{\nano\second}.
-
 % -------------------------------------------------------------------
 \subsection{GEMM Loader}\label{sec:impl-loader}
 
@@ -390,9 +375,7 @@ no bank of the B Tile Buffer is free. The second, in batched jobs, is before the
 sub-job, until the controller has released the current one; an $A$ still in use is therefore never
 overwritten. It also checks \sig{s_tlast} against the job dimensions and reports a misplaced or
 missing \sig{s_tlast} as a protocol error. It never changes the number of beats it takes, so a
-malformed stream cannot put the loader out of step with the job. The loader uses 466 \acp{lut}, 292
-of them as the distributed RAM of the Row Table, and 444 \acp{ff}, with a \ac{wns} of
-\SI{1.066}{\nano\second}.
+malformed stream cannot put the loader out of step with the job.
 
 % -------------------------------------------------------------------
 \subsection{Output Packer}\label{sec:impl-packer}
@@ -406,18 +389,16 @@ row into four beats, counts the tiles of the job and sets \sig{m_tlast} on the l
 \begin{figure}[H]
   \centering
   \input{figures/packer_structure}
-  \caption{Output Packer structure. Solid: data; dotted: control.}
+  \caption[Output Packer structure]{Output Packer structure. Solid: data; dotted: control.}
   \label{fig:packer-structure}
 \end{figure}
 
 The key design choice is to buffer rows rather than beats. A \ac{fifo} of beats behind a row-to-beat
 converter would accept only one row every four cycles and stretch the drain of every tile. A first
-version built this way indeed needed 134 instead of 113 cycles per tile at $K = 64$. Because the
+version built this way needed 134 instead of 113 cycles per tile at $K = 64$. Because the
 \ac{fifo} stores whole rows, the drain keeps its 16 cycles, and the 64 beats of a tile leave while
 the next tile streams through the array. Since the tile period is at least 81 cycles, more than the
-64 cycles the beats need, the stream slows the tile down only when the \ac{dma} itself pauses. The
-packer uses 536 \acp{lut} (296 for the \ac{fifo}) and 51 \acp{ff}, with a \ac{wns} of
-\SI{1.493}{\nano\second}.
+64 cycles the beats need, the stream slows the tile down only when the \ac{dma} itself pauses.
 
 % -------------------------------------------------------------------
 \subsection{GEMM Controller}\label{sec:impl-ctrl}
@@ -428,35 +409,33 @@ inner loop. For each pair of tiles, it reads $K$ beats of $A$ and $B$ from the t
 gives the GEMM Tile one command with $K$, the row fields of $rt$ and the column fields of $ct$. It consists of two parts that run independently. The
 read side first reads the six header beats of the column tile, then the operand beats of every row
 tile. Each request goes to both buffers in the same cycle, and their identical pipelines deliver
-the two beats of a step together. Header beats are steered to a column-field register and never
+the two beats of a step together. Header beats are sent to a column-field register and never
 reach the GEMM Tile. The command side issues the tile commands in the same order once the header
 of the column tile has arrived.
 
 \begin{figure}[H]
   \centering
   \input{figures/ctrl_structure}
-  \caption{GEMM Controller and its neighbors. Solid: data; dotted: control.}
+  \caption[GEMM Controller and its neighbors]{GEMM Controller and its neighbors. Solid: data; dotted: control.}
   \label{fig:ctrl-structure}
 \end{figure}
 
 The controller also returns the buffers to the loader as soon as they are no longer needed. It
 releases the B bank after the last read of a column tile, and the A Buffer and the Row Table after
-the last read and the last command of a sub-job. The cycle-level control of the array stays in the
+the last read and the last command of a sub-job. The cycle-level control of the array remains in the
 GEMM Tile, so the controller never drives \sig{step_en} or \sig{acc_clear}. Without stalls, it
-issues a tile command every $K + 49$ cycles, so the GEMM Tile never waits for it. It uses 135
-\acp{lut} and 816 \acp{ff}, 704 of which hold the column fields, with a \ac{wns} of
-\SI{2.429}{\nano\second}.
+issues a tile command every $K + 49$ cycles, so the GEMM Tile never waits for it.
 
 % -------------------------------------------------------------------
 \subsection{AXI4-Lite Registers and TPU Top}\label{sec:impl-top}
 
-The AXI4-Lite register file is the only path through which the software controls the accelerator.
-It holds the eight registers of \cref{app:registers}. The control register starts or aborts a job
-and enables the interrupt. The status register has sticky flags for job completion, result overflow
-and stream protocol errors. Four registers hold the job dimensions, a cycle counter measures the
-length of the last job, and a version register identifies the design. It accepts the write address and the write data in
-either order, refuses to change the dimensions while a job is running, and drives the interrupt
-while \reg{STATUS.DONE} and \reg{CTRL.IRQ_EN} are both set. It uses 75 \acp{lut} and 118 \acp{ff}.
+The AXI4-Lite register file is the only path through which the software controls the accelerator,
+and it holds the eight registers of \cref{app:registers}. The control register starts or aborts a
+job and enables the interrupt, and the status register has sticky flags for job completion, result
+overflow and stream protocol errors. Four more registers hold the job dimensions, a cycle counter
+measures the length of the last job, and a version register identifies the design. The register
+file accepts the write address and the write data in either order, refuses to change the dimensions while a job is running, and drives the interrupt
+while \reg{STATUS.DONE} and \reg{CTRL.IRQ_EN} are both set.
 
 The TPU top instantiates all blocks and wires them together; its ports are shown in
 \cref{fig:ports}. Apart from the datapath reset, it adds no logic of its own. The system reset
@@ -472,145 +451,64 @@ driven from a flip-flop.
   \label{fig:ports}
 \end{figure}
 
-Placed and routed as a whole, the TPU top meets the \SI{200}{\mega\hertz} target with a \ac{wns}
-of \SI{0.610}{\nano\second} (\cref{sec:eval-timing}). It uses 14\,002 \acp{lut}, 13\,067 \acp{ff},
-304 \ac{dsp} slices and 8 \ac{uram} blocks; the count of \acp{ff} leaves out the 327 registers of
-the out-of-context wrapper.
-
 \section{Software}\label{sec:impl-software}
 
-The software of this phase runs on the \ac{ps} without an operating system, as the
-processor-software requirement asks. It is a
-bare-metal program in C, the \emph{runner}, which is loaded over the \ac{jtag} port of the
-board. The runner executes the complete model: it computes every integer
-operator of the golden model on one Cortex-A53 core and sends every matrix product to the \ac{pl}
-as a \ac{gemm} job. A host PC is needed only to load the board and, in the measurements, to send
-token identifiers and read the results back.
+The software of this phase is a bare-metal program in C, the \emph{runner}, loaded over the
+\ac{jtag} port of the board, as the processor-software requirement asks. It executes the complete
+model: it computes every integer operator of the golden model on one Cortex-A53 core and sends every
+matrix product to the \ac{pl} as a \ac{gemm} job. A host PC is needed only to load the board and, in
+the measurements, to send token identifiers and read the results back.
 
-\subsection{Loading the Board}\label{sec:impl-sw-load}
+\subsection{Loading the Board and Caches}\label{sec:impl-sw-load}
 
-\Cref{tab:sw-load} lists the steps that load the board, which are those of a bare-metal debug
-session in the Vitis tools. They work in any boot mode, so the board needs nothing but its
-power supply and the \ac{jtag} cable.
+The board is loaded as in a bare-metal debug session of the Vitis tools, so it needs nothing but
+its power supply and the \ac{jtag} cable. The host programs the bitstream, initializes the \ac{ps}
+with the script exported with the hardware, loads the runner into \ac{ddr} and writes the model
+image; the runner then checks the image, runs a self-test of seven random \ac{gemm} jobs and waits
+for commands in a mailbox, a non-cacheable region of \ac{ddr} that the host reads and writes over
+\ac{jtag}.
 
-\begin{table}[H]
-  \centering
-  \caption{Loading the board over JTAG}
-  \label{tab:sw-load}
-  \small
-  \begin{tabularx}{\linewidth}{@{}r X@{}}
-    \toprule
-    \textbf{Step} & \textbf{Action}\\
-    \midrule
-    1 & Reset the whole \acs{soc} and program the bitstream into the \acs{pl}.\\
-    2 & Initialize the \acs{ps} (clocks, \acs{ddr} controller, multiplexed I/O) with the
-        \texttt{psu\_init} script exported with the hardware, then remove the isolation between
-        \acs{ps} and \acs{pl} and release the \acs{pl} reset.\\
-    3 & Load the runner (an ELF file) into \acs{ddr} at
-        \hex{1000_0000} and start it on core 0 at the highest exception level.\\
-    4 & The runner starts the system counter, enables the \acs{mmu} and the caches, and runs a
-        self-test of seven random \acs{gemm} jobs against a C reference of the job.\\
-    5 & The host writes the model image into \acs{ddr} (\cref{sec:impl-sw-image}); the runner
-        checks it and waits for commands.\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-The host and the runner communicate through a mailbox in a non-cacheable region of \ac{ddr}. The
-host writes a command and increments a sequence number; the runner copies the sequence number back
-once the command is done. The runner keeps a copy of everything it prints on the
-\ac{uart} in the same region, so that the host can read it over \ac{jtag}.
-
-\paragraph{Caches and the DMA.} The runner maps the first \SI{2}{\giga\byte} of \ac{ddr} as normal
-write-back memory and the peripherals as device memory. The \ac{dma} reaches \ac{ddr} through
-\texttt{S\_AXI\_HP0\_FPD}, which does not snoop the caches of the \ac{ps}. The runner therefore
-cleans the input stream from the data cache before each job, and invalidates the result buffer
-before and after it. One error of this kind was found on the board. Invalidating the caches at
-start-up without cleaning them first discarded data that the host had written over \ac{jtag}, which
-was still held in the shared L2 cache. The runner now cleans and invalidates them, and checks the
-whole model image against a checksum before using it.
+The \ac{dma} reaches \ac{ddr} through \texttt{S\_AXI\_HP0\_FPD}, which does not snoop the caches of
+the \ac{ps}. The runner therefore cleans the input stream from the data cache before each job and
+invalidates the result buffer before and after it. One error of this kind was found on the board:
+invalidating the caches at start-up without cleaning them first discarded data that the host had
+written over \ac{jtag}. The runner now cleans before it invalidates, and checks the whole model image
+against a checksum before using it.
 
 \subsection{Model Image}\label{sec:impl-sw-image}
 
 Everything that the \ac{ps} and the \ac{pl} read from memory is built once, on the host, from the
-golden model, so that every constant has the same bits as in the golden model. The image
-(\SI{126}{\mega\byte} including the tokenizer) consists of:
-
-\begin{itemize}
-  \item the \emph{weight blob}: for every layer, the COL packets of \cref{tab:stream-in} for the four
-        weight products, ready to be streamed by the \ac{dma} without any copy
-        (\cref{tab:blob});
-  \item the three embedding tables as INT8 codes with a scale per row, of which the word table
-        alone takes \SI{96}{\mega\byte};
-  \item the $\gamma$ and $\beta$ constants of the 25 LayerNorms and the five lookup tables of the
-        golden model ($1/\sqrt{m}$, $1/m$, $2^{-f}$, $\Phi$ and the reciprocal of the scale
-        mantissa);
-  \item the tables of the tokenizer (\cref{sec:impl-sw-console}).
-\end{itemize}
-
-\begin{table}[H]
-  \centering
-  \caption{Weight blob per layer}
-  \label{tab:blob}
-  \small
-  \begin{tabular}{@{}l r r@{}}
-    \toprule
-    \textbf{Product} & \textbf{Column tiles $\times$ beats} & \textbf{Size (B)}\\
-    \midrule
-    QKV ($W_q$, $W_k$, $W_v$ along $N$) & $72\times390$  & 449\,280\\
-    Attention output                    & $24\times390$  & 149\,760\\
-    \acs{ffn}1                          & $96\times390$  & 599\,040\\
-    \acs{ffn}2                          & $24\times1542$ & 592\,128\\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Each layer occupies 1\,790\,208 bytes, or \SI{21.48}{\mega\byte} for the 12 layers. Because the
-packets of $W_q$, $W_k$ and $W_v$ follow each other in memory, the three projections run as one job
-with $N = 1152$.
+golden model, so that every constant has the same bits. The image (\SI{126}{\mega\byte}) holds the
+weight blob, the embedding tables as INT8 codes with a scale per row (\SI{96}{\mega\byte} for the
+word table alone), the LayerNorm constants, the five lookup tables of the golden model and the
+tables of the tokenizer. The weight blob stores, for every layer, the COL packets of
+\cref{tab:stream-in} for the four weight products, in the order in which the engine consumes them,
+so that the \ac{dma} streams them without any copy: \SI{21.48}{\mega\byte} for the 12 layers.
+Because the packets of $W_q$, $W_k$ and $W_v$ follow each other, the three projections run as one
+job with $N = 1152$.
 
 \subsection{Integer Operators in C}\label{sec:impl-sw-ops}
 
-The operators of the \ac{ps} are a direct translation of the golden model into C\@. They cover the
-embedding lookup, the runtime quantization of \cref{alg:quantize}, the softmax and the LayerNorm of
-\cref{alg:softmax,alg:layernorm}, the \ac{gelu} with its $\Phi$ table, the residual additions, the
-mean pooling and the integer cosine. All of them use 64-bit integer arithmetic only. Between
-the operators, the runner packs the INT8 operands into the stream format of
-\cref{sec:design-memory}, runs the job as in \cref{fig:job-flow} and reads the \qf{16} results
-back from the output stream. One sentence takes 72 jobs, six per layer, in the order of
-\cref{fig:sentence-flow}.
-
-The C code is checked twice. On the host, it is compiled natively and run with a software model of
-the \ac{pl}. This model decodes the input stream exactly as the hardware does, so the packing of
-the streams is checked as well. Its embeddings and cosines match the golden model bit for bit on
-five sentences of 3 to 27 tokens. On the board, the embeddings are compared
-with the golden model sentence by sentence (\cref{sec:eval-system}).
-
-For the comparison of \cref{sec:eval-performance}, the runner can also execute the \ac{gemm} jobs
-on the \ac{cpu}. A C function reads the same streams and computes the same results; the compiler
-vectorizes its multiply-accumulate for the Arm \ac{simd} unit (NEON). It is likewise
-bit-exact.
+The operators of the \ac{ps} are a direct translation of the golden model into C, with 64-bit
+integer arithmetic only. Between them, the runner packs the INT8 operands into the stream format of
+\cref{sec:design-memory}, runs the job as in \cref{fig:job-flow} and reads the \qf{16} results back:
+72 jobs per sentence, six per layer, in the order of \cref{fig:sentence-flow}. On the host, the same
+C code runs against a software model of the \ac{pl} that decodes the streams as the hardware does,
+and its embeddings match the golden model bit for bit. For the comparison of
+\cref{sec:eval-performance}, the runner can also execute the jobs on the \ac{cpu}, with a C function
+that the compiler vectorizes for NEON, the \ac{simd} unit of the Arm core; it is also bit-exact.
 
 \subsection{Tokenizer and Question Console}\label{sec:impl-sw-console}
 
-To answer questions without a host, the runner also contains the tokenizer of the model: a
-SentencePiece Unigram model with 250\,002 pieces. The remaining 35 rows of the 250\,037-row
-embedding table are never produced by the tokenizer. The tokenizer is written in C as the
-HuggingFace \texttt{tokenizers} library executes it. It applies Unicode normalization with the
-precompiled character map of the model, per grapheme cluster, splits at white space, runs a Viterbi
-search over the piece scores and adds the special tokens at both ends. On 207 texts, including
-Vietnamese in composed and decomposed form, full-width characters, emoji sequences and source code,
-its token identifiers are identical to those of the reference tokenizer.
+The runner also contains the SentencePiece tokenizer of the model, written in C after the
+HuggingFace \texttt{tokenizers} library; on 207 texts, Vietnamese in both Unicode forms included,
+its token identifiers are identical to those of the reference. On top of it, a console on the
+\ac{uart} turns the board into a small retrieval system: it embeds the chunks of a document, then
+embeds every question typed on the console and prints the best chunks by integer cosine.
 
-On top of the tokenizer and the model, a console on the \ac{uart} of the board turns the runner
-into a small retrieval system. A document is split on the host into chunks of at most 128 tokens,
-each starting with the title of its section; the board tokenizes and embeds every chunk and keeps
-the embeddings in memory. A question typed on the console is then tokenized, embedded and scored
-against every chunk with the integer cosine, and the best chunks are printed together with the time
-of each step. Further chunks can be added from the console.
-
-In summary, three artifacts implement the design. The golden model fixes every operation and bit
-width. The hardware blocks, eleven of them placed and routed on their own at \SI{200}{\mega\hertz}, form
-the TPU top. The bare-metal runner executes the rest of the model on the processor and drives the
-accelerator. \Cref{sec:evaluation} checks that the three agree bit for bit and measures what they
-achieve on the board.
+The design is thus implemented in three parts: the golden model, which specifies every operation and
+bit width; the hardware blocks, eleven of them placed and routed on their own at
+\SI{200}{\mega\hertz}, which form the TPU top; and the bare-metal runner, which executes the rest of
+the model on the processor and drives the accelerator. Because each part is defined against
+the one before it, any mismatch on the board can be traced to a single step, and
+\cref{sec:evaluation} checks that the three agree bit for bit before measuring what they achieve.
