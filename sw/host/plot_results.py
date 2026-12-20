@@ -269,30 +269,32 @@ def accuracy_table():
     order = ["en", "de", "es", "fr", "zh", "vie", "deu", "cmn"]
     sts.sort(key=lambda d: order.index(d.split("-")[1]))
     tat.sort(key=lambda d: order.index(d.split("-")[1]))
-    for i, d in enumerate(sts):
-        task = "\\acs{sts} benchmark, Spearman $\\times 100$" if i == 0 else ""
+    ncol = 1 + len(ACC_ENGINES)
+
+    def group(title, first=False):
+        # Benchmark name as a row of its own, so the data column stays narrow.
+        if not first:
+            lines.append("\\addlinespace")
+        lines.append(f"\\multicolumn{{{ncol}}}{{@{{}}l}}{{\\textit{{{title}}}}}\\\\")
+
+    def row(label, cells):
+        lines.append(f"\\quad {label} & " + " & ".join(cells) + "\\\\")
+
+    group("\\acs{sts} benchmark, Spearman $\\times 100$", first=True)
+    for d in sts:
         vals = [100 * by[d, e]["spearman"] for e in ACC_ENGINES]
-        lines.append(
-            f"{task} & {ACC_LANG[d.split('-')[1]]} & " + " & ".join(f"{v:.2f}" for v in vals)
-        )
-        lines[-1] += "\\\\"
-    lines.append("\\midrule")
-    for i, d in enumerate(tat):
-        task = "Tatoeba, Recall@1 (\\%)" if i == 0 else ""
+        row(ACC_LANG[d.split("-")[1]], [f"{v:.2f}" for v in vals])
+    group("Tatoeba, Recall@1 (\\%)")
+    for d in tat:
         vals = [50 * (by[d, e]["x2eng_r1"] + by[d, e]["eng2x_r1"]) for e in ACC_ENGINES]
-        lang = f"{ACC_LANG[d.split('-')[1]]}--English"
-        lines.append(f"{task} & {lang} & " + " & ".join(f"{v:.2f}" for v in vals) + "\\\\")
-    lines.append("\\midrule")
+        row(f"{ACC_LANG[d.split('-')[1]]}--English", [f"{v:.2f}" for v in vals])
     cos = data["cosine_with_fp32"]
     n = f"{data['sentences']:,}".replace(",", "\\,")
-    for key, name in (("mean", "mean"), ("min", "minimum")):
-        vals = " & ".join(f"{cos[e][key]:.4f}" for e in ACC_ENGINES[1:])
-        task = f"Cosine with float32, {n} sentences" if key == "mean" else ""
-        lines.append(f"{task} & {name} & 1 & {vals}\\\\")
-    below = " & ".join(
-        f"{100 * cos[e]['below_0998'] / data['sentences']:.1f}" for e in ACC_ENGINES[1:]
-    )
-    lines.append(f" & below 0.998 (\\%) & 0 & {below}\\\\")
+    group(f"Cosine with float32, {n} sentences")
+    for key, name in (("mean", "Mean"), ("min", "Minimum")):
+        row(name, ["1"] + [f"{cos[e][key]:.4f}" for e in ACC_ENGINES[1:]])
+    below = [f"{100 * cos[e]['below_0998'] / data['sentences']:.1f}" for e in ACC_ENGINES[1:]]
+    row("Below 0.998 (\\%)", ["0"] + below)
     out = ROOT / "docs/report/tables/accuracy-bench.tex"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {out.relative_to(ROOT)} ({len(sts)} STS sets, {len(tat)} Tatoeba sets)")
