@@ -20,6 +20,19 @@
 Cover and footer information is edited only in `metadata.tex`, never hard-coded in another file.
 In the body use `\thecourse`, `\theinstructor`, … instead of retyping.
 
+## Headings: subsection or paragraph
+
+- A block inside a section becomes a `\subsection` (numbered, listed in the table of contents)
+  when it is long (more than about 15 source lines), has its own table or figure, or is
+  referenced from elsewhere. A short block of one or two paragraphs keeps a run-in
+  `\paragraph{Title.}` (team request, 2026-12-20: long blocks under run-in headings were hard to
+  find and follow). Subsection titles use title case and no final period.
+- Within one section, use one kind: if any block becomes a subsection, all its blocks do, so that
+  a short `\paragraph` does not end up inside the subsection before it. Text before the first
+  subsection is the introduction of the section.
+- No `\subsubsection` under a section that has no subsections: the next level below a section is
+  a subsection.
+
 ## Labels and references
 
 - Prefixes: `sec:` (chapter, section), `tab:`, `fig:`, `eq:`, `app:`, `lst:`.

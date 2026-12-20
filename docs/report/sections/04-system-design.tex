@@ -14,6 +14,18 @@ before the design ran on the board.
 \Cref{fig:system} shows the complete system on the board, from the processor down to the inside
 of the accelerator. Three parts take part in it.
 
+\begin{figure}[p]
+  \centering
+  \input{figures/system_architecture}
+  \caption[System architecture]{System architecture: \acs*{ps} and \acs*{pl} of the KV260, down to
+           the buffers, multiplexers and data buses of the TPU top. The numbers 1 to 4 mark the
+           steps of one job. /$n$ is a bus width in bits, $a\times b$ a vector of $a$ values of
+           $b$ bits; dotted lines carry control and addresses, and the bridge marks where the read
+           addresses cross the B operand bus. The widths of the internal fields are given with
+           the blocks in \cref{sec:implementation}.}
+  \label{fig:system}
+\end{figure}
+
 \begin{itemize}
   \item \textbf{Host PC.} The host loads the board over \ac{jtag} and reads its console over
         the \ac{uart}; the figure shows it only as this link. Before that, on the host, the image
@@ -33,19 +45,9 @@ of the accelerator. Three parts take part in it.
         clock-domain crossing.
 \end{itemize}
 
-\begin{figure}[p]
-  \centering
-  \input{figures/system_architecture}
-  \caption[System architecture]{System architecture: \acs*{ps} and \acs*{pl} of the KV260, down to
-           the buffers, multiplexers and data buses of the TPU top. The numbers 1 to 4 mark the
-           steps of one job. /$n$ is a bus width in bits, $a\times b$ a vector of $a$ values of
-           $b$ bits; dotted lines carry control and addresses, and the bridge marks where the read
-           addresses cross the B operand bus. The widths of the internal fields are given with
-           the blocks in \cref{sec:implementation}.}
-  \label{fig:system}
-\end{figure}
+\subsection{Path of One Job}
 
-\paragraph{Path of one job.} \Cref{fig:system} reads along the path of the data of one job, in the
+\Cref{fig:system} reads along the path of the data of one job, in the
 four steps numbered in the figure.
 \begin{enumerate}
   \item The \ac{ps} writes the dimensions of the job and \reg{START} to the registers of the TPU
@@ -64,7 +66,9 @@ four steps numbered in the figure.
 The bus widths and the internal blocks of each step are given with the blocks themselves in
 \cref{sec:implementation}.
 
-\paragraph{Design method.} The design was developed from the arithmetic down to the board, and
+\subsection{Design Method}
+
+The design was developed from the arithmetic down to the board, and
 each step was checked against the one before it. First, an integer golden model specified every
 operation and every bit width of the encoder, and its accuracy was checked against the
 floating-point model (\cref{sec:eval-accuracy}). Second, the matrix products of the golden model
@@ -230,7 +234,9 @@ Within a job, data moves through these blocks in three stages:
         apply \cref{eq:job}, and the Output Packer streams the rows out.
 \end{enumerate}
 
-\paragraph{Dataflow.} Of the two dataflows of \cref{sec:bg-systolic}, the array uses the
+\subsection{Dataflow}
+
+Of the two dataflows of \cref{sec:bg-systolic}, the array uses the
 output-stationary one, because it fits the \ac{gemm} job in three ways. First, each 32-bit sum stays in the
 \ac{pe} that computes it, inside its \ac{dsp} slice, for the whole tile, and leaves the array
 only once, when the tile is drained. Second, both operands stream through the array, so no weight
@@ -240,14 +246,18 @@ receive complete sums, so the rescale of \cref{eq:job} is applied once per resul
 last term.\note{Confirm that these are the reasons why we chose the output-stationary
 dataflow.}
 
-\paragraph{Array size.} The array has $16\times16$ \acp{pe}. This size is a system-level choice
+\subsection{Array Size}
+
+The array has $16\times16$ \acp{pe}. This size is a system-level choice
 rather than a limit of the \ac{rtl}: one 128-bit stream beat carries exactly 16 INT8 codes, that
 is, one edge vector of the array, so operand beats can enter the array without reformatting. The
 underlying \ac{pe} and array modules remain parameterized and are tested at other sizes. The
 performance budget (\cref{sec:design-budget}) shows that a larger array would not shorten the
 latency of the \ac{mvp} much.
 
-\paragraph{Loop order.} A job is generally larger than the array, so it is split into tiles of
+\subsection{Loop Order}
+
+A job is generally larger than the array, so it is split into tiles of
 $16\times16$ results. The engine visits the column tiles of $B$ in the outer loop and the row
 tiles of $A$ in the inner loop. \Cref{fig:tile-order} shows this order on a small job.
 
@@ -299,7 +309,9 @@ nest of one job, as the GEMM Controller and the GEMM Tile execute it.
   \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Cost of one tile.} One output tile takes $K + 49$ cycles, as broken down in
+\subsection{Cost of One Tile}
+
+One output tile takes $K + 49$ cycles, as broken down in
 \cref{tab:tile-cycles}. This figure was measured on the \ac{rtl} of the GEMM Tile
 (\cref{sec:impl-gemm-tile}). Only the $K$ streaming cycles perform useful work; the other 49
 cycles are a fixed overhead per tile. The overhead matters little when $K$ is large: with
@@ -328,7 +340,9 @@ $32/81 = \SI{40}{\percent}$.
 
 \section{Memory Organization}\label{sec:design-memory}
 
-\paragraph{On-chip buffers.} The loop order determines which operand must be kept on chip.
+\subsection{On-Chip Buffers}
+
+The loop order determines which operand must be kept on chip.
 \Cref{tab:buffers} lists the resulting storage. The A Buffer holds the whole $A$ of a job; the B
 Tile Buffer holds only the current tile of $B$ and the next one, which is loaded while the current
 one is used (ping-pong). The row scales are small and are kept in distributed RAM in the GEMM
@@ -353,7 +367,9 @@ so that they are double-buffered with it.
   \end{tabularx}
 \end{table}
 
-\paragraph{Stream format.} Operands and results are exchanged with the \ac{dma} as AXI4-Stream
+\subsection{Stream Format}
+
+Operands and results are exchanged with the \ac{dma} as AXI4-Stream
 transfers of 128-bit beats. An $A$ beat is one column of an $A$ row tile, and a $B$ beat is one row
 of a $B$ column tile, so the beats enter the array unchanged apart from the skew. The stream
 carries no headers or lengths: its structure follows entirely from the job dimensions written to
@@ -384,7 +400,9 @@ When $M$, $N$ or, for the context product, $K$ is not a multiple of 16, the \ac{
 operands with zero codes and discards the padded results. The per-head score and context products
 are batched: one job carries the 12 heads as 12 sub-jobs streamed back to back.
 
-\paragraph{External memory.} The weights of the 12 layers (\SI{21.48}{\mega\byte} as
+\subsection{External Memory}
+
+The weights of the 12 layers (\SI{21.48}{\mega\byte} as
 pre-formatted COL packets) and the word-embedding table do not fit on chip and remain in \ac{ddr}
 memory. The weights are prepared offline in the order in which the engine consumes them, so that a
 weight job streams them with a single zero-copy \ac{dma} transfer (\cref{sec:impl-sw-image}).
@@ -451,14 +469,18 @@ lower clock, the block design takes \SI{100}{\mega\hertz} from the \ac{ps} and m
 \SI{200}{\mega\hertz} in an \ac{mmcm} of the \ac{pl}. The design clock then no longer depends on
 how the boot firmware programs the \acp{pll} of the \ac{ps}.
 
-\paragraph{Registers.} The TPU top has eight 32-bit registers (\cref{app:registers}). Four hold
+\subsection{Registers}
+
+The TPU top has eight 32-bit registers (\cref{app:registers}). Four hold
 the job dimensions: the inner dimension $K$, the numbers of row and column tiles, and the number
 of sub-jobs. The control register starts or aborts a job, the status register reports completion
 and errors, a cycle counter measures the length of the last job, and a version register identifies
 the bitstream. A job is fully described by these four dimensions: everything else arrives in the
 stream.
 
-\paragraph{One job, step by step.} \Cref{fig:job-flow} shows how the \ac{ps} and the \ac{pl} work
+\subsection{One Job, Step by Step}
+
+\Cref{fig:job-flow} shows how the \ac{ps} and the \ac{pl} work
 together on one matrix product. The \ac{ps} first packs the INT8 codes and their scales into the
 input stream in \ac{ddr} (step~1) and cleans this buffer from its data cache, because the \ac{dma}
 does not see the caches (step~2). It then writes the four dimension registers and sets
