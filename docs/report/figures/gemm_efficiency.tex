@@ -3,7 +3,7 @@
   \begin{axis}[halfchart, name=k, xmode=log, log basis x=2, xmin=12, xmax=2048,
       xtick={16,64,256,1024}, xticklabels={16,64,256,1024}, ymin=0, ymax=100,
       xlabel={Inner dimension $K$}, ylabel={Array efficiency (\%)},
-      title={(a) $M = 128$, three values of $N$}, legend pos=south east]
+      title={(a) Efficiency against $K$ ($M = 128$)}, legend pos=south east]
     \addplot[s gpu3] table[x=K, y=n64] {figures/data/gemm-eff-k.csv};
     \addlegendentry{$N = 64$}
     \addplot[s cpu] table[x=K, y=n384] {figures/data/gemm-eff-k.csv};
@@ -12,8 +12,11 @@
     \addlegendentry{$N = 1536$}
   \end{axis}
   \begin{axis}[halfchart, at={(k.east)}, anchor=west, xshift=16mm, xmin=0, xmax=130,
-      xtick={0,16,32,48,64,80,96,112,128}, ymin=0, ymax=50, xlabel={Rows $M$},
-      ylabel={Useful GMAC/s on the PL}, title={(b) $K = N = 384$, peak 51.2 GMAC/s}]
+      xtick={0,16,32,48,64,80,96,112,128}, ymin=0, ymax=58, xlabel={Rows $M$},
+      ylabel={Useful GMAC/s on the PL}, title={(b) Useful rate against $M$ ($K = N = 384$)}]
+    % peak of the array: 256 MACs per cycle at 200 MHz (a design constant, not a measurement)
+    \addplot[gray, densely dashed, domain=0:130, samples=2] {51.2}
+      node[pos=0.5, above, font=\scriptsize, text=gray!70!black] {peak of the array, 51.2};
     \addplot[s board, mark=none] table[x=M, y=gmacs] {figures/data/gemm-eff-m.csv};
   \end{axis}
 \end{tikzpicture}

@@ -1,27 +1,33 @@
-% PE internal structure. Included by 04-blocks.
+% PE internal structure; in 05-implementation.tex.
 % Datapath notation (FIGURES.md): grey boxes with a clock mark are registers, /n is a bus width,
-% the detail line of a register gives its enable and clear.
+% the detail line of a register gives its enable and clear. Each operand travels with its valid bit
+% (a_valid, b_valid: 1 bit, no width mark) through the same register (pe.sv).
 \begin{tikzpicture}[x=1mm, y=1mm,
-    preg/.style={reg, minimum width=22mm, minimum height=11.5mm}]
+    preg/.style={reg, minimum width=22mm, minimum height=14mm}]
   % ---------------- grid ----------------
   \def\cB{13}   % x of the operand branches
   \def\cR{36}   % register / multiplier column
   \def\cS{60}   % adder column
   \def\cA{88}   % accumulator column
+  \def\rV{21.5} % |y| of the valid bits, above A and below B
 
   \node[sig, anchor=east] (ain) at (0, 6)  {a\_in};
   \node[sig, anchor=east] (bin) at (0, -6) {b\_in};
+  \node[sig, anchor=east] (avin) at (0, \rV)  {a\_valid\_in};
+  \node[sig, anchor=east] (bvin) at (0, -\rV) {b\_valid\_in};
 
   \node[preg] (ra) at (\cR, 17)  {A Register\bdetail{en: step\_en}};
   \node[preg] (rb) at (\cR, -17) {B Register\bdetail{en: step\_en}};
   \node[op] (mul) at (\cR, 0) {$\times$};
   \node[op] (add) at (\cS, 0) {$+$};
   \node[reg, minimum width=27mm, minimum height=15mm] (acc) at (\cA, 0)
-    {Accumulator\bdetail{en: step\_en $\wedge$ both valid}\bdetail{clear: acc\_clear}};
+    {Accumulator\bdetail{en: step\_en $\wedge$}\bdetail{a/b\_valid\_in}\bdetail{clear: acc\_clear}};
 
   \node[sig, anchor=west] (aout)   at (\cR+30, 17)  {a\_out};
   \node[sig, anchor=west] (bout)   at (\cR+30, -17) {b\_out};
   \node[sig, anchor=west] (accout) at (\cA+28, 0)   {acc\_out};
+  \node[sig, anchor=west] (avout)  at (\cR+30, \rV)  {a\_valid\_out};
+  \node[sig, anchor=west] (bvout)  at (\cR+30, -\rV) {b\_valid\_out};
 
   % operands: branch to the forwarding register and to the multiplier
   \draw (ain.east) -- pic[pos=0.45]{bw=8} (\cB, 6);
@@ -31,6 +37,12 @@
   \draw[->] (\cB, -6) |- (rb.west);
   \draw[->] (\cB, -6) -- (\cB, -1.4) -- ([yshift=-1.4mm]mul.west);
   \fill (\cB, 6) circle (0.6) (\cB, -6) circle (0.6);
+
+  % valid bits: registered with their operand
+  \draw[->] (avin.east) -- (ra.west |- avin);
+  \draw[->] (bvin.east) -- (rb.west |- bvin);
+  \draw[->] (ra.east |- avout) -- (avout.west);
+  \draw[->] (rb.east |- bvout) -- (bvout.west);
 
   \draw[->] (ra.east) -- pic{bw=8} (aout.west);
   \draw[->] (rb.east) -- pic{bw=8} (bout.west);

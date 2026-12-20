@@ -1,15 +1,20 @@
 % Board latency vs sentence length, PS+PL and ARM only, and the speed-up; in 06-evaluation.tex.
 \begin{tikzpicture}
-  \begin{axis}[halfchart, name=lat, ymode=log, xmin=0, xmax=130, xtick={0,32,64,96,128},
-      ymin=10, ymax=20000, xlabel={Sentence length (tokens)}, ylabel={Latency (ms)},
+  \begin{axis}[halfchart, name=lat, ymode=log, xmin=0, xmax=130,
+      xtick={0,16,32,48,64,80,96,112,128}, ymin=10, ymax=20000, ytick={10,100,1000,10000},
+      yticklabels={10,100,1\,000,10\,000},
+      xlabel={Sentence length (tokens)}, ylabel={Latency (ms)},
       title={(a) Latency per sentence}, legend pos=south east]
     \addplot[s arm] table[x=tokens, y=arm_ms] {figures/data/board-latency.csv};
     \addlegendentry{ARM only}
     \addplot[s board] table[x=tokens, y=pspl_ms] {figures/data/board-latency.csv};
     \addlegendentry{PS+PL}
+    % latency target of tab:requirements (a requirement, not a measurement)
+    \addplot[red!70!black, densely dashed, domain=0:130, samples=2, forget plot] {500}
+      node[pos=0.5, below, font=\scriptsize, text=red!70!black] {target, 500 ms};
   \end{axis}
   \begin{axis}[halfchart, at={(lat.east)}, anchor=west, xshift=16mm, xmin=0, xmax=130,
-      xtick={0,32,64,96,128}, ymin=0, ymax=60, xlabel={Sentence length (tokens)},
+      xtick={0,16,32,48,64,80,96,112,128}, ymin=0, ymax=60, xlabel={Sentence length (tokens)},
       ylabel={Speed-up (ARM only / PS+PL)}, title={(b) Speed-up of the whole sentence}]
     \addplot[s board] table[x=tokens, y=speedup] {figures/data/board-latency.csv};
   \end{axis}

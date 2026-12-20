@@ -119,7 +119,8 @@ summarizes the result.
 
 \begin{table}[H]
   \centering
-  \caption{Embeddings computed on the board, against the golden model and PyTorch float32}
+  \caption[Embeddings computed on the board]{Embeddings computed on the board, against the golden
+           model and PyTorch float32}
   \label{tab:accuracy-board}
   \small
   \begin{tabularx}{\linewidth}{@{}X r@{}}
@@ -174,8 +175,9 @@ graph published with the model, and the dynamic INT8 quantization of PyTorch.
 
 \begin{table}[H]
   \centering
-  \caption{Scores on public benchmarks: float32 reference, the integer arithmetic of this design
-    (equal to the board) and two INT8 libraries. Higher is better, except in the last row.}
+  \caption[Scores on public benchmarks]{Scores on public benchmarks: float32 reference, the integer
+    arithmetic of this design (equal to the board) and two INT8 libraries. Higher is better, except
+    in the last row.}
   \label{tab:accuracy-bench}
   \small
   \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r r r r@{}}
@@ -197,6 +199,11 @@ right translation as often as float32, within 0.10 points. Over all \num{18506} 
 0.9935), against \SI{21.6}{\percent} for ONNX Runtime INT8 and none for PyTorch INT8.
 
 \section{Cost of Quantization}\label{sec:eval-quant-cost}
+
+This section measures what the integer arithmetic costs in accuracy, explains why the cost is
+small, compares it with the INT8 software of a PC and states the limits of these figures.
+
+\subsection{Effect of Each Choice}
 
 The integer arithmetic of the design rests on three choices. \Cref{tab:quant-cost} gives the effect
 of each on the hardware and on the accuracy, as measured on the benchmarks of
@@ -232,7 +239,9 @@ unchanged, the golden model falls to the level of PyTorch INT8, which also uses 
 tensor. The finer scales are cheap in hardware, because the \ac{ps} computes them while it
 quantizes the activations and the \ac{pl} only multiplies two short mantissas per result.
 
-\paragraph{Why quantization costs so little.} Two effects explain why the cosine remains so close
+\subsection{Why Quantization Costs So Little}
+
+Two effects explain why the cosine remains so close
 to 1 although every matrix operand is rounded to INT8. First, the cosine hides small errors: if
 an embedding $v$ is moved by an error $e$ perpendicular to it, the cosine between the two
 vectors is about $1 - \tfrac{1}{2}{(\lVert e\rVert/\lVert v\rVert)}^2$, so it falls with the square of
@@ -246,17 +255,21 @@ pooling averages the tokens. Only the inputs of the matrix products are rounded 
 sums of the products are exact, and the residual stream, LayerNorm and \ac{gelu} keep 16
 fractional bits, so the error does not grow much over the 12 layers.
 
-\paragraph{Against software on a PC.} Every figure above is measured against the float32 model run
+\subsection{Against Software on a PC}
+
+Every figure above is measured against the float32 model run
 in PyTorch on a PC\@. On the same benchmarks, the two INT8 libraries that a PC would use lose more
 than the design: ONNX Runtime INT8 reaches a mean cosine of 0.9962 (minimum 0.9272,
 \SI{21.6}{\percent} of the sentences at the target) and PyTorch INT8 0.9724 (minimum 0.6480, none
-at the target), against 0.9994 for the design (\cref{tab:accuracy-bench}). The six sentences timed
-on the laptop in \cref{sec:eval-cpu} agree: their cosine similarity against float32 is 0.99556 to 0.99945 on the
+at the target), against 0.9994 for the design (\cref{tab:accuracy-bench}). The six sentences of
+\cref{tab:split}, embedded on the board and on the laptop, agree: their cosine similarity against float32 is 0.99556 to 0.99945 on the
 board, 0.98889 to 0.99691 with ONNX Runtime INT8 and 0.91579 to 0.97846 with PyTorch INT8. The
 design therefore gives up less accuracy than the INT8 software of a PC, although it runs slower
 (\cref{tab:latency-cpu}).
 
-\paragraph{Limits of the measurements.} Because the board reproduces the golden model bit
+\subsection{Limits of the Measurements}
+
+Because the board reproduces the golden model bit
 for bit, every accuracy figure measured with the golden model on a PC holds for the board on the
 same sentences. These figures have three limits. The benchmark sentences are short (16 tokens on
 average, 105 at most), so they do not test the long chunks of \cref{tab:accuracy-board}, where 21
@@ -307,7 +320,7 @@ and hold slack and no pulse-width violation.
     \module{gemm_ctrl}             & 2.429 & 0.012 & 135    & 816    & 0   & 0\\
     \module{axil_regs}             & 3.056 & 0.017 & 75     & 118    & 0   & 0\\
     \midrule
-    \module{tpu_top} (whole core)  & 0.610 & 0.010 & 14\,002 & 13\,067 & 304 & 8\\
+    \module{tpu_top} (entire core) & 0.610 & 0.010 & 14\,002 & 13\,067 & 304 & 8\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -427,7 +440,8 @@ tokens with the \ac{ps} operators in C\@; the measured sentence of 128 tokens ta
 
 \begin{table}[H]
   \centering
-  \caption{Work of the PS and GEMM jobs per sentence, with the PL and on the CPU only (ms)}
+  \caption[Work of the PS and GEMM jobs per sentence]{Work of the PS and GEMM jobs per sentence,
+           with the PL and on the CPU only (ms)}
   \label{tab:split}
   \small
   \begin{tabular}{@{}r r r r r r r@{}}
@@ -448,22 +462,26 @@ the rate at which the \ac{dma} streams the \SI{21.5}{\mega\byte} of weights. For
 the engine is limited by the array itself, and the measured cycles follow the model of
 $K + 49$ cycles per tile.
 
-\subsection{Latency over Every Length}
+\subsection{Latency against Length}
 
-To cover the full range, the measurement was repeated for
-every length from 2 to 128 tokens, each sentence made of the first tokens of the course chapter
-(first run, 12 December). \Cref{fig:perf-latency} shows that the latency with the \ac{pl} grows
-almost linearly, by \SI{3.06}{\milli\second} per token on a least-squares fit, with a step every 16
-tokens where a new row tile starts. The speed-up of the whole sentence is highest for the shortest
-sentences, 56 at 2 tokens, and falls to 19 at 128 tokens. The reason is that the work of the \ac{ps}
-is the same in both configurations and grows with the length, while the accelerated \ac{gemm} jobs
-become a small part of the total. All 138 embeddings of this sweep are bit-exact with the golden
-model, and the latency on the board varies very little: measured 100 times, the sentence of 128 tokens takes
-\SI{390.798}{\milli\second} with a standard deviation of \SI{0.043}{\milli\second}. Over 30 runs of
-six other sentences, no two runs of the same sentence differ by more than \SI{0.4}{\milli\second}.
-The final run of 13 December, with the runner built from the final sources, repeated every
-measurement of this section
-with bit-exact results and mean latencies within 0.012\% of the figures above.
+To cover the full range, the measurement was repeated at 69 lengths from 2 to 128 tokens (every
+length from 2 to 10, the even lengths from 12 to 128, and 127), each sentence made of the first
+tokens of the course chapter (first run, 12 December). Panel (a)
+of \cref{fig:perf-latency} shows the latency with the \ac{pl} and on the Arm core alone. With the
+\ac{pl}, the latency grows almost linearly, by \SI{3.06}{\milli\second} per token on a
+least-squares fit, and rises in small steps every 16 tokens. The steps come from the array, which
+computes 16 rows at a time: the 17th token starts a new row tile, which costs as much as a full
+one although it holds a single row. Panel (b) divides the two curves, which gives the end-to-end
+speed-up. It is highest for the shortest sentences, 56 at 2 tokens, and falls to 19 at
+128 tokens. The \ac{pl} removes the time of the matrix products, but the operators that remain on
+the \ac{ps} take the same time in both configurations and grow with the length, so they become
+most of the total for long sentences. All 138 runs of this sweep (69 lengths, with and without the
+\ac{pl}) are bit-exact with the golden model, and the latency on the board varies very little: measured 100 times, the sentence
+of 128 tokens takes \SI{390.798}{\milli\second} with a standard deviation of
+\SI{0.043}{\milli\second}. Over 30 runs of six other sentences, no two runs of the same sentence
+differ by more than \SI{0.4}{\milli\second}. The final run of 13 December, with the runner built
+from the final sources, repeated every measurement of this section with bit-exact results and
+mean latencies within 0.012\% of the figures above.
 
 \begin{figure}[H]
   \centering
@@ -475,16 +493,24 @@ with bit-exact results and mean latencies within 0.012\% of the figures above.
 
 \subsection{Synthetic Jobs}
 
-Because the jobs of MiniLM cover only a few shapes, the engine was
-also measured over a wider range: 308 jobs with random INT8 operands were run on the board over a grid of shapes, all
-bit-exact with the reference function of the job. \Cref{fig:gemm-efficiency} gives the
-array efficiency, the ideal number of cycles $M_T N_T K$ divided by the cycles counted by
-\reg{CYCLES}, and the useful rate in multiply-accumulates per second. The efficiency rises with the
-inner dimension, from 24\% at $K = 16$ to 95.7\% at $K = N = 1536$. At its best, the engine
-therefore delivers 49.0\,GMAC/s of the 51.2\,GMAC/s the array can reach. Short products are less
-efficient because each tile pays a fixed cost on top of its $K$ cycles (\cref{tab:tile-cycles}). At
-$K = 384$, the hidden size of MiniLM, the efficiency is about 85\%. For a fixed $K$ and $N$, the rate rises within each tile of 16 rows and drops each time a
-new tile starts with few rows, the same steps as in \cref{fig:perf-latency}.
+Because MiniLM uses only a few matrix shapes, the engine was also measured over a wider range: 308
+jobs with random INT8 operands were run on the board over a grid of shapes, all bit-exact with the
+reference function of the job. \Cref{fig:gemm-efficiency} uses two measures. The \emph{array
+efficiency} is the share of cycles in which the array does useful work: the ideal number of
+cycles $M_T N_T K$, for $M_T$ row tiles and $N_T$ column tiles, divided by the cycles counted by
+\reg{CYCLES}. The \emph{useful rate} is the number of multiply-accumulates of the job per second;
+the array can reach at most 51.2\,GMAC/s, 256 per cycle at \SI{200}{\mega\hertz}.
+
+Panel (a) of \cref{fig:gemm-efficiency} shows that the efficiency rises with the inner dimension
+$K$. Each output tile takes $K$ useful cycles plus a fixed 49 cycles to let the data through the
+array and read the results out (\cref{tab:tile-cycles}). When $K$ is small, these 49 cycles are
+most of the time: at $K = 16$ the efficiency is only 24\%. When $K$ is large, they hardly matter:
+the efficiency is about 85\% at $K = 384$, the hidden size of MiniLM, and 95.7\% at
+$K = N = 1536$, where the engine delivers 49.0 of its 51.2\,GMAC/s. Panel (b) keeps
+$K = N = 384$ and varies the number of rows $M$. The rate has a saw-tooth shape for the same
+reason as the steps of \cref{fig:perf-latency}: at $M = 16$ the tile is full, at $M = 17$ a
+second tile starts with a single useful row, so the rate drops, and it climbs again as that tile
+fills.
 
 \begin{figure}[H]
   \centering
@@ -510,8 +536,8 @@ module, but not the carrier card or its fan. It was read over \ac{jtag} every 10
 batches for each job of a layer at 128 tokens. \Cref{tab:power} gives the results. Idle, the module
 draws \SI{3.73}{\watt}, mostly for the \ac{ps}, the memory and the static power of the device.
 Running jobs, the \ac{pl}, the \ac{dma} and the memory traffic add only 0.38 to \SI{0.53}{\watt}.
-On the \ac{cpu} only, the module draws slightly less than idle, because the idle runner also
-keeps core~0 busy while it polls for commands. The energy of a sentence therefore follows its
+On the \ac{cpu} only, the module draws about \SI{0.03}{\watt} less than idle in all three runs,
+probably because the idle runner also keeps core~0 busy while it polls for commands. The energy of a sentence therefore follows its
 latency: \SI{1.52}{\joule} for 128 tokens with the
 \ac{pl}, against \SI{27.5}{\joule}, 18 times more, on the \ac{cpu} only. Vivado estimates
 \SI{3.46}{\watt} for the device from the routed design, of which \SI{0.91}{\watt} for the \ac{pl};
@@ -519,8 +545,8 @@ the sensor also sees the memory and the regulators.
 
 \begin{table}[H]
   \centering
-  \caption{Power of the K26 module measured with its INA260 sensor: GEMM jobs run back to back
-           and sentences of 128 tokens ($\Delta$: above idle)}
+  \caption[Power of the K26 module]{Power of the K26 module measured with its INA260 sensor: GEMM
+           jobs run back to back and sentences of 128 tokens ($\Delta$: above idle)}
   \label{tab:power}
   \small
   \begin{tabular}{@{}l l r r r r r@{}}
@@ -588,18 +614,20 @@ it returned the chunks that answer it.
 
 \section{Comparison with General-Purpose Processors}\label{sec:eval-cpu}
 
-To put these measurements in context, the same six sentences were embedded on a laptop processor, an Intel Core
-i7-10750H with 6 cores and 12 threads, in the same measurement session as the board.  % chktex 8
-Three implementations were run, each on one thread and on the 6 cores: the float32 PyTorch model,
-PyTorch's dynamic INT8 quantization of every linear layer, and ONNX Runtime on the INT8 graph
-published with the model. The versions were PyTorch 2.15.0 and ONNX Runtime 1.32.0.
-\Cref{tab:latency-cpu} compares the medians of 20 runs with the board.
+To put these measurements in context, the sentences of the length sweep, with the same tokens as
+on the board, were embedded on a laptop processor, an Intel Core i7-10750H with 6 cores and 12  % chktex 8
+threads, while the laptop ran no other work. Three implementations were run, each on one thread
+and on the 6 cores: the float32 PyTorch model, PyTorch's dynamic INT8 quantization of every linear
+layer, and ONNX Runtime on the INT8 graph published with the model. The versions were PyTorch
+2.15.0 and ONNX Runtime 1.32.0. \Cref{tab:latency-cpu} compares the medians of 30 runs with the
+board at six lengths.
 
 \begin{table}[H]
   \centering
   \caption[Latency per sentence on the board and on a laptop processor]{Latency per sentence on
-           the board and on a laptop processor (ms). 1T\@: one thread; 6T\@: six threads, one per
-           core; ORT\@: ONNX Runtime with the published INT8 model.}
+           the board and on a laptop processor (ms), from the length sweeps of both. FP32 and
+           INT8\@: PyTorch; ORT\@: ONNX Runtime with the published INT8 model; 1T\@: one thread;
+           6T\@: six threads, one per core.}
   \label{tab:latency-cpu}
   \small
   \setlength{\tabcolsep}{4pt}
@@ -609,18 +637,34 @@ published with the model. The versions were PyTorch 2.15.0 and ONNX Runtime 1.32
     \cmidrule(lr){2-4}\cmidrule(l){5-8}
     \textbf{Tokens} & \textbf{\acs*{ps}+\acs*{pl}} & \textbf{\acs*{cpu}} & \textbf{Ratio} & \textbf{FP32 1T} & \textbf{INT8 1T} & \textbf{ORT 1T} & \textbf{ORT 6T}\\
     \midrule
-    \inputtable{latency}
+    \inputtable{latency-host}
     \bottomrule
   \end{tabular}
 \end{table}
 
-The laptop processor is faster than the board on every sentence, even on one thread: 4 to 5
-times faster with ONNX Runtime at 1 thread, and 6 to 11 times with 6 threads. It runs at several
+The laptop processor is faster than the board at every length, even on one thread: 5 to 6
+times faster with ONNX Runtime at 1 thread, and 6 to 18 times with 6 threads. It runs at several
 gigahertz with wide vector units, whereas the board uses one Cortex-A53 core at
 \SI{1.333}{\giga\hertz} and a \ac{pl} core that occupies a quarter of the \ac{dsp} slices. Within
 the board, the \ac{pl} shortens the latency by a factor of 19 to 32. The board is also more
-accurate than both INT8 implementations of the laptop on these sentences
-(\cref{sec:eval-quant-cost}).
+accurate than both INT8 implementations of the laptop (\cref{sec:eval-quant-cost}).
+
+\Cref{fig:perf-host} draws the same comparison over all the lengths of the two sweeps and adds
+the laptop \ac{gpu}. Panel (a) of \cref{fig:perf-host} shows that the order holds at every length
+measured: the board with its accelerator
+lies between its processor alone and the laptop, and the gap to the laptop processor widens as
+sentences grow. Panel (b) gives the values at 128 tokens, from \SI{7\,424}{\milli\second} on the Arm core alone
+to \SI{7}{\milli\second} on the laptop \ac{gpu}.
+
+\begin{figure}[H]
+  \centering
+  \input{figures/perf_host}
+  \caption[Latency on the board and on a laptop]{Latency of one sentence on the KV260 and on a
+           laptop (Intel Core i7-10750H, GeForce GTX 1650 Ti): (a) against the sentence length,  % chktex 8
+           (b) at 128 tokens, in milliseconds. Laptop CPU\@: ONNX Runtime with the published INT8
+           model; laptop GPU\@: ONNX Runtime with CUDA, float32.}
+  \label{fig:perf-host}
+\end{figure}
 
 \paragraph{Laptop GPU.} On the GeForce GTX 1650 Ti \ac{gpu} of the same laptop, ONNX Runtime with
 CUDA embeds a sentence of 128 tokens in \SI{7.4}{\milli\second} and, in batches, up to 229

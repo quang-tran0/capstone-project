@@ -58,7 +58,7 @@ including zero rows, outliers and the whole int32 range) no output differs, and 
 bugs are caught, the other 2 changing no result. \Cref{tab:p2-ops} shows that it meets
 \SI{200}{\mega\hertz} after place and route. From the cycle counts of the tests, the four
 operators of the 12 layers would take about \SI{19}{\milli\second} at 128 tokens, against about
-\SI{239}{\milli\second} on the \ac{ps} today for the longest chunk of the course chapter
+\SI{241}{\milli\second} on the \ac{ps} today at 128 tokens
 (\cref{fig:perf-breakdown}). The runner already has a driver and a start-up self-test for operator
 jobs, but the engine has not yet run on the board. A plan to load the board over Ethernet instead
 of \ac{jtag}, which would shorten every round of measurements, is also written.
@@ -104,8 +104,8 @@ today and the operators about \SI{19}{\milli\second} in the engine, while the mo
     Clock & \SI{200}{\mega\hertz}, \SI{0.465}{\nano\second} of slack & \SI{200}{\mega\hertz} or
       more for the larger design, never lowered\\
     Accuracy & Cosine $\ge 0.998$ for \SI{99.7}{\percent} of the benchmark sentences (golden
-      model on a PC); 21 of 79 board sentences below & The same benchmarks measured on the board;
-      long sentences at 0.998\\
+      model on a PC); 21 of 79 board sentences below & The same benchmarks with the golden model,
+      bit-exactness on the board checked on a sample of them; long sentences at 0.998\\
     Data and comparison & Texts we collected; laptop \acs*{cpu} and \acs*{gpu} & Public
       datasets; the same baselines and published accelerators, in energy per embedding\\
     \bottomrule
@@ -121,8 +121,20 @@ the final defense.} The phase therefore has three periods: eight weeks of implem
 measurement (January and February), two weeks for the paper and two for revising this report with
 the new results (March), and from the end of March the time to collect the feedback of the
 supervisor and to complete the project. \Cref{tab:p2-weeks} gives the tasks of each week, and
-\cref{fig:phase2-gantt} shows the same plan as a chart. The week of the Lunar New Year (Tết) is
-kept light.
+\cref{fig:phase2-gantt} shows the same plan as a chart. The Lunar New Year holiday (Tết, 6 to 11
+February) is shaded in the chart and no work is planned in it; because of it, milestone M2 falls
+half a week later, on 17 February. To keep milestone M3 on 28 February, the work that does not
+need the final design runs in parallel with the hardware path and the rows of the chart are
+sorted by start date: the study of long sentences in weeks 1 and 2, the laptop baselines, the
+choice between PYNQ and the bare-metal runner, the accuracy of the golden model and the
+Cortex-A53 runs on the public datasets before Tết. The load peaks at four tasks at a time, in
+week 4 and in the days of week 5 before Tết. The bring-up of the full encoder starts before Tết,
+to debug its function and its \ac{dma} transfers on the board, on a relaxed clock if needed, and
+ends after Tết with the timing-closed bitstream checked bit-exact (M2). The benchmarks on the
+public datasets then run on this frozen design of M2. Several KV260 boards can be borrowed from
+the laboratory, so the Cortex-A53 runs and the bring-up of the full encoder do not wait for each
+other. The latency and power figures compared with each other are measured on one and the same
+board; when that is not possible, the board used for each run and its idle power are recorded.
 
 \begin{table}[H]
   \centering
@@ -133,26 +145,28 @@ kept light.
     \toprule
     \textbf{Week} & \textbf{Dates} & \textbf{Tasks}\\
     \midrule
-    1 & 4--10 Jan & Merge the Operator Engine into the design measured on the board; build the
-      bitstream; run its self-test on the board. Choose the public datasets; extend the power
-      measurement to the energy of each embedding. Prepare a Kria Ubuntu image with PYNQ for the
-      block design.\\
-    2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences bit-exact
-      on the board; first latency and energy per embedding (milestone M1).\\
+    1 & 4--10 Jan & Merge the Operator Engine into the measured design; build the bitstream and run
+      its self-test on the board. Choose the public datasets; extend the power measurement to the
+      energy per embedding; prepare a Kria Ubuntu image with PYNQ\@. On a PC\@, find the operator
+      behind the error of long sentences (float32 for each integer operator, layer by layer).\\
+    2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences
+      bit-exact on the board; first latency and energy per embedding (milestone M1). Long-sentence
+      study completed; laptop \acs*{cpu} and \acs*{gpu} baselines on the datasets (idle laptop).\\
     3 & 18--24 Jan & Golden model first: residual additions and stream packing in the \acs*{pl},
-      activations kept on chip between the jobs of a layer.\\
-    4 & 25--31 Jan & \acs*{rtl} and tests of these blocks; post-route timing of the full design,
-      timing optimization.\\
-    5 & 1--7 Feb & Tết (light week): locate the operator behind the error of long sentences by
-      substituting float32 for each integer operator of the golden model, layer by layer;
-      documentation.\\
-    6 & 8--14 Feb & Entire encoder in the \acs*{pl} on the board, bit-exact; timing closed;
-      the system boots from the SD card under PYNQ, the C code runs as a library called from
-      Python, and one sentence is timed against the bare-metal runner to choose the platform of
-      the measurements (milestone M2).\\
-    7 & 15--21 Feb & Measurements on the public datasets: accuracy, latency, energy per
-      embedding; the same datasets on the laptop \acs*{cpu} and \acs*{gpu} and on the Cortex-A53.\\
-    8 & 22--28 Feb & Comparison with published accelerators; results frozen and archived
+      activations kept on chip; then their \acs*{rtl} and tests. On the design of M1, one sentence
+      timed under PYNQ against the bare-metal runner. Laptop baselines completed.\\
+    4 & 25--31 Jan & \acs*{rtl} and tests completed; choice of runner completed. Post-route timing
+      of the full design and timing optimization; accuracy of the golden model on the public
+      datasets.\\
+    5 & 1--7 Feb & Until 5 Feb: bring-up and debug of the full encoder on the board (relaxed clock
+      if needed); timing optimization; golden-model accuracy completed; on a second board, the
+      datasets on the Cortex-A53 alone (bitstream of M1, chosen runner). Tết from Sat 6 Feb.\\
+    6 & 8--14 Feb & Tết holiday until 11 Feb, no work planned. From 12 Feb: timing closure and
+      final check of the full encoder; draft of the comparison with published accelerators.\\
+    7 & 15--21 Feb & Until 17 Feb: timing-closed bitstream, encoder bit-exact on the board
+      (milestone M2). From 18 Feb, on the frozen design of M2 and one board: latency and energy
+      per embedding on the datasets, bit-exactness on a sample; comparison draft continued.\\
+    8 & 22--28 Feb & Comparison with published accelerators completed; results frozen and archived
       (milestone M3).\\
     9--10 & 1--14 Mar & Write and submit the paper (milestone M4).\\
     11--12 & 15--28 Mar & Revise this report with the results of phase 2 and submit it
@@ -174,7 +188,12 @@ kept light.
 
 \Cref{tab:phase2-milestones} defines the six milestones of \cref{fig:phase2-gantt}, each with its
 date and the result that shows it is reached. Overlapping tiles and a UVM
-bench of the TPU top are kept as extensions, done if time allows.
+bench of the TPU top are kept as extensions, done if time allows. Milestone M6 has no date yet,
+because no official schedule for the theses of the second semester of 2026--2027 (HK262) has been
+published. In the faculty's usual second-semester cycle, as in the notices of earlier years, the
+report is submitted in late April or May and the defense is held in late May or June, before the
+summer semester, which is scheduled to start on 14 June 2027. These dates are an estimate, not
+an announcement.
 
 \begin{table}[H]
   \centering
@@ -187,10 +206,8 @@ bench of the TPU top are kept as extensions, done if time allows.
     \midrule
     M1 & 17 Jan (week 2)  & The Operator Engine runs on the board; complete sentences are bit-exact
                             with the golden model; first latency and energy per embedding.\\
-    M2 & 14 Feb (week 6)  & The entire encoder runs in the \acs*{pl} on the board, bit-exact;
-                            timing closed after place and route; the platform of the
-                            measurements chosen from one sentence timed on PYNQ and on bare
-                            metal.\\
+    M2 & 17 Feb (week 7)  & Timing closed after place and route; with this bitstream, the
+                            entire encoder runs in the \acs*{pl} on the board, bit-exact.\\
     M3 & 28 Feb (week 8)  & Accuracy, latency and energy per embedding measured on public
                             datasets, compared with the baselines; results frozen and archived.\\
     M4 & 14 Mar (week 10) & Paper submitted.\\

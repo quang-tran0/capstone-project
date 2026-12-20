@@ -104,7 +104,10 @@ Implemented in `main.tex` and `frontmatter/`. Settled order:
 3. Acknowledgement
 4. Abstract: ends with one `Keywords:` line (4–6 keywords)
 5. Table of Contents
-6. List of Figures, List of Tables (option `lists`)
+6. List of Figures, List of Tables (option `lists`), with no extra gap between the entries of
+   two chapters (team decision of 2026-12-20: the gaps pushed the last figure of the List of
+   Figures alone onto a new page; implemented in `\printfrontlists`, `report.sty`). Long captions
+   get a short form (`\caption[short]{long}`) so that each entry fits on one line.
 7. List of Abbreviations (package `acro`, layout `longtable`, shows only terms used with `\ac`). No
    separate abbreviation table inside chapters. **Two columns** only: abbreviation and full form,
    in alphabetical order. **No row-number column** (team decision of 2026-12-12). Reason: readers

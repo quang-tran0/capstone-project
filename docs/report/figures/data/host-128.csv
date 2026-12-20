@@ -1,0 +1,6 @@
+idx,ms,label
+1,7423.7,KV260 ARM only
+2,390.771,KV260 PS+PL
+3,65.3869,CPU 1 thread
+4,21.3074,CPU 6 threads
+5,7.366,GPU

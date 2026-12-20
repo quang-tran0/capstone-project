@@ -1,4 +1,4 @@
-% Array Drain structure. Included by 04-blocks.
+% Array Drain structure; in 05-implementation.tex. Solid: data; dotted: control.
 % Grid: rows y = 0 (data path: rows -> mux -> output register -> outputs) and y = -28 (Row
 % Counter and its handshake). Each output has its own arrow; control lines from the counter
 % leave it at separate heights so no two lines run side by side.
@@ -27,10 +27,11 @@
 
   % row counter
   \node[blk, minimum height=14mm, minimum width=24mm] (cnt) at (32, -28) {Row Counter};
-  \draw[->] (cnt.north) -- node[right, lbl] {row} (mx.south);
-  \draw[->] (cnt.east |- 0, -23) -| node[pos=0.25, above, lbl] {load} (oreg.south);
-  \draw[->] (cnt.east |- 0, -29) -- (\xo, -29) node[sig, anchor=west] {out\_valid};
-  \draw[<-] (cnt.east |- 0, -33) -- (\xo, -33) node[sig, anchor=west] {out\_ready};
-  \draw[->] (6, -25) node[sig, anchor=east] {start} -- (cnt.west |- 0, -25);
-  \draw[<-] (6, -31) node[sig, anchor=east] {busy}  -- (cnt.west |- 0, -31);
+  % control (dotted, rule 7 of 07-figures.md), as in the GEMM Tile and Output Packer figures
+  \draw[->, densely dotted] (cnt.north) -- node[right, lbl] {row} (mx.south);
+  \draw[->, densely dotted] (cnt.east |- 0, -23) -| node[pos=0.25, above, lbl] {load} (oreg.south);
+  \draw[->, densely dotted] (cnt.east |- 0, -29) -- (\xo, -29) node[sig, anchor=west] {out\_valid};
+  \draw[<-, densely dotted] (cnt.east |- 0, -33) -- (\xo, -33) node[sig, anchor=west] {out\_ready};
+  \draw[->, densely dotted] (6, -25) node[sig, anchor=east] {start} -- (cnt.west |- 0, -25);
+  \draw[<-, densely dotted] (6, -31) node[sig, anchor=east] {busy}  -- (cnt.west |- 0, -31);
 \end{tikzpicture}

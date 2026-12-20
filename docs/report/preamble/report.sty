@@ -959,7 +959,11 @@
   \begingroup
   \hypersetup{linkcolor=black}%
   \ifrpt@lists
-    \clearpage\listoffigures\listoftables
+    % No gap between the chapters of the lists (team decision, 2026-12-20): the class writes
+    % \addvspace{10pt} into .lof/.lot at every chapter, which pushed the last figure of the
+    % List of Figures alone onto a new page.
+    \clearpage
+    {\let\addvspace\@gobble\listoffigures\listoftables}%
   \fi
   \ifrpt@abbreviations
     \clearpage
