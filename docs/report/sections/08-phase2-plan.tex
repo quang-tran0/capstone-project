@@ -9,7 +9,8 @@ operating-systems course and sample questions, and its result was the best-match
 question. The public benchmarks of \cref{sec:eval-bench} were scored only with the golden model on
 a PC, for accuracy. The design has therefore not yet been measured on common datasets, and its
 figures cannot yet be compared directly with published work. The measurements also show that the
-integer operators on one \ac{ps} core take \SIrange{69}{82}{\percent} of the latency
+integer operators and the handling of the streams on one \ac{ps} core take
+\SIrange{71}{83}{\percent} of the latency of a sentence of 16 tokens or more
 (\cref{sec:eval-performance}).
 
 The second phase changes direction on four points:
@@ -73,8 +74,8 @@ of \ac{jtag}, which would shorten every round of measurements, is also written.
     \toprule
     \textbf{Design} & \textbf{\acs*{wns} (ns)} & \textbf{\acsp*{lut}} & \textbf{\acs*{dsp}} & \textbf{\acs*{bram} tiles}\\
     \midrule
-    Engine alone (\acs*{ooc})       & 0.519 & 6\,383 (\SI{5.5}{\percent})   & 51 (\SI{4.1}{\percent})   & 15.5 (\SI{10.8}{\percent})\\
     \stripestart
+    Engine alone (\acs*{ooc})       & 0.519 & 6\,383 (\SI{5.5}{\percent})   & 51 (\SI{4.1}{\percent})   & 15.5 (\SI{10.8}{\percent})\\
     TPU top + engine (\acs*{ooc}) & 0.459 & 20\,569 (\SI{17.6}{\percent}) & 355 (\SI{28.4}{\percent}) & 15.5 (\SI{10.8}{\percent})\\
     Complete design + engine   & 0.268 & 25\,576 (\SI{21.8}{\percent}) & 355 (\SI{28.4}{\percent}) & 20.5 (\SI{14.2}{\percent})\\
     \bottomrule
@@ -101,19 +102,19 @@ today and the operators about \SI{19}{\milli\second} in the engine, while the mo
     Energy per embedding & \SI{1.52}{\joule} (0.66 embeddings per joule) & At most
       \SI{0.6}{\joule} (at least 1.7 embeddings per joule), also as an average over a public
       dataset\\
+    \rowrule
     Latency & \SI{391}{\milli\second} & At most \SI{150}{\milli\second}\\
     \rowrule
     Work in the \acs*{pl} & Matrix products only & All operators of the encoder layers\\
     \rowrule
     Clock & \SI{200}{\mega\hertz}, \SI{0.465}{\nano\second} of slack & \SI{200}{\mega\hertz} or
-    \rowrule
       more for the larger design, never lowered\\
-    Accuracy & Cosine $\ge 0.998$ for \SI{99.7}{\percent} of the benchmark sentences (golden
     \rowrule
+    Accuracy & Cosine $\ge 0.998$ for \SI{99.7}{\percent} of the benchmark sentences (golden
       model on a PC); 21 of 79 board sentences below & The same benchmarks with the golden model,
       bit-exactness on the board checked on a sample of them; long sentences at 0.998\\
-    Data and comparison & Texts we collected; laptop \acs*{cpu} and \acs*{gpu} & Public
     \rowrule
+    Data and comparison & Texts we collected; laptop \acs*{cpu} and \acs*{gpu} & Public
       datasets; the same baselines and published accelerators, in energy per embedding\\
     \bottomrule
   \end{tabularx}
@@ -158,39 +159,39 @@ board; when that is not possible, the board used for each run and its idle power
       its self-test on the board. Choose the public datasets; extend the power measurement to the
       energy per embedding; prepare a Kria Ubuntu image with PYNQ\@. On a PC\@, find the operator
       behind the error of long sentences (float32 for each integer operator, layer by layer).\\
-    2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences
     \rowrule
+    2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences
       bit-exact on the board; first latency and energy per embedding (milestone M1). Long-sentence
       study completed; laptop \acs*{cpu} and \acs*{gpu} baselines on the datasets (idle laptop).\\
-    3 & 18--24 Jan & Golden model first: residual additions and stream packing in the \acs*{pl},
     \rowrule
+    3 & 18--24 Jan & Golden model first: residual additions and stream packing in the \acs*{pl},
       activations kept on chip; then their \acs*{rtl} and tests. On the design of M1, one sentence
       timed under PYNQ against the bare-metal runner. Laptop baselines completed.\\
-    4 & 25--31 Jan & \acs*{rtl} and tests completed; choice of runner completed. Post-route timing
     \rowrule
+    4 & 25--31 Jan & \acs*{rtl} and tests completed; choice of runner completed. Post-route timing
       of the full design and timing optimization; accuracy of the golden model on the public
       datasets.\\
-    5 & 1--7 Feb & Until 5 Feb: bring-up and debug of the full encoder on the board (relaxed clock
     \rowrule
+    5 & 1--7 Feb & Until 5 Feb: bring-up and debug of the full encoder on the board (relaxed clock
       if needed); timing optimization; golden-model accuracy completed; on a second board, the
       datasets on the Cortex-A53 alone (bitstream of M1, chosen runner). Tết from Sat 6 Feb.\\
+    \rowrule
     6 & 8--14 Feb & Tết holiday until 11 Feb, no work planned. From 12 Feb: timing closure and
-    \rowrule
       final check of the full encoder; draft of the comparison with published accelerators.\\
-    7 & 15--21 Feb & Until 17 Feb: timing-closed bitstream, encoder bit-exact on the board
     \rowrule
+    7 & 15--21 Feb & Until 17 Feb: timing-closed bitstream, encoder bit-exact on the board
       (milestone M2). From 18 Feb, on the frozen design of M2 and one board: latency and energy
       per embedding on the datasets, bit-exactness on a sample; comparison draft continued.\\
-    8 & 22--28 Feb & Comparison with published accelerators completed; results frozen and archived
     \rowrule
+    8 & 22--28 Feb & Comparison with published accelerators completed; results frozen and archived
       (milestone M3).\\
+    \rowrule
     9--10 & 1--14 Mar & Write and submit the paper (milestone M4).\\
     \rowrule
     11--12 & 15--28 Mar & Revise this report with the results of phase 2 and submit it
-    \rowrule
       (milestone M5).\\
-    13-- & from 29 Mar & Feedback of the supervisor; fix the issues found and complete the
     \rowrule
+    13-- & from 29 Mar & Feedback of the supervisor; fix the issues found and complete the
       remaining parts; prepare the defense (milestone M6).\\
     \bottomrule
   \end{tabularx}
@@ -206,7 +207,7 @@ board; when that is not possible, the board used for each run and its idle power
 \section{Milestones and Risks}\label{sec:p2-milestones}
 
 \Cref{tab:phase2-milestones} defines the six milestones of \cref{fig:phase2-gantt}, each with its
-date and the result that shows it is reached. Overlapping tiles and a UVM
+date and the result that shows it is reached. Overlapping tiles and a \ac{uvm}
 bench of the TPU top are kept as extensions, done if time allows. Milestone M6 has no date yet,
 because no official schedule for the theses of the second semester of 2026--2027 (HK262) has been
 published. In the faculty's usual second-semester cycle, as in the notices of earlier years, the
@@ -214,35 +215,40 @@ report is submitted in late April or May and the defense is held in late May or 
 summer semester, which is scheduled to start on 14 June 2027. These dates are an estimate, not
 an announcement.
 
-\begin{table}[H]
-  \centering
-  \caption{Milestones of phase 2}
-  \label{tab:phase2-milestones}
-  \small
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
-    \toprule
-    \textbf{Milestone} & \textbf{Due} & \textbf{Result that shows it is reached}\\
-    \midrule
-    M1 & 17 Jan (week 2)  & The Operator Engine runs on the board; complete sentences are bit-exact
-                            with the golden model; first latency and energy per embedding.\\
-    M2 & 17 Feb (week 7)  & Timing closed after place and route; with this bitstream, the
-                            entire encoder runs in the \acs*{pl} on the board, bit-exact.\\
-    M3 & 28 Feb (week 8)  & Accuracy, latency and energy per embedding measured on public
-                            datasets, compared with the baselines; results frozen and archived.\\
-    M4 & 14 Mar (week 10) & Paper submitted.\\
-    M5 & 28 Mar (week 12) & This report revised with the results of phase 2 and submitted.\\
-    M6 & after 29 Mar     & Feedback of the supervisor addressed; project completed and ready
-                            for the defense.\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
 The schedule is tight, so each main risk has a backup plan. If the engine is not bit-exact
 on the board, its self-test points to the failing operator and the C operators keep sentences
 running. If a hardware change misses its clock, the path is pipelined, never the clock lowered.
 If fixing long sentences changes the arithmetic, the golden model is changed first so that the
 hardware remains bit-exact with it. If the residual additions and stream packing in the \ac{pl}
-are late at milestone M2, the measurements of week 7 are made with the Operator Engine alone,
+are late at milestone M2 of \cref{tab:phase2-milestones}, the measurements of week 7 are made with the Operator Engine alone,
 which already removes most of the time of the \ac{ps}. If the PYNQ set-up is late, or its cost
 per sentence turns out too high, the measurements are made with the bare-metal runner, which
 already drives the operator jobs, and PYNQ is kept for the demonstration.
+
+\begin{table}[H]
+  \centering
+  \caption{Milestones of phase 2}
+  \label{tab:phase2-milestones}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l L@{}}
+    \toprule
+    \textbf{Milestone} & \textbf{Due} & \textbf{Result that shows it is reached}\\
+    \midrule
+    M1 & 17 Jan (week 2)  & The Operator Engine runs on the board; complete sentences are bit-exact
+                            with the golden model; first latency and energy per embedding.\\
+    \rowrule
+    M2 & 17 Feb (week 7)  & Timing closed after place and route; with this bitstream, the
+                            entire encoder runs in the \acs*{pl} on the board, bit-exact.\\
+    \rowrule
+    M3 & 28 Feb (week 8)  & Accuracy, latency and energy per embedding measured on public
+                            datasets, compared with the baselines; results frozen and archived.\\
+    \rowrule
+    M4 & 14 Mar (week 10) & Paper submitted.\\
+    \rowrule
+    M5 & 28 Mar (week 12) & This report revised with the results of phase 2 and submitted.\\
+    \rowrule
+    M6 & after 29 Mar     & Feedback of the supervisor addressed; project completed and ready
+                            for the defense.\\
+    \bottomrule
+  \end{tabularx}
+\end{table}

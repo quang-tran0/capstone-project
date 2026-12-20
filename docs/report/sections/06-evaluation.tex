@@ -496,9 +496,10 @@ most of the total for long sentences. All 138 runs of this sweep (69 lengths, wi
 \ac{pl}) are bit-exact with the golden model, and the latency on the board varies very little: measured 100 times, the sentence
 of 128 tokens takes \SI{390.798}{\milli\second} with a standard deviation of
 \SI{0.043}{\milli\second}. Over 30 runs of six other sentences, no two runs of the same sentence
-differ by more than \SI{0.4}{\milli\second}. The final run of 13 December, with the runner built
-from the final sources, repeated every measurement of this section with bit-exact results and
-mean latencies within 0.012\% of the figures above.
+differ by more than \SI{0.4}{\milli\second}. A final run on 13 December, with the runner built
+from the final sources, repeated the sweep with the \ac{pl} at all 69 lengths and on the Arm core
+alone at 19 of them, as well as the repeated runs. Every result is again bit-exact, and the mean
+latencies of the repeated runs are within \SI{0.012}{\percent} of those of the first run.
 
 \begin{figure}[H]
   \centering
@@ -521,8 +522,8 @@ the array can reach at most 51.2\,GMAC/s, 256 per cycle at \SI{200}{\mega\hertz}
 Panel (a) of \cref{fig:gemm-efficiency} shows that the efficiency rises with the inner dimension
 $K$. Each output tile takes $K$ useful cycles plus a fixed 49 cycles to let the data through the
 array and read the results out (\cref{tab:tile-cycles}). When $K$ is small, these 49 cycles are
-most of the time: at $K = 16$ the efficiency is only 24\%. When $K$ is large, they hardly matter:
-the efficiency is about 85\% at $K = 384$, the hidden size of MiniLM, and 95.7\% at
+most of the time: at $K = 16$ the efficiency is only \SI{24}{\percent}. When $K$ is large, they hardly matter:
+the efficiency is about \SI{85}{\percent} at $K = 384$, the hidden size of MiniLM, and \SI{95.8}{\percent} at
 $K = N = 1536$, where the engine delivers 49.0 of its 51.2\,GMAC/s. Panel (b) keeps
 $K = N = 384$ and varies the number of rows $M$. The rate has a saw-tooth shape for the same
 reason as the steps of \cref{fig:perf-latency}: at $M = 16$ the tile is full, at $M = 17$ a
@@ -548,9 +549,9 @@ peak of the array.
 The power was measured with the INA260 monitor that the K26 module carries on its
 \SI{5}{\volt} input. This input supplies the Zynq device, its DDR4 memory and the regulators of the
 module, but not the carrier card or its fan. It was read over \ac{jtag} every 10 to
-\SI{30}{\milli\second} in three situations: while the runner was idle, while it ran 1\,023 identical
-\ac{gemm} jobs back to back, and while it embedded a sentence of 128 tokens. The jobs were eight
-batches for each job of a layer at 128 tokens. \Cref{tab:power} gives the results. Idle, the module
+\SI{30}{\milli\second} in three situations: while the runner was idle, while it ran \ac{gemm} jobs back
+to back, and while it embedded a sentence of 128 tokens. Each of the six jobs of a layer at
+128 tokens was measured eight times, each time over 1\,023 identical jobs in a row. \Cref{tab:power} gives the results. Idle, the module
 draws \SI{3.73}{\watt}, mostly for the \ac{ps}, the memory and the static power of the device.
 Running jobs, the \ac{pl}, the \ac{dma} and the memory traffic add only 0.38 to \SI{0.53}{\watt}.
 On the \ac{cpu} only, the module draws about \SI{0.03}{\watt} less than idle in all three runs,
@@ -572,8 +573,8 @@ the sensor also sees the memory and the regulators.
     \textbf{Work} & $\boldsymbol{M\times K\times N}$ & \textbf{ms} & \textbf{GMAC/s} &
       \textbf{W} & \textbf{$\boldsymbol{\Delta}$W} & \textbf{mJ}\\
     \midrule
-    \inputtable{power-board}
     \stripestart
+    \inputtable{power-board}
     \bottomrule
   \end{tabular}
 \end{table}
@@ -588,7 +589,7 @@ size of one attention head, fill the array less and reach 14.5 and 22.3~GMAC/s.
 \Cref{fig:perf-breakdown} splits the latency of every length by
 step. The \ac{gemm} jobs take more than half of it only for the shortest sentences. From 16 tokens
 on
-they take 17 to 29\%, while the runtime quantization, the handling of the result streams and the
+they take \SIrange{17}{29}{\percent}, while the runtime quantization, the handling of the result streams and the
 nonlinear steps on the \ac{ps} grow with the length. These run as scalar C on one core while
 the \ac{cpu} waits during each job; they are the first target of the next phase
 (\cref{sec:future-work}).
@@ -620,8 +621,8 @@ sentences are limited by the array.
     \toprule
     \textbf{Job} & \textbf{Cycles} & \textbf{ms at 200\,MHz} & \textbf{Job ms} & \textbf{MB in} & \textbf{GB/s}\\
     \midrule
-    \inputtable{jobs-long}
     \stripestart
+    \inputtable{jobs-long}
     \bottomrule
   \end{tabular}
 \end{table}
@@ -659,8 +660,8 @@ board at six lengths.
     \cmidrule(lr){2-4}\cmidrule(l){5-8}
     \textbf{Tokens} & \textbf{\acs*{ps}+\acs*{pl}} & \textbf{\acs*{cpu}} & \textbf{Ratio} & \textbf{FP32 1T} & \textbf{INT8 1T} & \textbf{ORT 1T} & \textbf{ORT 6T}\\
     \midrule
-    \inputtable{latency-host}
     \stripestart
+    \inputtable{latency-host}
     \bottomrule
   \end{tabular}
 \end{table}
@@ -698,29 +699,6 @@ the driver covers the graphics card only, whereas the sensor of the module also 
 \section{Discussion}\label{sec:eval-discussion}
 
 \Cref{tab:req-status} compares the results with the system requirements of \cref{tab:requirements}.
-
-\begin{table}[H]
-  \centering
-  \caption{Status of the system requirements}
-  \label{tab:req-status}
-  \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth} X
-      >{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
-    \toprule
-    \textbf{Requirement} & \textbf{Result} & \textbf{Status}\\
-    \midrule
-    Model, input size & The complete model runs on the board for sentences of up to 128 tokens. & met\\
-    Platform and clock & The complete design meets \SI{200}{\mega\hertz} after place and route on the target device. & met\\
-    Hardware/software split & All six products of every layer run as \acs*{gemm} jobs in the \acs*{pl}; the \acs*{ps} runs the rest. & met\\
-    Bit-exactness & Every embedding computed on the board is bit-exact with the golden model, on all sentences tested. & met on the sentences tested\\
-    Accuracy & Cosine similarity against PyTorch float32 at least 0.998 on \SI{99.7}{\percent} of the \num{18506} benchmark sentences (minimum 0.9935) and on all 22 sentences of \cref{tab:accuracy}; on the board, 21 of 79 sentences stay between 0.995 and 0.998, all of 47 tokens or more. & met on short sentences, not on long ones\\
-    Processor software & The runner, in C, runs bare metal on one Cortex-A53 core, loaded over \acs*{jtag}. & met\\
-    Latency & \SI{391}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs*{pl} at 128 tokens (targets 500 and 100). & met\\
-    Schedule & \acs*{mvp} running and measured on the board in December 2026. & met\\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
 The results support four observations. First, the integer arithmetic is accurate enough for
 retrieval: the board returns the chunks that answer the questions, and its embeddings are closer to
 the float32 model than those of two general INT8 implementations. Second, defining the hardware
@@ -729,8 +707,8 @@ complete system on the board reproduces the golden model without a single mismat
 estimates made before the design ran on the board held: the \ac{pl} time of a long sentence agrees
 with the budget of \cref{sec:design-budget} to within one percent, and the end-to-end latency to
 within three percent. Fourth, the \ac{pl} is not the
-bottleneck: as predicted, the operators on the \ac{ps} take most of the latency, so the next gains
-are in software, not in a larger array.
+bottleneck: as predicted, the operators on the \ac{ps} take most of the latency, so the next gains come from
+moving these operators into the \ac{pl}, not from a larger array.
 
 Finally, the laptop processor of \cref{sec:eval-cpu} is faster than the board, so the value of the
 accelerator lies elsewhere. The fair point of comparison for an edge device is the processor it
@@ -739,13 +717,43 @@ length, and cuts its energy 18 times (\SI{1.52}{\joule} against \SI{27.5}{\joule
 The laptop processor and \ac{gpu} are faster, but they need a complete host computer, and the
 \ac{gpu} alone drew 34 to \SI{48}{\watt} in these runs. The complete K26 module, by contrast, draws
 \SI{3.9}{\watt} while it embeds a sentence. The comparison with the laptop shows how far the board
-is from a desktop machine. The comparison on the same chip shows what the accelerator itself
-contributes.
+is from a desktop machine; the comparison on the same chip shows what the accelerator contributes.
+
+\begin{table}[H]
+  \centering
+  \caption{Status of the system requirements}
+  \label{tab:req-status}
+  \small
+  % tighter rows, so that the chapter does not end with a few lines on a page of their own
+  \setlength{\rowrulesep}{1.5pt}\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.195\linewidth} L
+      >{\raggedright\arraybackslash}p{0.165\linewidth}@{}}
+    \toprule
+    \textbf{Requirement} & \textbf{Result} & \textbf{Status}\\
+    \midrule
+    Model, input size & The complete model runs on the board for sentences of up to 128 tokens. & met\\
+    \rowrule
+    Platform and clock & The complete design meets \SI{200}{\mega\hertz} after place and route on the target device. & met\\
+    \rowrule
+    Hardware/software split & All six products of every layer run as \acs*{gemm} jobs in the \acs*{pl}; the \acs*{ps} runs the rest. & met\\
+    \rowrule
+    Bit-exactness & Every embedding computed on the board is bit-exact with the golden model, on all sentences tested. & met on the sentences tested\\
+    \rowrule
+    Accuracy & Cosine similarity against PyTorch float32 at least 0.998 on \SI{99.7}{\percent} of the \num{18506} benchmark sentences (minimum 0.9935) and on all 22 sentences of \cref{tab:accuracy}; on the board, 21 of 79 sentences stay between 0.995 and 0.998, all of 47 tokens or more. & met on short sentences, not on long ones\\
+    \rowrule
+    Processor software & The runner, in C, runs bare metal on one Cortex-A53 core, loaded over \acs*{jtag}. & met\\
+    \rowrule
+    Latency & \SI{391}{\milli\second} end to end and \SI{72}{\milli\second} in the \acs*{pl} at 128 tokens (targets 500 and 100). & met\\
+    \rowrule
+    Schedule & \acs*{mvp} measured on the board in December 2026. & met\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 The accelerator thus does what it was designed to do. Verified at four levels, it reproduces
 the golden model bit for bit on every sentence run on the board; it meets
 \SI{200}{\mega\hertz} with a quarter of the \ac{dsp} slices and brings a sentence of 128
 tokens to \SI{391}{\milli\second} at \SI{3.9}{\watt}. Two weaknesses remain: long sentences
 fall slightly below the accuracy target, and the processor, not the accelerator, now bounds the
-latency, so the next gains depend on moving the remaining operators into the \ac{pl}. \Cref{sec:conclusion} draws the conclusions, and \cref{sec:future-work} plans the second phase
-around them.
+latency, so the next gains depend on moving the remaining operators into the \ac{pl}. \Cref{sec:future-work}
+plans the second phase around them.
