@@ -18,6 +18,6 @@
       xlabel={Sentence length (tokens)}, title={(b) RAG run: 76 chunks, 3 questions}]
     \addplot[s board, only marks] table[x=tokens, y=cos] {figures/data/acc-length-rag.csv};
     \addplot[red!70!black, densely dashed, domain=0:130, samples=2] {0.998}
-      node[pos=0, below right, font=\scriptsize, text=red!70!black] {accuracy target, 0.998};
+      node[pos=0, below right, yshift=-4mm, font=\scriptsize, text=red!70!black] {accuracy target, 0.998};
   \end{axis}
 \end{tikzpicture}
