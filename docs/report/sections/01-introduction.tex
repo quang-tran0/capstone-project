@@ -138,26 +138,34 @@ them.}
   \caption{System requirements}
   \label{tab:requirements}
   \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth} X@{}}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth} L@{}}
     \toprule
     \textbf{Requirement} & \textbf{Target}\\
     \midrule
     Model & \modelname{}: 12 layers, hidden size 384, 12 heads of size 32, \acs*{ffn} size 1536.\\
+    \rowrule
     Input size & Sequence length $L \le 128$ tokens, batch size 1.\\
+    \rowrule
     Platform and clock & KV260, device \texttt{xck26-sfvc784-2LV-c}, one \acs*{pl} clock at  % chktex 8
          \SI{200}{\mega\hertz}.\\
+    \rowrule
     Hardware/software split & The \acs*{pl} computes every matrix multiplication and its rescale
          to \qf{16} (plus bias); the \acs*{ps} computes everything else
          (\qf{16}: \cref{sec:bg-fixed-point}).\\
+    \rowrule
     Bit-exactness & Embeddings computed on the board are bit-exact with the golden model
          (\cref{sec:impl-golden}).\\
+    \rowrule
     Accuracy & Cosine similarity of at least 0.998 between the embeddings and those of PyTorch
          float32, measured on public multilingual benchmarks and on the sentences run on the
          board.\\
+    \rowrule
     Processor software & \acs*{ps} software in C, bare metal (without an operating system) on the
          Cortex-A53.\\
+    \rowrule
     Latency & At $L = 128$: \acs*{pl} engine (all jobs including \acs*{dma}) at most
          \SI{100}{\milli\second}; end to end at most \SI{500}{\milli\second}.\\
+    \rowrule
     Schedule & \acs*{mvp} completed by 2026-12-31; nonlinear operators in the \acs*{pl} are a  % chktex 8
          stretch goal.\\
     \bottomrule

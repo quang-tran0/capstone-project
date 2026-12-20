@@ -133,10 +133,12 @@ addition.
   \caption{Data formats}
   \label{tab:formats}
   \small
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{l l X}
     \toprule
     \textbf{Name} & \textbf{Format} & \textbf{Use}\\
     \midrule
+    \stripestart
     Code         & INT8, $[-127,127]$          & \acs*{gemm} operands $A$ and $B$ (probabilities $P$: $[0,127]$).\\
     Accumulator  & INT32                       & \acs*{pe} accumulator, $\sum_k A_{ik}B_{kj}$.\\
     Row scale    & $m^{row}$ u20, $s^{row}$ s7 & Per row of $A$, folded on the \acs*{ps} (\cref{tab:job-fields}).\\
@@ -177,13 +179,16 @@ fields changes from one product to the next, as shown in \cref{tab:job-fields}.
   \caption[Job fields for each matrix product]{Job fields for each matrix product. $m_{recip}$, $n_{recip}$: mantissa and exponent of the reciprocal of the softmax sum.}
   \label{tab:job-fields}
   \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l l l l l c@{}}
+  \begin{tabularx}{\linewidth}{@{}L l l l l l c@{}}
     \toprule
-    \textbf{Product} & \textbf{$A$ rows} & \textbf{$B$ columns} & \textbf{$m^{row}$} & \textbf{$s^{row}$} & \textbf{Column scale} & \textbf{Bias}\\
+    \textbf{Product} & \textbf{$\boldsymbol{A}$ rows} & \textbf{$\boldsymbol{B}$ columns} & $\boldsymbol{m^{row}}$ & $\boldsymbol{s^{row}}$ & \textbf{Column scale} & \textbf{Bias}\\
     \midrule
     $Q$, $K$, $V$ (one job, $N = 1152$) & $x$ & $[W_q\,|\,W_k\,|\,W_v]$ & $m_x$ & $n_x-16$ & weight & yes\\
+    \rowrule
     Score, per head   & $Q_h$ & $K_h^\top$ & $m_Q\cdot5793$ & $n_Q-1$ & $K$ token & 0\\
+    \rowrule
     Context, per head & $P$   & $V_h$      & $m_{recip}$ & $n_{recip}-16$ & $V$ channel & 0\\
+    \rowrule
     Attn.\ output, \acs*{ffn}1, \acs*{ffn}2 & $x$ & $W$ & $m_x$ & $n_x-16$ & weight & yes\\
     \bottomrule
   \end{tabularx}
@@ -324,16 +329,18 @@ $32/81 = \SI{40}{\percent}$.
   \caption{Cycles of one output tile}
   \label{tab:tile-cycles}
   \small
-  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{l r X}
     \toprule
     \textbf{Phase} & \textbf{Cycles} & \textbf{Reason}\\
     \midrule
+    \stripestart
     Stream   & $K$ & One $A$ beat and one $B$ beat per step.\\
     Flush    & 30  & Lane 15 enters 15 steps late, then needs 15 hops to \acs*{pe} $(15,15)$.\\
     Drain    & 16  & The Array Drain reads one accumulator row per cycle.\\
     Overhead & 3   & Clear, drain start and acceptance of the next command.\\
     \midrule
-    \textbf{Total} & $\mathbf{K+49}$ & \\
+    \textbf{Total} & $\boldsymbol{K+49}$ & \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -354,14 +361,18 @@ so that they are double-buffered with it.
   \caption{On-chip buffers}
   \label{tab:buffers}
   \small
-  \begin{tabularx}{\linewidth}{@{}l l l X@{}}
+  \begin{tabularx}{\linewidth}{@{}l l l L@{}}
     \toprule
     \textbf{Buffer} & \textbf{Words $\times$ width} & \textbf{Memory} & \textbf{Purpose}\\
     \midrule
     A Buffer        & $12\,288\times128$ b & 6 \acs*{uram} & Whole $A$ of a job (8 row tiles of up to 1536 beats).\\
+    \rowrule
     B Tile Buffer   & $2\times2048\times128$ b & 2 \acs*{uram} & Current $B$ tile and the prefetched next one.\\
+    \rowrule
     Row Table       & $8\times512$ b       & \acs*{lutram} & $m^{row}$, $s^{row}$ of every row, in the GEMM Loader.\\
+    \rowrule
     Column fields   & $6\times128$ b per bank & \acs*{uram} & Column scales and bias, stored with their tile.\\
+    \rowrule
     Output \acs*{fifo} & $16\times513$ b    & \acs*{lutram} & One result row per word; decouples the drain from the \acs*{dma}.\\
     \bottomrule
   \end{tabularx}
@@ -383,12 +394,13 @@ each tile produces 16 rows of four beats, each row holding 16 \qf{16} values.
   \caption{Input stream of a job (repeated \reg{BATCH} times)}
   \label{tab:stream-in}
   \small
-  \begin{tabularx}{\linewidth}{@{}l c X@{}}
+  \begin{tabularx}{\linewidth}{@{}l c L@{}}
     \toprule
     \textbf{Packet} & \textbf{Beats} & \textbf{Contents}\\
     \midrule
     ROW, per row tile $rt$ & 4 & 16 words of 32 bits: \texttt{\{5'b0, s\_row[6:0], m\_row[19:0]\}} for rows $16rt..16rt{+}15$.\\
                            & $K$ & Beat $k$ = $A[16rt..16rt{+}15,\,k]$.\\
+                           \rowrule
     COL, per column tile $ct$ & 2 & 16 words of 16 bits: \texttt{\{4'b0, n\_col[4:0], m\_col[6:0]\}}.\\
                               & 4 & 16 words of 32 bits: bias in \qf{16} (zeros for score and context).\\
                               & $K$ & Beat $k$ = $B[k,\,16ct..16ct{+}15]$.\\
@@ -416,10 +428,12 @@ program runs; every other region is cached, and the software keeps the caches co
   \caption{Use of the DDR memory}
   \label{tab:ddr-map}
   \small
-  \begin{tabularx}{\linewidth}{@{}l X l@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{l X l}
     \toprule
     \textbf{Address} & \textbf{Content} & \textbf{Read by}\\
     \midrule
+    \stripestart
     \hex{1000_0000} & Program code, data and stack                               & \acs*{ps}\\
     \hex{1080_0000} & Mailbox, job table and copy of the \acs*{uart} output (non-cacheable) & \acs*{ps}, host\\
     \hex{1F00_0000} & Description of the model image and of the tokenizer        & \acs*{ps}\\
@@ -445,17 +459,20 @@ data path, through which the \ac{dma} moves operands and results between \ac{ddr
   \caption{Integration in the Vivado block design}
   \label{tab:bd}
   \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
+  \begin{tabularx}{\linewidth}{@{}l L@{}}
     \toprule
     \textbf{Path} & \textbf{Connection}\\
     \midrule
     Control & \texttt{M\_AXI\_HPM0\_FPD} $\to$ SmartConnect $\to$ \module{tpu_top} AXI4-Lite at
               \hex{A000_0000} and \texttt{axi\_dma} at \hex{A001_0000} (64~KiB each).\\
+    \rowrule
     Data    & \texttt{axi\_dma} in simple mode (no scatter-gather: the software starts each
               transfer, per job one or two on \acs*{mm2s}, the inputs and then the weight packets,
               and one on \acs*{s2mm}; 128-bit stream) $\to$ SmartConnect $\to$ \texttt{S\_AXI\_HP0\_FPD}.\\
+    \rowrule
     Interrupts & \sig{pl_ps_irq0[0]}: \acs*{dma} \acs*{mm2s}; \sig{[1]}: \acs*{dma} \acs*{s2mm};
               \sig{[2]}: \module{tpu_top} job done.\\
+    \rowrule
     Clock   & \sig{pl_clk0} at \SI{100}{\mega\hertz} $\to$ \acs*{mmcm} $\to$ \SI{200}{\mega\hertz}
               for the core, the \acs*{dma}, the interconnects and both \acs*{ps} ports.\\
     \bottomrule
@@ -535,10 +552,12 @@ the products of one encoder layer at $L = 128$.
   \caption{Tiles and cycles per encoder layer at $L = 128$}
   \label{tab:tile-cost}
   \small
-  \begin{tabular}{@{}l r r r c r r r@{}}
+  \tablestriped
+  \begin{tabular}{l r r r c r r r}
     \toprule
-    \textbf{Product} & $M$ & $K$ & $N$ & \textbf{MT $\times$ NT} & \textbf{Tiles} & \textbf{Cycles/tile} & \textbf{Cycles}\\
+    \textbf{Product} & $\boldsymbol{M}$ & $\boldsymbol{K}$ & $\boldsymbol{N}$ & \textbf{MT $\times$ NT} & \textbf{Tiles} & \textbf{Cycles/tile} & \textbf{Cycles}\\
     \midrule
+    \stripestart
     QKV                       & 128 & 384  & 1152 & $8\times72$ & 576 & 433  & 249\,408\\
     Score, $\times12$ heads   & 128 & 32   & 128  & $8\times8$  & 768 & 81   & 62\,208\\
     Context, $\times12$ heads & 128 & 128  & 32   & $8\times2$  & 192 & 177  & 33\,984\\
@@ -561,10 +580,12 @@ compute cycles follow from the measured tile period, but the \ac{dma} duty cycle
   \caption{Estimated latency per sentence at $L = 128$}
   \label{tab:latency}
   \small
-  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{l r X}
     \toprule
     \textbf{Item} & \textbf{Latency} & \textbf{Basis}\\
     \midrule
+    \stripestart
     One layer, compute      & \SI{5.328}{\milli\second} & \num{1065600} cycles at \SI{200}{\mega\hertz}.\\
     12 layers, compute      & \SI{63.9}{\milli\second}  & \SI{87.6}{\percent} array utilization.\\
     \acs*{pl} engine with \acs*{dma} & \SI{71.1}{\milli\second} & Assumes a beat on \SI{50}{\percent} of cycles; target \SI{100}{\milli\second}.\\

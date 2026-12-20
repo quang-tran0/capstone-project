@@ -128,6 +128,27 @@ table back into the front matter.
 - Table captions go **above** the table, figure captions **below** the figure. The labels "Table
   1.2:" / "Figure 1.2:" are bold (`caption`, `labelfont=bf`).
 - Tables use `booktabs` rules (`\toprule`, `\midrule`, `\bottomrule`), no vertical rules.
+- Two kinds of table body (team decision of 2026-12-20; macros in `preamble/packages.tex`):
+  - **Tier A**, every row on one line (numeric and parameter tables, the generated
+    `\inputtable` tables): `\tablestriped` in the float before the tabular and `\stripestart`
+    right after the header `\midrule`. Body rows alternate white and light grey, the first body
+    row white, the header white. These tables keep their outer column padding (no `@{}` at the
+    edges), so the grey band ends exactly where the rules end.
+  - **Tier B**, cells that wrap onto several lines: white body, `\rowrule` (thin, 18 % black)
+    between two entries, never after the header `\midrule`, before `\bottomrule` or inside an
+    entry of several rows (a row whose first cell is empty belongs to the entry above). A long
+    table may tighten it in its float with `\setlength{\rowrulesep}{2pt}` (Table 8.3 does, to
+    stay on one page, and Table B.1, to stay on two).
+    The test-plan `longtable` of Appendix B is Tier B too. Wrapped text is set ragged right
+    (column types `L` and `P{..}` of `report.sty`, not `X` and `p{..}`): justified narrow
+    columns stretch the spaces between words.
+  - Never `tabular*` with `\extracolsep` in Tier A: the stretched gaps are not shaded, so the
+    bands break. Use `tabularx` with an `X` column.
+  - Every table is set in `\small` and has a header row in bold (math too, `\boldsymbol`) with a
+    `\midrule` below it. A total row (after a `\midrule`) is bold. The jobs are named QKV, Score, Context, Attention
+    output, FFN1 and FFN2 in every table (team decision of 2026-12-20).
+  - A table that uses neither keeps the plain booktabs look: every table of `zz-vi/` until it is
+    synced.
 - Figures are drawn in TikZ following [07-figures.md](07-figures.md).
 
 ## Emphasis blocks

@@ -136,10 +136,12 @@ memory contents, are deliberately not: their content is never used while the mat
   \caption{Modules of the PL core}
   \label{tab:modules}
   \small
-  \begin{tabularx}{\linewidth}{@{}l X@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{l X}
     \toprule
     \textbf{Module} & \textbf{Role}\\
     \midrule
+    \stripestart
     \module{pe}             & INT8 \acs*{mac} cell.\\
     \module{systolic_array} & $16\times16$ mesh of \acsp*{pe}.\\
     \module{sync_fifo}      & Single-clock show-ahead \acs*{fifo}.\\
@@ -273,10 +275,12 @@ $m_w = 80$, $n_w = 16$, its bias $-1202$ and its accumulator $-26\,375$.
   \caption{Worked example through the Rescale Unit pipeline}
   \label{tab:rescale-example}
   \small
-  \begin{tabularx}{\linewidth}{@{}c l r X@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{c l r X}
     \toprule
     \textbf{Stage} & \textbf{Operation} & \textbf{Value} & \textbf{Note}\\
     \midrule
+    \stripestart
     1    & $m = m^{row}\cdot m^{col}$ & $6\,080$          & $76 \cdot 80$\\
          & $s = s^{row} + n^{col}$    & $12$              & $(12-16) + 16$; shift right\\
     2, 3 & $p = \mathrm{acc}\cdot m$  & $-160\,360\,000$  & $-26\,375 \cdot 6\,080$\\

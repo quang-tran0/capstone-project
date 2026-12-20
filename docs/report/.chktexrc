@@ -37,4 +37,6 @@ Silent
     \extracode \ReportPrintJob
     # algpseudocode statements (pseudocode of chapters 4 and 5).
     \State \Require \Ensure \EndFor \EndIf \EndWhile \Else
+    # Table styling commands of preamble/packages.tex, each alone on its line like \midrule.
+    \tablestriped \stripestart \rowrule
 }

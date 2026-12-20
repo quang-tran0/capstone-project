@@ -34,6 +34,32 @@
 \captionsetup[table]{position=top}
 \renewcommand{\arraystretch}{1.15}
 
+% Two kinds of table body (team decision, 2026-12-20; guidelines/02-appearance.md). Both are
+% opt-in per table, so a table that uses neither keeps the plain booktabs look.
+%  - Tier A, tables whose rows fit on one line: \tablestriped inside the table float, before the
+%    tabular, and \stripestart right after the header \midrule. Body rows alternate white and a
+%    light grey (first body row white); the header stays white. The booktabs gaps above and
+%    below the rules are set to zero inside the float only, so no white strip separates a
+%    shaded row from a rule; the taller rows (\arraystretch 1.3) give the space back.
+%    \toprule switches the stripes off first: tabularx typesets the table more than once, and
+%    the pass before left them on, which shaded the header of tables with an even row count.
+%  - Tier B, tables with wrapped cells: \rowrule between two entries, a thin light rule. Never
+%    before \bottomrule, after the header \midrule or inside an entry of several rows.
+\definecolor{tablestripe}{gray}{0.955}
+\makeatletter
+\newcommand{\tablestriped}{%
+  \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}%
+  \renewcommand{\arraystretch}{1.3}%
+  \rowcolors{1}{tablestripe}{}\global\@rowcolorsfalse%
+  \let\stripe@toprule\toprule
+  \def\toprule{\hiderowcolors\stripe@toprule}}
+\newcommand{\stripestart}{\noalign{\global\rownum\z@}\showrowcolors}
+\makeatother
+% \rowrulesep: space above and below each \rowrule; a long table may set it smaller.
+\newlength{\rowrulesep}\setlength{\rowrulesep}{2.5pt}
+\newcommand{\rowrule}{\arrayrulecolor{black!18}\specialrule{0.4pt}{\rowrulesep}{\rowrulesep}%
+  \arrayrulecolor{black}}
+
 % Light grey row used for group headings inside port and register tables.
 \definecolor{groupgrey}{gray}{0.94}
 \newcommand{\grouprow}[2]{\rowcolor{groupgrey}\multicolumn{#1}{@{}l}{\textbf{#2}}\\}

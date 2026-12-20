@@ -68,11 +68,13 @@ of \ac{jtag}, which would shorten every round of measurements, is also written.
   \caption{Operator Engine after place and route (200 MHz, development branch)}
   \label{tab:p2-ops}
   \small
-  \begin{tabular}{@{}l r r r r@{}}
+  \tablestriped
+  \begin{tabular}{l r r r r}
     \toprule
     \textbf{Design} & \textbf{\acs*{wns} (ns)} & \textbf{\acsp*{lut}} & \textbf{\acs*{dsp}} & \textbf{\acs*{bram} tiles}\\
     \midrule
     Engine alone (\acs*{ooc})       & 0.519 & 6\,383 (\SI{5.5}{\percent})   & 51 (\SI{4.1}{\percent})   & 15.5 (\SI{10.8}{\percent})\\
+    \stripestart
     TPU top + engine (\acs*{ooc}) & 0.459 & 20\,569 (\SI{17.6}{\percent}) & 355 (\SI{28.4}{\percent}) & 15.5 (\SI{10.8}{\percent})\\
     Complete design + engine   & 0.268 & 25\,576 (\SI{21.8}{\percent}) & 355 (\SI{28.4}{\percent}) & 20.5 (\SI{14.2}{\percent})\\
     \bottomrule
@@ -94,19 +96,24 @@ today and the operators about \SI{19}{\milli\second} in the engine, while the mo
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}
       >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
     \toprule
-    \textbf{Figure} & \textbf{Phase 1 (measured)} & \textbf{Phase 2 (target)}\\
+    \textbf{Metric} & \textbf{Phase 1 (measured)} & \textbf{Phase 2 (target)}\\
     \midrule
     Energy per embedding & \SI{1.52}{\joule} (0.66 embeddings per joule) & At most
       \SI{0.6}{\joule} (at least 1.7 embeddings per joule), also as an average over a public
       dataset\\
     Latency & \SI{391}{\milli\second} & At most \SI{150}{\milli\second}\\
+    \rowrule
     Work in the \acs*{pl} & Matrix products only & All operators of the encoder layers\\
+    \rowrule
     Clock & \SI{200}{\mega\hertz}, \SI{0.465}{\nano\second} of slack & \SI{200}{\mega\hertz} or
+    \rowrule
       more for the larger design, never lowered\\
     Accuracy & Cosine $\ge 0.998$ for \SI{99.7}{\percent} of the benchmark sentences (golden
+    \rowrule
       model on a PC); 21 of 79 board sentences below & The same benchmarks with the golden model,
       bit-exactness on the board checked on a sample of them; long sentences at 0.998\\
     Data and comparison & Texts we collected; laptop \acs*{cpu} and \acs*{gpu} & Public
+    \rowrule
       datasets; the same baselines and published accelerators, in energy per embedding\\
     \bottomrule
   \end{tabularx}
@@ -141,7 +148,9 @@ board; when that is not possible, the board used for each run and its idle power
   \caption{Schedule of phase 2 by week}
   \label{tab:p2-weeks}
   \small
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+  % the longest table of the report: tighter rows so that it stays on one page
+  \setlength{\rowrulesep}{2pt}\renewcommand{\arraystretch}{1.0}
+  \begin{tabularx}{\linewidth}{@{}l l L@{}}
     \toprule
     \textbf{Week} & \textbf{Dates} & \textbf{Tasks}\\
     \midrule
@@ -150,28 +159,38 @@ board; when that is not possible, the board used for each run and its idle power
       energy per embedding; prepare a Kria Ubuntu image with PYNQ\@. On a PC\@, find the operator
       behind the error of long sentences (float32 for each integer operator, layer by layer).\\
     2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences
+    \rowrule
       bit-exact on the board; first latency and energy per embedding (milestone M1). Long-sentence
       study completed; laptop \acs*{cpu} and \acs*{gpu} baselines on the datasets (idle laptop).\\
     3 & 18--24 Jan & Golden model first: residual additions and stream packing in the \acs*{pl},
+    \rowrule
       activations kept on chip; then their \acs*{rtl} and tests. On the design of M1, one sentence
       timed under PYNQ against the bare-metal runner. Laptop baselines completed.\\
     4 & 25--31 Jan & \acs*{rtl} and tests completed; choice of runner completed. Post-route timing
+    \rowrule
       of the full design and timing optimization; accuracy of the golden model on the public
       datasets.\\
     5 & 1--7 Feb & Until 5 Feb: bring-up and debug of the full encoder on the board (relaxed clock
+    \rowrule
       if needed); timing optimization; golden-model accuracy completed; on a second board, the
       datasets on the Cortex-A53 alone (bitstream of M1, chosen runner). Tết from Sat 6 Feb.\\
     6 & 8--14 Feb & Tết holiday until 11 Feb, no work planned. From 12 Feb: timing closure and
+    \rowrule
       final check of the full encoder; draft of the comparison with published accelerators.\\
     7 & 15--21 Feb & Until 17 Feb: timing-closed bitstream, encoder bit-exact on the board
+    \rowrule
       (milestone M2). From 18 Feb, on the frozen design of M2 and one board: latency and energy
       per embedding on the datasets, bit-exactness on a sample; comparison draft continued.\\
     8 & 22--28 Feb & Comparison with published accelerators completed; results frozen and archived
+    \rowrule
       (milestone M3).\\
     9--10 & 1--14 Mar & Write and submit the paper (milestone M4).\\
+    \rowrule
     11--12 & 15--28 Mar & Revise this report with the results of phase 2 and submit it
+    \rowrule
       (milestone M5).\\
     13-- & from 29 Mar & Feedback of the supervisor; fix the issues found and complete the
+    \rowrule
       remaining parts; prepare the defense (milestone M6).\\
     \bottomrule
   \end{tabularx}

@@ -88,11 +88,13 @@ result.
   \caption{Golden model (integer) versus PyTorch (float32) on 22 sentences}
   \label{tab:accuracy}
   \small
-  \begin{tabularx}{\linewidth}{@{}X r@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{X r}
     \toprule
     \textbf{Metric} & \textbf{Value}\\
     \midrule
-    Cosine similarity of the embeddings, minimum over 22 sentences & 0.998461\\
+    \stripestart
+    Cosine similarity of the embeddings, minimum over 22 sentences & 0.99846\\
     Cosine similarity of the embeddings, mean over 22 sentences    & 0.99923\\
     Absolute error of the retrieval score (query--passage cosine), mean & 0.00456\\  % chktex 8
     Absolute error of the retrieval score, maximum                 & 0.01058\\
@@ -123,10 +125,12 @@ summarizes the result.
            model and PyTorch float32}
   \label{tab:accuracy-board}
   \small
-  \begin{tabularx}{\linewidth}{@{}X r@{}}
+  \tablestriped
+  \begin{tabularx}{\linewidth}{X r}
     \toprule
     \textbf{Metric} & \textbf{Value}\\
     \midrule
+    \stripestart
     \inputtable{accuracy-board}
     \bottomrule
   \end{tabularx}
@@ -180,16 +184,19 @@ graph published with the model, and the dynamic INT8 quantization of PyTorch.
     in the last row.}
   \label{tab:accuracy-bench}
   \small
-  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r r r r@{}}
+  \tablestriped
+  % tabularx, not tabular* with \extracolsep: the stretched gaps are not coloured by the stripes
+  \begin{tabularx}{\linewidth}{X r r r r}
     \toprule
     & & \multicolumn{3}{c}{\textbf{INT8}}\\
     \cmidrule(l){3-5}
     \textbf{Benchmark / Data} & \textbf{Float32} & \textbf{This design} & \textbf{ONNX Runtime}
       & \textbf{PyTorch}\\
     \midrule
+    \stripestart
     \inputtable{accuracy-bench}
     \bottomrule
-  \end{tabular*}
+  \end{tabularx}
 \end{table}
 
 On the \ac{sts} benchmark this design stays within 0.04 to 0.12 points of float32 in all five
@@ -223,10 +230,12 @@ of each on the hardware and on the accuracy, as measured on the benchmarks of
       \SI{85}{\mega\byte}, word table \SI{96}{\mega\byte} instead of \SI{384}{\mega\byte}; one
       \acs*{mac} per \acs*{dsp} slice & STS within 0.04 to 0.12 points of float32, Tatoeba within
       0.10 points\\
+    \rowrule
     One scale per token and per channel instead of per tensor & A row and a column scale field in
       every job; one $20\times7$-bit product per result in the Rescale Units & Mean cosine 0.9994
       instead of 0.9745, minimum 0.9935 instead of 0.709; \SI{99.7}{\percent} of the sentences at
       the 0.998 target instead of none\\
+    \rowrule
     Integer nonlinear operators (tables, one Newton step) & No floating point, division or square
       root at run time & Not measured apart from the INT8 codes\\
     \bottomrule
@@ -304,10 +313,12 @@ and hold slack and no pulse-width violation.
   \caption{Timing and resources of each block after place and route (200 MHz, OOC)}
   \label{tab:impl-blocks}
   \small
-  \begin{tabular}{@{}l r r r r r r@{}}
+  \tablestriped
+  \begin{tabular}{l r r r r r r}
     \toprule
     \textbf{Block} & \textbf{\acs*{wns} (ns)} & \textbf{\acs*{whs} (ns)} & \textbf{\acs*{lut}} & \textbf{\acs*{ff}} & \textbf{\acs*{dsp}} & \textbf{\acs*{uram}}\\
     \midrule
+    \stripestart
     \module{systolic_array}        & 1.070 & 0.010 & 143    & 3\,808 & 256 & 0\\
     \module{skew_buffer}           & 3.542 & 0.010 & 135    & 164    & 0   & 0\\
     \module{array_drain}           & 2.766 & 0.010 & 2\,076 & 564    & 0   & 0\\
@@ -320,7 +331,7 @@ and hold slack and no pulse-width violation.
     \module{gemm_ctrl}             & 2.429 & 0.012 & 135    & 816    & 0   & 0\\
     \module{axil_regs}             & 3.056 & 0.017 & 75     & 118    & 0   & 0\\
     \midrule
-    \module{tpu_top} (entire core) & 0.610 & 0.010 & 14\,002 & 13\,067 & 304 & 8\\
+    \textbf{\module{tpu_top} (entire core)} & \textbf{0.610} & \textbf{0.010} & \textbf{14\,002} & \textbf{13\,067} & \textbf{304} & \textbf{8}\\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -357,10 +368,12 @@ place where logic could be saved.
   \caption{Resources of \module{tpu_top} by block after place and route}
   \label{tab:impl-top-util}
   \small
-  \begin{tabular}{@{}l r r r r r@{}}
+  \tablestriped
+  \begin{tabular}{l r r r r r}
     \toprule
     \textbf{Block} & \textbf{\acs*{lut}} & \textbf{of which \acs*{lutram}} & \textbf{\acs*{ff}} & \textbf{\acs*{dsp}} & \textbf{\acs*{uram}}\\
     \midrule
+    \stripestart
     \module{gemm_tile}     & 12\,776 & 0   & 11\,237 & 304 & 0\\
     \module{gemm_loader}   & 472     & 292 & 444     & 0   & 0\\
     \module{out_packer}    & 480     & 296 & 52      & 0   & 0\\
@@ -369,7 +382,7 @@ place where logic could be saved.
     \module{a_buffer}      & 0       & 0   & 259     & 0   & 6\\
     \module{b_tile_buffer} & 5       & 0   & 136     & 0   & 2\\
     \midrule
-    \module{tpu_top}       & 14\,002 & 588 & 13\,067 & 304 & 8\\
+    \textbf{\module{tpu_top}} & \textbf{14\,002} & \textbf{588} & \textbf{13\,067} & \textbf{304} & \textbf{8}\\
     Device total           & 117\,120 & 57\,600 & 234\,240 & 1\,248 & 64\\
     Utilization            & \SI{12.0}{\percent} & \SI{1.0}{\percent} & \SI{5.6}{\percent} & \SI{24.4}{\percent} & \SI{12.5}{\percent}\\
     \bottomrule
@@ -390,12 +403,14 @@ resources. The design clock is \SI{200.000}{\mega\hertz}
   \caption{Complete design on the KV260 after place and route}
   \label{tab:impl-system}
   \small
-  \begin{tabular}{@{}l r l r@{}}
+  \tablestriped
+  \begin{tabular}{l r l r}
     \toprule
-    \textbf{Timing} & & \textbf{Resource} & \textbf{Used (of device)}\\
+    \textbf{Timing} & \textbf{Value} & \textbf{Resource} & \textbf{Used (of device)}\\
     \midrule
-    \acs*{wns} (setup) & \SI{0.465}{\nano\second} & \acp{lut}       & 19\,023 (\SI{16.2}{\percent})\\
-    \acs*{tns}         & \SI{0.000}{\nano\second} & \acp{ff}        & 21\,183 (\SI{9.0}{\percent})\\
+    \stripestart
+    \acs*{wns} (setup) & \SI{0.465}{\nano\second} & \acsp*{lut}      & 19\,023 (\SI{16.2}{\percent})\\
+    \acs*{tns}         & \SI{0.000}{\nano\second} & \acsp*{ff}       & 21\,183 (\SI{9.0}{\percent})\\
     \acs*{whs} (hold)  & \SI{0.010}{\nano\second} & \acs*{lutram}    & 1\,980 (\SI{3.4}{\percent})\\
     \acs*{ths}         & \SI{0.000}{\nano\second} & \acs*{dsp} slices & 304 (\SI{24.4}{\percent})\\
     \acs*{wpws}        & \SI{1.000}{\nano\second} & \acs*{bram} tiles & 5 (\SI{3.5}{\percent})\\
@@ -444,12 +459,14 @@ tokens with the \ac{ps} operators in C\@; the measured sentence of 128 tokens ta
            with the PL and on the CPU only (ms)}
   \label{tab:split}
   \small
-  \begin{tabular}{@{}r r r r r r r@{}}
+  \tablestriped
+  \begin{tabular}{r r r r r r r}
     \toprule
     & \multicolumn{3}{c}{\textbf{With the \acs*{pl}}} & \multicolumn{3}{c}{\textbf{\acs*{cpu} only}}\\
     \cmidrule(lr){2-4}\cmidrule(l){5-7}
     \textbf{Tokens} & \textbf{\acs*{ps}} & \textbf{\acs*{pl} jobs} & \textbf{\acs*{pl} cycles} & \textbf{\acs*{ps}} & \textbf{\acs*{gemm} on \acs*{cpu}} & \textbf{Ratio}\\
     \midrule
+    \stripestart
     \inputtable{split}
     \bottomrule
   \end{tabular}
@@ -549,12 +566,14 @@ the sensor also sees the memory and the regulators.
            jobs run back to back and sentences of 128 tokens ($\Delta$: above idle)}
   \label{tab:power}
   \small
-  \begin{tabular}{@{}l l r r r r r@{}}
+  \tablestriped
+  \begin{tabular}{l l r r r r r}
     \toprule
-    \textbf{Work} & \textbf{$M\times K\times N$} & \textbf{ms} & \textbf{GMAC/s} &
-      \textbf{W} & \textbf{$\Delta$W} & \textbf{mJ}\\
+    \textbf{Work} & $\boldsymbol{M\times K\times N}$ & \textbf{ms} & \textbf{GMAC/s} &
+      \textbf{W} & \textbf{$\boldsymbol{\Delta}$W} & \textbf{mJ}\\
     \midrule
     \inputtable{power-board}
+    \stripestart
     \bottomrule
   \end{tabular}
 \end{table}
@@ -596,11 +615,13 @@ sentences are limited by the array.
   \caption{PL jobs of the longest chunk by kind, over the 12 layers}
   \label{tab:jobs-long}
   \small
-  \begin{tabular}{@{}l r r r r r@{}}
+  \tablestriped
+  \begin{tabular}{l r r r r r}
     \toprule
     \textbf{Job} & \textbf{Cycles} & \textbf{ms at 200\,MHz} & \textbf{Job ms} & \textbf{MB in} & \textbf{GB/s}\\
     \midrule
     \inputtable{jobs-long}
+    \stripestart
     \bottomrule
   \end{tabular}
 \end{table}
@@ -631,13 +652,15 @@ board at six lengths.
   \label{tab:latency-cpu}
   \small
   \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}r r r r r r r r@{}}
+  \tablestriped
+  \begin{tabular}{r r r r r r r r}
     \toprule
     & \multicolumn{3}{c}{\textbf{KV260}} & \multicolumn{4}{c}{\textbf{Laptop}}\\
     \cmidrule(lr){2-4}\cmidrule(l){5-8}
     \textbf{Tokens} & \textbf{\acs*{ps}+\acs*{pl}} & \textbf{\acs*{cpu}} & \textbf{Ratio} & \textbf{FP32 1T} & \textbf{INT8 1T} & \textbf{ORT 1T} & \textbf{ORT 6T}\\
     \midrule
     \inputtable{latency-host}
+    \stripestart
     \bottomrule
   \end{tabular}
 \end{table}

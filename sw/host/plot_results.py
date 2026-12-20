@@ -212,12 +212,12 @@ def host_table():
 
 # GEMM job shapes of power.py, in the order of a layer, with their names in the report
 POWER_JOBS = [
-    ("qkv", "$Q$, $K$, $V$"),
-    ("scores", "scores $QK^T$"),
-    ("context", "context $PV$"),
-    ("attn_out", "attention output"),
-    ("ffn_up", "\\acs{ffn} up"),
-    ("ffn_down", "\\acs{ffn} down"),
+    ("qkv", "QKV"),
+    ("scores", "Score"),
+    ("context", "Context"),
+    ("attn_out", "Attention output"),
+    ("ffn_up", "\\acs*{ffn}1"),
+    ("ffn_down", "\\acs*{ffn}2"),
 ]
 
 
@@ -294,7 +294,7 @@ def accuracy_table():
         # Benchmark name as a row of its own, so the data column stays narrow.
         if not first:
             lines.append("\\addlinespace")
-        lines.append(f"\\multicolumn{{{ncol}}}{{@{{}}l}}{{\\textit{{{title}}}}}\\\\")
+        lines.append(f"\\multicolumn{{{ncol}}}{{l}}{{\\textit{{{title}}}}}\\\\")
 
     def row(label, cells):
         lines.append(f"\\quad {label} & " + " & ".join(cells) + "\\\\")

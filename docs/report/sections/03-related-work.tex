@@ -45,15 +45,20 @@ macros~\cite{shao2025dircrag}.
     Li and Chen~\cite{li2025kv260} & DistilBERT, $Q$/$K$/$V$ only; quantized & \acs*{hls},
       \SI{100}{\mega\hertz}, 1\,040 \acs*{dsp} & 2.85~GFLOP/s with transfers; about 2$\times$ end
       to end\\
+    \rowrule
     Bekmyrza~\cite{bekmyrza2025thesis} & I-BERT-base, entire encoder, 32 tokens; INT8 &
       \SI{250}{\mega\hertz}, 1\,123 \acs*{dsp} & \SI{53.5}{\milli\second} at \SI{12}{\watt}
       (board)\\
+    \rowrule
     COBRA~\cite{qiao2025cobra} & BERT-base, binary weights and activations & \acs*{hls},
       \SI{300}{\mega\hertz}, 45 \acs*{dsp} & 846~GOPS at \SI{4.07}{\watt}\\
+    \rowrule
     Hummingbird~\cite{li2025hummingbird} & LLaMA3-8B decoding; 4-bit weights & \acs*{rtl},  % chktex 8
       \SI{300}{\mega\hertz}, 179 \acs*{dsp} & 4.8 tokens/s at \SI{3.81}{\watt}\\
+    \rowrule
     TeLLMe~v2~\cite{qiao2025tellme} & BitNet 0.73B; ternary weights & \acs*{hls},  % chktex 13
       \SI{250}{\mega\hertz}, 610 \acs*{dsp} & 25 tokens/s decoding at \SI{4.8}{\watt}\\
+    \rowrule
     \textbf{This work} & Multilingual MiniLM, 12 layers, 128 tokens; INT8, per-token and per-channel
       scales & \acs*{rtl}, \SI{200}{\mega\hertz}, 304 \acs*{dsp} & \SI{391}{\milli\second},
       \SI{1.52}{\joule} per embedding (K26 module)\\

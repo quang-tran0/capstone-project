@@ -54,18 +54,21 @@ project.
   \caption{Nonlinear and row-wise operators of the encoder}
   \label{tab:nonlinear}
   \small
-  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+  \begin{tabularx}{\linewidth}{@{}l l L@{}}
     \toprule
     \textbf{Operator} & \textbf{Definition} & \textbf{Role}\\
     \midrule
     Softmax~\cite{vaswani2017attention} & $p_j = e^{z_j} / \sum_k e^{z_k}$ &
       Turns the scores of one query into probabilities that sum to 1.\\
+    \rowrule
     LayerNorm~\cite{ba2016layernorm} & $y_i = \gamma_i (x_i - \mu)/\sigma + \beta_i$ &
       Gives each token vector zero mean and unit variance ($\mu$, $\sigma$ over its 384
       values), then a learned scale $\gamma$ and offset $\beta$.\\
+    \rowrule
     \acs*{gelu}~\cite{hendrycks2016gelu} & $x\,\Phi(x)$ &
       Smooth activation of the \acs*{ffn}; $\Phi$ is the cumulative distribution of the standard
       normal law.\\
+    \rowrule
     Mean pooling & $e = \frac{1}{L}\sum_{t} h_t$ &
       Averages the $L$ output token vectors $h_t$ into the sentence embedding.\\
     \bottomrule
@@ -78,10 +81,13 @@ project.
   \centering
   \caption{MiniLM model dimensions}
   \label{tab:model}
-  \begin{tabular}{@{}l l l@{}}
+  \small
+  \tablestriped
+  \begin{tabular}{l l l}
     \toprule
     \textbf{Quantity} & \textbf{Symbol} & \textbf{Value}\\
     \midrule
+    \stripestart
     Encoder layers              & --       & 12\\
     Hidden size                 & $N$      & 384\\
     Attention heads, head size  & $H$, $D$ & 12, 32\\
@@ -127,11 +133,14 @@ principle; the exact choice of the scale in the golden model is given in \cref{s
   \caption{Quantization of four values with one scale $S = 17\cdot2^{-10}$}
   \label{tab:quant-example}
   \small
-  \begin{tabular}{@{}l r r r r@{}}
+  \tablestriped
+  \begin{tabular}{l r r r r}
     \toprule
-    \textbf{Value $x$}            & $0.50$   & $-1.27$   & $0.03$   & $2.10$\\
+    \textbf{Value $\boldsymbol{x}$} & $\mathbf{0.50}$ & $\mathbf{-1.27}$ & $\mathbf{0.03}$ & $\mathbf{2.10}$\\
+    \midrule
+    \stripestart
     $x/S$                         & $30.12$  & $-76.50$  & $1.81$   & $126.49$\\
-    \textbf{Code $q$ (INT8)}      & $30$     & $-76$     & $2$      & $126$\\
+    Code $q$ (INT8)               & $30$     & $-76$     & $2$      & $126$\\
     $q\cdot S$                    & $0.4980$ & $-1.2617$ & $0.0332$ & $2.0918$\\
     Error $x - q\cdot S$          & $0.0020$ & $-0.0083$ & $-0.0032$ & $0.0082$\\
     \bottomrule
@@ -236,14 +245,18 @@ two parts:  % chktex 8
   \caption{Resources of the \texttt{xck26-sfvc784-2LV-c} programmable logic}  % chktex 8
   \label{tab:device}
   \small
-  \begin{tabularx}{\linewidth}{@{}l r X@{}}
+  \begin{tabularx}{\linewidth}{@{}l r L@{}}
     \toprule
     \textbf{Resource} & \textbf{Available} & \textbf{Use in this design}\\
     \midrule
     CLB \acsp*{lut}         & 117\,120 & Logic, multiplexers, distributed RAM (\acs*{lutram}), shift registers (\acs*{srl}).\\
+    \rowrule
     CLB \acsp*{ff}          & 234\,240 & Pipeline and state registers.\\
+    \rowrule
     DSP48E2 slices         & 1\,248   & One $27\times18$ multiplier with a 48-bit accumulator each~\cite{amd_ug579}; one per INT8 \acs*{mac}.\\
+    \rowrule
     Block RAM (36 Kb)      & 144      & Not used by the core.\\
+    \rowrule
     UltraRAM (288 Kb)      & 64       & $4096\times72$-bit blocks~\cite{amd_ug573}; operand buffers.\\
     \bottomrule
   \end{tabularx}
