@@ -23,10 +23,11 @@ and set the old one's status to `Superseded by NNNN`.
 | [0007](0007-record-synth-run-machine.md) | Every Vivado run writes `run_info.txt` (OS, CPU, threads, Vivado, commit) next to its reports; post-route numbers vary between machines | Accepted |
 | [0008](0008-hide-checkout-path-in-reports.md) | The local checkout path in the `Command` line of committed Vivado reports becomes `<repo>` (`hide_repo_path` in `run_info.tcl`); the host name is kept | Accepted |
 | [0009](0009-hide-local-paths-on-commit.md) | A pre-commit hook (`.githooks/pre-commit`, enabled by `make`) replaces this machine's checkout path by `<repo>` and home folder by `~` in every committed text file | Accepted |
-| [0010](0010-q7-bare-metal-pynq-open.md) | Requirement Q7 is bare-metal C on the Cortex-A53; PYNQ is not a requirement of this phase; Linux/PYNQ in phase 2 still to be decided | Accepted (phase 2 open) |
+| [0010](0010-q7-bare-metal-pynq-open.md) | Requirement Q7 is bare-metal C on the Cortex-A53; PYNQ is not a requirement of this phase; phase 2 question superseded by 0014 | Accepted (phase 1); phase 2 superseded by 0014 |
 | [0011](0011-report-focus-on-accelerator.md) | The report is about the accelerator: other parts (PS software, RAG demo, host tools, CPU/GPU comparisons) are reported but briefly; no duplicate charts and tables; only common chart types | Accepted |
 | [0012](0012-accuracy-target-on-public-benchmarks.md) | Q6 (cosine ≥ 0.998) is measured on public benchmarks and on the board sentences, not on a fixed set of 100 sentences; threshold unchanged | Accepted |
 | [0013](0013-phase2-direction-and-schedule.md) | Phase 2: all encoder operators in the PL; energy per embedding (mJ/embedding, embeddings/J) as the measured output on public datasets; results by 2027-02-28 for a March 2027 paper, then report revision and supervisor feedback | Accepted |
+| [0014](0014-phase2-software-on-pynq.md) | Phase 2: no fixed software platform, the best one for each task; PYNQ on Kria Ubuntu planned for the application (Python, with a C library for the time-critical parts); bare-metal runner kept for measurements and as fallback | Accepted |
 
 Add a row here in the same commit as the new record.
 

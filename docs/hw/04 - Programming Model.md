@@ -8,7 +8,7 @@ tags: [hw, spec, programming]
 
 > Ported from the former design specification (`docs/draft/`, removed; last version in commit `95bce58`). Figures and waveforms were not ported; their TikZ sources are in that commit.
 
-> Status (2026-12-14, [decision 0010](../decisions/0010-q7-bare-metal-pynq-open.md)): the software of this phase is the bare-metal C runner in `sw/` (see `sw/README.md`), not Python with PYNQ. The Python/PYNQ flow below is the plan of the former specification, kept as input to the phase-2 decision on Linux; the register sequence, the stream format and the buffer layout still hold for the runner.
+> Status (2026-12-14, [decision 0010](../decisions/0010-q7-bare-metal-pynq-open.md)): the software of this phase is the bare-metal C runner in `sw/` (see `sw/README.md`), not Python with PYNQ. The Python/PYNQ flow below is the plan of the former specification; phase 2 plans to use PYNQ for the application ([decision 0014](../decisions/0014-phase2-software-on-pynq.md)), so it is the starting point of the phase-2 software; the register sequence, the stream format and the buffer layout still hold for the runner.
 
 This document describes how the software on the PS, written in Python with PYNQ on Kria Ubuntu, drives the accelerator. The work falls into three phases: an offline preparation of the weights, done once on a PC; an initialization, done once when the application starts; and the execution of jobs, repeated for every sentence. The chapter ends with the complete flow of one sentence through the PS and the PL.
 

@@ -25,7 +25,8 @@ The results above are subject to the following limitations.
 \begin{itemize}
   \item \textbf{Loading the board.} The software of this phase is loaded over \ac{jtag} from a
         host PC, which takes about three and a half minutes each time the board is powered on,
-        mostly to write the \SI{126}{\mega\byte} model image.
+        mostly to write the \SI{126}{\mega\byte} model image. Phase 2 plans to remove this step by
+        booting from the SD card under PYNQ (\cref{sec:future-work}).
   \item \textbf{The \ac{ps} bounds the latency.} The integer operators run on a single Cortex-A53
         core in scalar C and take \SIrange{69}{82}{\percent} of the time of a sentence of 16 tokens
         or more, while the

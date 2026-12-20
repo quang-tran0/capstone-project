@@ -12,8 +12,9 @@ encoder layers, hidden size 384, sequence length up to 128) on the Kria KV260
 The PS (ARM Cortex-A53) runs the model and sends every matrix product to the PL as a **GEMM
 job** over AXI4-Stream (through a Xilinx `axi_dma`), configured over AXI4-Lite. In this phase the
 PS software is a bare-metal C program (the runner in `sw/`) loaded over JTAG, which is what
-requirement Q7 asks for; PYNQ is not a requirement of this phase, and whether phase 2 moves to
-Kria Ubuntu, with or without PYNQ, is open (`docs/decisions/0010-q7-bare-metal-pynq-open.md`). The PL computes
+requirement Q7 asks for; PYNQ is not a requirement of this phase (`docs/decisions/0010-q7-bare-metal-pynq-open.md`);
+in phase 2 no platform is fixed: PYNQ on Kria Ubuntu is planned for the application, the runner
+is kept for measurements (`docs/decisions/0014-phase2-software-on-pynq.md`). The PL computes
 `C = rescale(A × B) + bias` in INT8 with Q.16 outputs; LayerNorm, softmax, GELU and quantization
 stay in software for the MVP (moving them to the PL is a stretch goal).
 

@@ -1,7 +1,7 @@
 # 0010. Requirement Q7 is bare-metal C; PYNQ is not a requirement of this phase
 
 - Date: 2026-12-14
-- Status: Accepted (phase 1); the phase-2 question below is open
+- Status: Accepted (phase 1); the phase-2 question below is superseded by 0014 (PYNQ in phase 2)
 - Decided by: the team
 
 ## Context

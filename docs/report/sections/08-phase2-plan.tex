@@ -12,7 +12,7 @@ figures cannot yet be compared directly with published work. The measurements al
 integer operators on one \ac{ps} core take \SIrange{69}{82}{\percent} of the latency
 (\cref{sec:eval-performance}).
 
-The second phase changes direction on three points:
+The second phase changes direction on four points:
 
 \begin{itemize}
   \item \textbf{Everything in the \ac{pl}.} All operators of the encoder move into the \ac{pl}:
@@ -29,6 +29,21 @@ The second phase changes direction on three points:
         datasets, and the results are compared with general-purpose processors and with
         published accelerators in the same units.\note{Choose the public retrieval datasets (in
         addition to the STS benchmark and Tatoeba already used for accuracy).}
+  \item \textbf{The best software platform for each task.} No software platform is fixed in
+        advance: we use whichever is best suited to each task. For the application side, we plan
+        to move to Kria Ubuntu with the PYNQ framework, to use what an operating system and Python
+        bring. The board
+        boots from its SD card and reads the model image from it, instead of receiving it over
+        \ac{jtag} in about three and a half minutes at every power-on. The tokenizer, the
+        \ac{rag} application and the measurement scripts run on the board in Python, next to the
+        golden model, so the system no longer needs the host PC\@. PYNQ provides ready drivers for
+        the \ac{dma} and for the contiguous buffers that the jobs need, the four Cortex-A53 cores
+        become available as ordinary threads, and a Jupyter notebook gives a demonstration that
+        anyone can follow. The parts that must be fast and bit-exact remain in C, built as a
+        library that Python calls. Because an operating system makes the timing less regular and
+        each call from Python costs time, the bare-metal runner is kept: one sentence is measured on
+        both platforms, the measurements use whichever gives the more reliable figures, and every
+        published figure states which platform it comes from.
 \end{itemize}
 
 \section{Work Already Prepared}\label{sec:p2-prepared}
@@ -120,7 +135,8 @@ kept light.
     \midrule
     1 & 4--10 Jan & Merge the Operator Engine into the design measured on the board; build the
       bitstream; run its self-test on the board. Choose the public datasets; extend the power
-      measurement to the energy of each embedding.\\
+      measurement to the energy of each embedding. Prepare a Kria Ubuntu image with PYNQ for the
+      block design.\\
     2 & 11--17 Jan & The runner sends the four operators to the engine; complete sentences bit-exact
       on the board; first latency and energy per embedding (milestone M1).\\
     3 & 18--24 Jan & Golden model first: residual additions and stream packing in the \acs*{pl},
@@ -131,7 +147,9 @@ kept light.
       substituting float32 for each integer operator of the golden model, layer by layer;
       documentation.\\
     6 & 8--14 Feb & Entire encoder in the \acs*{pl} on the board, bit-exact; timing closed;
-      stand-alone boot to speed up measurements (milestone M2).\\
+      the system boots from the SD card under PYNQ, the C code runs as a library called from
+      Python, and one sentence is timed against the bare-metal runner to choose the platform of
+      the measurements (milestone M2).\\
     7 & 15--21 Feb & Measurements on the public datasets: accuracy, latency, energy per
       embedding; the same datasets on the laptop \acs*{cpu} and \acs*{gpu} and on the Cortex-A53.\\
     8 & 22--28 Feb & Comparison with published accelerators; results frozen and archived
@@ -155,7 +173,7 @@ kept light.
 \section{Milestones and Risks}\label{sec:p2-milestones}
 
 \Cref{tab:phase2-milestones} defines the six milestones of \cref{fig:phase2-gantt}, each with its
-date and the result that shows it is reached. Overlapping tiles, a decision on Linux and a UVM
+date and the result that shows it is reached. Overlapping tiles and a UVM
 bench of the TPU top are kept as extensions, done if time allows.
 
 \begin{table}[H]
@@ -170,7 +188,9 @@ bench of the TPU top are kept as extensions, done if time allows.
     M1 & 17 Jan (week 2)  & The Operator Engine runs on the board; complete sentences are bit-exact
                             with the golden model; first latency and energy per embedding.\\
     M2 & 14 Feb (week 6)  & The entire encoder runs in the \acs*{pl} on the board, bit-exact;
-                            timing closed after place and route.\\
+                            timing closed after place and route; the platform of the
+                            measurements chosen from one sentence timed on PYNQ and on bare
+                            metal.\\
     M3 & 28 Feb (week 8)  & Accuracy, latency and energy per embedding measured on public
                             datasets, compared with the baselines; results frozen and archived.\\
     M4 & 14 Mar (week 10) & Paper submitted.\\
@@ -187,4 +207,6 @@ running. If a hardware change misses its clock, the path is pipelined, never the
 If fixing long sentences changes the arithmetic, the golden model is changed first so that the
 hardware remains bit-exact with it. If the residual additions and stream packing in the \ac{pl}
 are late at milestone M2, the measurements of week 7 are made with the Operator Engine alone,
-which already removes most of the time of the \ac{ps}.
+which already removes most of the time of the \ac{ps}. If the PYNQ set-up is late, or its cost
+per sentence turns out too high, the measurements are made with the bare-metal runner, which
+already drives the operator jobs, and PYNQ is kept for the demonstration.
